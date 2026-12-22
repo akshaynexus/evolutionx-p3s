@@ -1,0 +1,22 @@
+# Build outputs, logs, caches, firmware, and proprietary blobs must NEVER be committed
+out/
+livelog
+*.log
+*.zip
+*.zip.sha256sum
+*.img
+*.enc2
+*.enc4
+*.tar
+*.tar.md5
+*.lz4
+.ccache/
+ccache/
+vendor/
+firmware/
+fw/
+*.key
+*.pk8
+*.pem
+__pycache__/
+*.pyc

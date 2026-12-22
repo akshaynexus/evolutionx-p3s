@@ -1,0 +1,53 @@
+# audio-fix-proposal.patch
+#
+# Adds the two ABOX extra-firmware files that every p3s DTS requests
+# (p3s_eur_openx_w01_r02..r22) and that stock G998B ships, but that are
+# missing from the current build:
+#   APVD_AUDIO_SLSI.bin   (11742 B, stock sha256 c38f37fc...)
+#   txse4.bin             (2110848 B, stock sha256 68e449f6...)
+#
+# The blobs must first be copied from the stock dump into
+# vendor/samsung/p3s/proprietary/vendor/firmware/ , e.g.:
+#   cp /mnt/sdb1/fw/ap/parts/vendor/firmware/APVD_AUDIO_SLSI.bin \
+#      /mnt/sdb1/fw/ap/parts/vendor/firmware/txse4.bin \
+#      vendor/samsung/p3s/proprietary/vendor/firmware/
+#
+# Apply from /mnt/sdb1/l24 with:  git apply patches/audio-fix-proposal.patch
+# This patch is a proposal only; it has not been applied.
+
+--- a/device/samsung/p3s/proprietary-files.txt
++++ b/device/samsung/p3s/proprietary-files.txt
+@@ -31,6 +31,7 @@
+ # Audio firmware
+ vendor/firmware/APBargeIn_AUDIO_SLSI.bin
+ vendor/firmware/APDV_AUDIO_SLSI.bin
++vendor/firmware/APVD_AUDIO_SLSI.bin
+ vendor/firmware/AP_AUDIO_SLSI.bin
+ vendor/firmware/SoundBoosterParam.bin
+ vendor/firmware/a2dpcom.bin
+@@ -52,6 +53,7 @@
+ vendor/firmware/sb_others.bin
+ vendor/firmware/txse1.bin
+ vendor/firmware/txse2.bin
++vendor/firmware/txse4.bin
+ vendor/firmware/vts.bin
+ 
+ # Vibration firmware
+--- a/vendor/samsung/p3s/p3s-vendor.mk
++++ b/vendor/samsung/p3s/p3s-vendor.mk
+@@ -15,6 +15,7 @@
+     vendor/samsung/p3s/proprietary/vendor/etc/nfc/libnfc-nxp_RF.conf:$(TARGET_COPY_OUT_VENDOR)/etc/nfc/libnfc-nxp_RF.conf \
+     vendor/samsung/p3s/proprietary/vendor/firmware/APBargeIn_AUDIO_SLSI.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/APBargeIn_AUDIO_SLSI.bin \
+     vendor/samsung/p3s/proprietary/vendor/firmware/APDV_AUDIO_SLSI.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/APDV_AUDIO_SLSI.bin \
++    vendor/samsung/p3s/proprietary/vendor/firmware/APVD_AUDIO_SLSI.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/APVD_AUDIO_SLSI.bin \
+     vendor/samsung/p3s/proprietary/vendor/firmware/AP_AUDIO_SLSI.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/AP_AUDIO_SLSI.bin \
+     vendor/samsung/p3s/proprietary/vendor/firmware/NPU.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/NPU.bin \
+     vendor/samsung/p3s/proprietary/vendor/firmware/OD_V2.1.6_01_26_QVGA.nnc:$(TARGET_COPY_OUT_VENDOR)/firmware/OD_V2.1.6_01_26_QVGA.nnc \
+@@ -79,6 +80,7 @@
+     vendor/samsung/p3s/proprietary/vendor/firmware/setfile_imx563.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/setfile_imx563.bin \
+     vendor/samsung/p3s/proprietary/vendor/firmware/txse1.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/txse1.bin \
+     vendor/samsung/p3s/proprietary/vendor/firmware/txse2.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/txse2.bin \
++    vendor/samsung/p3s/proprietary/vendor/firmware/txse4.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/txse4.bin \
+     vendor/samsung/p3s/proprietary/vendor/firmware/vts.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/vts.bin \
+     vendor/samsung/p3s/proprietary/vendor/firmware/w9020_p3_c0.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/w9020_p3_c0.bin \
+     vendor/samsung/p3s/proprietary/vendor/firmware/w9020_p3_c1.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/w9020_p3_c1.bin \

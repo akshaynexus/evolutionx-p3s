@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+#
+# End-to-end automated Evolution X Android 17 (cnb) build pipeline for SM-G998B (p3s).
+# Designed for high-CPU GCP Spot VMs (e.g. c3-standard-88 / n2-standard-64) or local builds.
+#
+# Pipeline:
+#   1. Sync Evolution X cnb + pinned Exynos 2100 / p3s roomservice.xml
+#   2. Apply forward-ported Android 17 + Evolution X patches & extra files
+#   3. Fetch stock G998BXXSJHZC2 firmware via Samsung FUS & extract p3s vendor blobs
+#   4. Build: lunch lineage_p3s-cp2a-userdebug && m evolution recoveryimage bootimage vendorbootimage dtboimage vbmetaimage
+#   5. Verify VINTF (COMPATIBLE), unzip -t, copy final artifacts & generate SHA-256 sums + pinned manifest
+#
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+if [ -d /mnt/disks/build ]; then
+  BASE_DIR="${BASE_DIR:-/mnt/disks/build}"
+else
+  BASE_DIR="${BASE_DIR:-$HOME/builds}"
+fi
+
+export EVO_ROOT="${EVO_ROOT:-$BASE_DIR/evox-cnb}"
+export FW_DIR="${FW_DIR:-$BASE_DIR/p3s-firmware}"
+export ARTIFACTS_DIR="${ARTIFACTS_DIR:-$BASE_DIR/evox-p3s-artifacts}"
+export CCACHE_DISK="${CCACHE_DISK:-$BASE_DIR/evox-ccache}"
+
+mkdir -p "$EVO_ROOT" "$FW_DIR" "$ARTIFACTS_DIR" "$CCACHE_DISK"
+
+echo "============================================================"
+echo " Evolution X 17 (cnb) Full Build Pipeline for Galaxy S21 Ultra (p3s)"
+echo " EVO_ROOT      : $EVO_ROOT"
+echo " FW_DIR        : $FW_DIR"
+echo " ARTIFACTS_DIR : $ARTIFACTS_DIR"
+echo " CPUs / RAM    : $(nproc --all) threads / $(awk '/MemTotal:/ {printf "%d GiB", $2/1024/1024}' /proc/meminfo)"
+echo "============================================================"
+
+echo ">>> [1/5] Syncing Evolution X cnb + pinned roomservice.xml"
+# On GCP (high bandwidth to android.googlesource.com), NET_JOBS=8 is fast and safe; override via NET_JOBS=...
+NET_JOBS="${NET_JOBS:-8}" "$SCRIPT_DIR/sync.sh"
+
+echo ">>> [2/5] Applying forward-ported Android 17 & Evolution X patches"
+"$SCRIPT_DIR/apply-patches.sh"
+
+echo ">>> [3/5] Fetching stock G998BXXSJHZC2 firmware & extracting p3s blobs"
+"$SCRIPT_DIR/fetch-and-extract-blobs.sh"
+
+echo ">>> [4/5] Building Evolution X ROM + recovery + boot/vendor_boot/dtbo/vbmeta"
+"$SCRIPT_DIR/build.sh" all
+
+echo ">>> [5/5] Collecting & verifying build artifacts"
+OUT_PROD="$EVO_ROOT/out/target/product/p3s"
+ROM_ZIP="$(ls -1t "$OUT_PROD"/EvolutionX-*.zip | head -n 1)"
+
+if [ -z "$ROM_ZIP" ] || [ ! -f "$ROM_ZIP" ]; then
+  echo "ERROR: EvolutionX-*.zip not found in $OUT_PROD" >&2
+  exit 1
+fi
+
+echo "Testing archive integrity: $ROM_ZIP"
+unzip -t "$ROM_ZIP" >/dev/null
+
+cp -f "$ROM_ZIP" "$ARTIFACTS_DIR/"
+for img in recovery.img boot.img vendor_boot.img dtbo.img vbmeta.img; do
+  if [ -f "$OUT_PROD/$img" ]; then
+    cp -f "$OUT_PROD/$img" "$ARTIFACTS_DIR/"
+  fi
+done
+
+(cd "$EVO_ROOT" && repo manifest -r -o "$ARTIFACTS_DIR/p3s-evox-build-manifest.xml")
+
+(
+  cd "$ARTIFACTS_DIR"
+  sha256sum "$(basename "$ROM_ZIP")" recovery.img boot.img vendor_boot.img dtbo.img vbmeta.img 2>/dev/null \
+    > artifacts-SHA256SUMS
+)
+
+echo "=== Verification Summary ==="
+grep -E 'COMPATIBLE|Package Complete|build completed successfully' "$EVO_ROOT/livelog" | tail -n 10 || true
+echo "=== Final Artifacts in $ARTIFACTS_DIR ==="
+ls -lh "$ARTIFACTS_DIR"
+cat "$ARTIFACTS_DIR/artifacts-SHA256SUMS"

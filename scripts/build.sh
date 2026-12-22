@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+#
+# Evolution X Android 17 (cnb / cp2a) build helper for Samsung Galaxy S21 Ultra Exynos (p3s).
+#
+# Auto-tunes for both high-RAM cloud build VMs (e.g. GCP 64-96 vCPU / 256+ GiB RAM)
+# and 30-32 GiB laptops (with an isolated 95%-RAM-capped systemd user scope).
+#
+# Usage:
+#   ./scripts/build.sh              -> lunch lineage_p3s-cp2a-userdebug && m evolution
+#   ./scripts/build.sh all          -> evolution + recoveryimage + boot/vendor_boot/dtbo/vbmeta
+#   ./scripts/build.sh recovery     -> recoveryimage
+#   ./scripts/build.sh boot         -> bootimage vendorbootimage dtboimage
+#   ./scripts/build.sh env          -> interactive shell with lunch configured
+#
+set -euo pipefail
+
+MEM_GB="$(awk '/MemTotal:/ {printf "%d", $2/1024/1024}' /proc/meminfo)"
+
+# On <=48 GiB hosts, isolate the build in its own systemd user scope capped at
+# 95% of physical RAM so heavy Soong/linker spikes cannot OOM-kill the desktop
+# or parent agent scope. Skip on large cloud build servers (>=64 GiB RAM).
+if [ "$MEM_GB" -lt 64 ] && [ -z "${EVOX_IN_MEM_SCOPE:-}" ] && [ "${EVOX_DISABLE_MEM_SCOPE:-0}" != "1" ] && command -v systemd-run >/dev/null 2>&1; then
+  MEM_TOTAL_MB="$(awk '/MemTotal:/ {printf "%d", $2/1024}' /proc/meminfo)"
+  MEM_MAX_MB="${MEM_MAX_MB:-$(( MEM_TOTAL_MB * 95 / 100 ))}"
+  MEM_HIGH_MB="${MEM_HIGH_MB:-$(( MEM_TOTAL_MB * 85 / 100 ))}"
+  if systemd-run --user --scope \
+      -p "MemoryHigh=${MEM_HIGH_MB}M" \
+      -p "MemoryMax=${MEM_MAX_MB}M" \
+      -- true >/dev/null 2>&1; then
+    exec systemd-run --user --scope \
+      --unit="evox-p3s-build-$$" \
+      -p "MemoryHigh=${MEM_HIGH_MB}M" \
+      -p "MemoryMax=${MEM_MAX_MB}M" \
+      -- env EVOX_IN_MEM_SCOPE=1 "$0" "$@"
+  fi
+fi
+
+if [ -d /mnt/disks/build ]; then
+  BASE_DIR="/mnt/disks/build"
+else
+  BASE_DIR="${HOME}/builds"
+fi
+
+EVO_ROOT="${EVO_ROOT:-$BASE_DIR/evox-cnb}"
+CCACHE_DISK="${CCACHE_DISK:-$BASE_DIR/evox-ccache}"
+ARTIFACTS_DIR="${ARTIFACTS_DIR:-$BASE_DIR/evox-p3s-artifacts}"
+LUNCH_TARGET="${LUNCH_TARGET:-lineage_p3s-cp2a-userdebug}"
+
+TOTAL_CPUS="$(nproc --all)"
+JOBS="${JOBS:-$TOTAL_CPUS}"
+
+# Scale Java heap, Go Soong GC, and ccache for host RAM.
+if [ "$MEM_GB" -ge 128 ]; then
+  JAVA_XMX="${JAVA_XMX:-32g}"
+  CCACHE_SIZE="${CCACHE_SIZE:-100G}"
+  # On >=128 GiB cloud VMs, prefer uncompressed /dev/shm/ccache if /dev/shm has >=64 GiB free.
+  SHM_AVAIL_GB="$(df -BG /dev/shm 2>/dev/null | awk 'NR==2 {gsub("G","",$4); print $4}' || echo 0)"
+  if [ -z "${CCACHE_DIR:-}" ] && [ "${SHM_AVAIL_GB:-0}" -ge 64 ]; then
+    CCACHE_DIR="/dev/shm/ccache"
+    CCACHE_COMPRESS="${CCACHE_COMPRESS:-0}"
+  else
+    CCACHE_DIR="${CCACHE_DIR:-$CCACHE_DISK}"
+    CCACHE_COMPRESS="${CCACHE_COMPRESS:-1}"
+  fi
+elif [ "$MEM_GB" -ge 60 ]; then
+  JAVA_XMX="${JAVA_XMX:-24g}"
+  CCACHE_DIR="${CCACHE_DIR:-$CCACHE_DISK}"
+  CCACHE_SIZE="${CCACHE_SIZE:-75G}"
+  CCACHE_COMPRESS="${CCACHE_COMPRESS:-1}"
+else
+  JAVA_XMX="${JAVA_XMX:-8g}"
+  CCACHE_DIR="${CCACHE_DIR:-$CCACHE_DISK}"
+  CCACHE_SIZE="${CCACHE_SIZE:-50G}"
+  CCACHE_COMPRESS="${CCACHE_COMPRESS:-1}"
+  export GOGC="${GOGC:-25}"
+  export GOMEMLIMIT="${GOMEMLIMIT:-22GiB}"
+  export SOONG_INCREMENTAL_ANALYSIS="${SOONG_INCREMENTAL_ANALYSIS:-false}"
+fi
+
+# Locate ccache (system PATH or Linuxbrew).
+if [ -z "${CCACHE_EXEC:-}" ]; then
+  if command -v ccache >/dev/null 2>&1; then
+    CCACHE_EXEC="$(command -v ccache)"
+  elif [ -x /home/linuxbrew/.linuxbrew/bin/ccache ]; then
+    CCACHE_EXEC="/home/linuxbrew/.linuxbrew/bin/ccache"
+  else
+    echo "ERROR: ccache not found in PATH or /home/linuxbrew/.linuxbrew/bin/ccache" >&2
+    exit 1
+  fi
+fi
+
+mkdir -p "$CCACHE_DIR" "$CCACHE_DISK" "$ARTIFACTS_DIR"
+export USE_CCACHE=1
+export CCACHE_EXEC
+export CCACHE_DIR
+export CCACHE_COMPRESS
+export LC_ALL=C
+export _JAVA_OPTIONS="${_JAVA_OPTIONS:--Xmx${JAVA_XMX}}"
+export PATH="/home/linuxbrew/.linuxbrew/bin:$HOME/.local/bin:$PATH"
+
+"$CCACHE_EXEC" -M "$CCACHE_SIZE" >/dev/null
+
+# If using RAM ccache, seed from disk cache on start and flush back on exit.
+if [ "$CCACHE_DIR" = "/dev/shm/ccache" ] && [ -d "$CCACHE_DISK" ]; then
+  if [ -z "$(ls -A "$CCACHE_DIR" 2>/dev/null)" ] && [ -n "$(ls -A "$CCACHE_DISK" 2>/dev/null)" ]; then
+    rsync -a "$CCACHE_DISK/" "$CCACHE_DIR/" || true
+  fi
+  trap 'rsync -a "$CCACHE_DIR/" "$CCACHE_DISK/" || true' EXIT
+fi
+
+cd "$EVO_ROOT"
+LOGFILE="$EVO_ROOT/livelog"
+exec > >(tee -a "$LOGFILE") 2>&1
+
+echo "=== Evolution X p3s build ($(date -Iseconds)) ==="
+echo "EVO_ROOT=$EVO_ROOT"
+echo "LUNCH_TARGET=$LUNCH_TARGET  JOBS=$JOBS  MEM_GB=${MEM_GB}G  JAVA_XMX=$JAVA_XMX"
+echo "CCACHE_DIR=$CCACHE_DIR ($CCACHE_SIZE, compress=$CCACHE_COMPRESS)  SCOPE=${EVOX_IN_MEM_SCOPE:-0}"
+
+# shellcheck disable=SC1091
+set +u
+source build/envsetup.sh
+lunch "$LUNCH_TARGET"
+set -u
+
+case "${1:-evolution}" in
+  env)
+    exec bash
+    ;;
+  boot)
+    m -j"$JOBS" bootimage vendorbootimage dtboimage
+    ;;
+  recovery)
+    m -j"$JOBS" recoveryimage
+    ;;
+  all)
+    m -j"$JOBS" evolution recoveryimage bootimage vendorbootimage dtboimage vbmetaimage
+    ;;
+  evolution)
+    m -j"$JOBS" evolution
+    ;;
+  *)
+    m -j"$JOBS" "$@"
+    ;;
+esac
+
+echo "=== ccache summary ==="
+"$CCACHE_EXEC" -s | head -n 15

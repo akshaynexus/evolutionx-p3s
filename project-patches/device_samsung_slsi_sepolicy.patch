@@ -1,0 +1,24 @@
+diff --git a/common/private/property_contexts b/common/private/property_contexts
+index 86e75e2..f6c229b 100644
+--- a/common/private/property_contexts
++++ b/common/private/property_contexts
+@@ -25,7 +25,6 @@ ril.NwNmId2                                  u:object_r:telephony_config_prop:s0
+ ro.boot.cpboot                               u:object_r:telephony_config_prop:s0
+ ro.multisim.                                 u:object_r:radio_prop:s0
+ ro.simbased.changetype                       u:object_r:telephony_config_prop:s0
+-ro.telephony.sim_slots.count                 u:object_r:radio_prop:s0
+ 
+ ### RFKILL
+ ro.rfkilldisabled                            u:object_r:rfkilldisabled_prop:s0
+diff --git a/common/vendor/file_contexts b/common/vendor/file_contexts
+index 7be24d8..c3eefcd 100644
+--- a/common/vendor/file_contexts
++++ b/common/vendor/file_contexts
+@@ -83,7 +83,6 @@
+ /dev/st21nfc                                 u:object_r:nfc_device:s0
+ 
+ ### NPU
+-/dev/vertex10                                u:object_r:npu_device:s0
+ 
+ ### qos
+ /dev/bus_throughput                          u:object_r:pm_qos_device:s0

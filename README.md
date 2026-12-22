@@ -1,5 +1,90 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+# Evolution X Android 17 (`cnb`) for Samsung Galaxy S21 Ultra Exynos (`p3s`)
 
-# EvolutionxS21U
+Reproducible manifests, forward-ported Android 17 / Evolution X patches, curated configs, and turnkey GCP / local build scripts for building a native, device-specific **Evolution X 12.5 (Android 17 `cp2a`)** ROM for the **Samsung Galaxy S21 Ultra 5G Exynos** (`SM-G998B` / `SM-G998B/DS`, codename `p3s`, SoC Exynos 2100 / `universal2100`).
 
-Created in [T3 Code](https://t3.codes).
+> **Repository boundary:** This repository contains **only** manifests, patches, open-source configs/HAL shims, scripts, and documentation. **No proprietary Samsung blobs, stock FUS firmware, ROM ZIPs, images, `out/` trees, or signing keys are ever committed.**
+
+## Target Summary
+
+| Property | Value |
+| --- | --- |
+| Device | Samsung Galaxy S21 Ultra 5G Exynos (`SM-G998B` / `SM-G998B/DS`) |
+| Codename | `p3s` (Exynos 2100 / `universal2100`, ARM64) |
+| ROM Base | Evolution X `cnb` (`android-17.0.0_r1` / LineageOS 24.0 / `cp2a`, EvoX 12.5) |
+| Build Target | `lunch lineage_p3s-cp2a-userdebug` && `m evolution` |
+| Kernel | `exy2100/android_kernel_samsung_universal2100` Linux 5.4 + Clang & narrow `__nocfi` initcall CFI fix |
+| Stock Firmware Base | Official Samsung FUS `G998BXXSJHZC2` (fetched via `scripts/samfirm.py`) |
+
+See [`docs/BRANCH_EVALUATION.md`](docs/BRANCH_EVALUATION.md) for why `cnb` was selected over `cnb-q2`, [`docs/HARDWARE_STATUS.md`](docs/HARDWARE_STATUS.md) for subsystem & verification status, and [`docs/INSTALL.md`](docs/INSTALL.md) for flashing instructions.
+
+## Fast Cloud Build on GCP (Recommended — ~30–45 min end-to-end)
+
+### 1. Create a high-CPU Spot VM with Local NVMe SSDs
+
+```bash
+gcloud compute instances create evox-p3s-builder \
+  --zone=us-central1-a \
+  --machine-type=c3-standard-88 \
+  --provisioning-model=SPOT \
+  --instance-termination-action=STOP \
+  --image-family=ubuntu-2404-lts-amd64 \
+  --image-project=ubuntu-os-cloud \
+  --boot-disk-size=50GB \
+  --local-ssd=interface=NVME \
+  --local-ssd=interface=NVME
+```
+
+*(2× 375 GB Local NVMe SSDs = 750 GB RAID-0 scratch space, 88 vCPUs, 352 GB RAM. `n2-standard-64` with 2× Local NVMe also works great.)*
+
+### 2. SSH in, clone this repo, bootstrap, and run the full build
+
+```bash
+gcloud compute ssh evox-p3s-builder --zone=us-central1-a
+
+git clone https://github.com/akshaynexus/evolutionx-p3s.git
+cd evolutionx-p3s
+
+./scripts/gcp-setup.sh        # installs deps, repo, git-lfs, ccache; mounts NVMe RAID-0 at /mnt/disks/build
+./scripts/gcp-full-build.sh   # sync -> apply patches -> fetch G998BXXSJHZC2 blobs -> m evolution + recovery + images
+```
+
+### 3. Download final build artifacts & stop/delete the VM
+
+```bash
+gcloud compute scp --recurse \
+  evox-p3s-builder:/mnt/disks/build/evox-p3s-artifacts ./evox-p3s-artifacts \
+  --zone=us-central1-a
+
+gcloud compute instances delete evox-p3s-builder --zone=us-central1-a
+```
+
+## Local Build (Step-by-Step)
+
+Requires Linux, ~300+ GB free disk, and 64 GB RAM (or 32 GB RAM + 48 GB NVMe swapfile for Android 17 `soong_build`).
+
+```bash
+./scripts/sync.sh                     # repo init Evolution-X cnb + pinned manifests/roomservice.xml
+./scripts/apply-patches.sh            # applies project-patches/ + curated extra-files/
+./scripts/fetch-and-extract-blobs.sh  # downloads G998BXXSJHZC2 via Samsung FUS & extracts vendor/samsung/p3s
+./scripts/build.sh all                # lunch lineage_p3s-cp2a-userdebug && m evolution + recovery + images
+```
+
+## Repository Layout
+
+| Path | Contents |
+| --- | --- |
+| `manifests/roomservice.xml` | Pinned SHA local manifest for all Exynos 2100 / `p3s` / Samsung SLSI HAL repositories |
+| `manifests/p3s-evox-cnb-pinned.xml` | Full `repo manifest -r` commit-pinned snapshot of the synced Evolution X `cnb` tree |
+| `project-patches/` | Per-project patches (`project-map.txt`) including Android 17 Soong/SELinux/kernel fixes, `vendor.lineage.health` V2 port (`IChargingControl` + `IFastCharge`), Evolution X `lineage_p3s.mk` (WQHD+ 1440×3200, 120 Hz, blur, GMS), and UDFPS touch-event forwarding |
+| `patches/` | Individual standalone reference patches |
+| `extra-files/` | Verbatim stock `mixer_gains.xml`/`mixer_paths.xml`/`hals.conf`, Evolution X Settings overlay, and Exynos `epic` AIDL/operator sources |
+| `scripts/` | Turnkey `gcp-setup.sh`, `gcp-full-build.sh`, `sync.sh`, `apply-patches.sh`, `fetch-and-extract-blobs.sh`, `extract-blobs.sh`, `build.sh`, `samfirm.py` |
+| `docs/` | `BRANCH_EVALUATION.md`, `HARDWARE_STATUS.md`, `INSTALL.md` |
+
+## Credits & Upstream Sources
+
+- [Evolution-X/manifest](https://github.com/Evolution-X/manifest) (`cnb`)
+- [jonte1809/lineage24-p3s](https://github.com/jonte1809/lineage24-p3s) (LineageOS 24.0 / Android 17 `p3s` forward-port & `samfirm.py`)
+- [sino-Git379/android_device_samsung_p3s](https://github.com/sino-Git379/android_device_samsung_p3s) (`p3s` device tree)
+- [exy2100](https://github.com/exy2100) (`universal2100-common`, kernel, vendor-common, `hardware/samsung`)
+- LineageOS (`lineage-24.0` Samsung SLSI HALs & sepolicy)

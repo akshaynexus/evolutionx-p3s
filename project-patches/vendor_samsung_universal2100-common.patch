@@ -1,0 +1,14 @@
+diff --git a/Android.bp b/Android.bp
+index b8a8fc0..e4db7a9 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -4776,8 +4776,4 @@ install_symlink {
+     symlink_target: "/vendor/lib64/egl/libGLES_mali.so",
+ }
+ 
+-cc_library_shared {
+-    name: "librecordalive",
+-    compile_multilib: "32",
+-    soc_specific: true,
+-}
++

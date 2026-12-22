@@ -1,0 +1,192 @@
+diff --git a/common.mk b/common.mk
+index a19612e..77d96c7 100644
+--- a/common.mk
++++ b/common.mk
+@@ -100,7 +100,7 @@ PRODUCT_COPY_FILES += \
+ 
+ # Codec2
+ PRODUCT_PACKAGES += \
+-    samsung.hardware.media.c2@1.2-service \
++    samsung.hardware.media.c2-service \
+     libExynosC2H264Dec \
+     libExynosC2H264Enc \
+     libExynosC2HevcDec \
+@@ -117,9 +117,7 @@ PRODUCT_PACKAGES += \
+     media_codecs_performance_c2.exynos2100 \
+     media_profiles_V1_0.exynos2100
+ 
+-# ConfigStore
+-PRODUCT_PACKAGES += \
+-    disable_configstore
++# ConfigStore: removed in Android 17 (CP2A), no longer needed
+ 
+ # Display
+ PRODUCT_PACKAGES += \
+@@ -193,7 +191,7 @@ PRODUCT_PACKAGES += \
+     android.hardware.health-service.samsung \
+     android.hardware.health-service.samsung-recovery
+ 
+-# Lineage Health
++# Lineage Health (ported to vendor.lineage.health AIDL V2: ChargingControl + FastCharge)
+ PRODUCT_PACKAGES += \
+     vendor.lineage.health-service.samsung
+ 
+@@ -242,6 +240,10 @@ PRODUCT_SOONG_NAMESPACES += \
+     hardware/broadcom/libbt \
+     hardware/google/interfaces \
+     hardware/google/pixel \
++    hardware/google/pixel/pixelstats \
++    hardware/google/pixel/power-libperfmgr \
++    hardware/google/pixel/thermal \
++    hardware/google/pixel/usb \
+     hardware/samsung \
+     hardware/samsung_slsi-linaro/exynos/cpboot_v3 \
+     hardware/samsung_slsi-linaro/exynos/epic \
+diff --git a/configs/kernel/p3s.cfg b/configs/kernel/p3s.cfg
+index f6756bb..5648894 100644
+--- a/configs/kernel/p3s.cfg
++++ b/configs/kernel/p3s.cfg
+@@ -1,31 +1,31 @@
+ p3s_eur_openx_w01_r02.dtbo
+-  custom0=0x02000000
+-  custom1=0x0f000000
++  custom0=0x00000002
++  custom1=0x0000000f
+ 
+ p3s_eur_openx_w01_r16.dtbo
+-  custom0=0x10000000
+-  custom1=0x10000000
++  custom0=0x00000010
++  custom1=0x00000010
+ 
+ p3s_eur_openx_w01_r17.dtbo
+-  custom0=0x11000000
+-  custom1=0x11000000
++  custom0=0x00000011
++  custom1=0x00000011
+ 
+ p3s_eur_openx_w01_r18.dtbo
+-  custom0=0x12000000
+-  custom1=0x12000000
++  custom0=0x00000012
++  custom1=0x00000012
+ 
+ p3s_eur_openx_w01_r19.dtbo
+-  custom0=0x13000000
+-  custom1=0x13000000
++  custom0=0x00000013
++  custom1=0x00000013
+ 
+ p3s_eur_openx_w01_r20.dtbo
+-  custom0=0x14000000
+-  custom1=0x14000000
++  custom0=0x00000014
++  custom1=0x00000014
+ 
+ p3s_eur_openx_w01_r21.dtbo
+-  custom0=0x15000000
+-  custom1=0x15000000
++  custom0=0x00000015
++  custom1=0x00000015
+ 
+ p3s_eur_openx_w01_r22.dtbo
+-  custom0=0x16000000
+-  custom1=0x20000000
++  custom0=0x00000016
++  custom1=0x00000020
+diff --git a/init/init.exynos2100.rc b/init/init.exynos2100.rc
+index b73fbf6..e2084e9 100644
+--- a/init/init.exynos2100.rc
++++ b/init/init.exynos2100.rc
+@@ -650,6 +650,14 @@ on post-fs-data
+     chown system system /sys/class/camera/secure/iris_hwparam
+     chown system radio /sys/class/camera/rear/supported_cameraIds
+     chown system radio /sys/class/camera/rear/rear_aperture_halltest
++    chown cameraserver cameraserver /sys/class/camera/rear/rear4_sensorid_exif
++    chown system radio /sys/class/camera/ois/ois_gain_rear4
++    chown system radio /sys/class/camera/ois/ois_supperssion_ratio_rear4
++    chown system radio /sys/class/camera/rear/rear4_camfw
++    chown system radio /sys/class/camera/rear/rear4_camfw_full
++    chown system radio /sys/class/camera/rear/rear4_checkfw_factory
++    chown system radio /sys/class/camera/rear/rear4_checkfw_user
++    chown system radio /sys/class/camera/rear/rear4_tilt
+     chown cameraserver cameraserver /dev/caminfo
+ 
+     mkdir /data/vendor/camera 0777 root root
+diff --git a/overlay/lineage-sdk/packages/LineageSettingsProvider/res/values/defaults.xml b/overlay/lineage-sdk/packages/LineageSettingsProvider/res/values/defaults.xml
+index 809a893..9237859 100644
+--- a/overlay/lineage-sdk/packages/LineageSettingsProvider/res/values/defaults.xml
++++ b/overlay/lineage-sdk/packages/LineageSettingsProvider/res/values/defaults.xml
+@@ -6,5 +6,5 @@
+ -->
+ <resources>
+     <!-- Default for Settings.Global.DISABLE_WINDOW_BLURS -->
+-    <integer name="def_disable_window_blurs">1</integer>
++    <integer name="def_disable_window_blurs">0</integer>
+ </resources>
+diff --git a/sepolicy/vendor/file.te b/sepolicy/vendor/file.te
+index 05ef5b3..557d56b 100644
+--- a/sepolicy/vendor/file.te
++++ b/sepolicy/vendor/file.te
+@@ -21,7 +21,7 @@ type migov_file, fs_type, sysfs_type;
+ # sysfs types
+ type sysfs_abox_writable, sysfs_type, rw_fs_type, fs_type;
+ type sysfs_bbd_writable, sysfs_type, fs_type;
+-type sysfs_block, sysfs_type, r_fs_type, fs_type;
++typeattribute sysfs_block r_fs_type;
+ type sysfs_block_writable, sysfs_type, rw_fs_type, fs_type;
+ type sysfs_camera, sysfs_type, r_fs_type, fs_type;
+ type sysfs_camera_writable, sysfs_type, rw_fs_type, fs_type;
+@@ -34,5 +34,3 @@ type sysfs_mem_boost_writable, sysfs_type, rw_fs_type, fs_type;
+ type sysfs_v4l, sysfs_type, r_fs_type, fs_type;
+ type sysfs_scsi_host, sysfs_type, rw_fs_type, fs_type;
+ 
+-# NPU version
+-type sysfs_npu_version, sysfs_type, r_fs_type, fs_type;
+diff --git a/sepolicy/vendor/file_contexts b/sepolicy/vendor/file_contexts
+index e7c1444..b30c649 100644
+--- a/sepolicy/vendor/file_contexts
++++ b/sepolicy/vendor/file_contexts
+@@ -15,7 +15,6 @@
+ # Fingerprint
+ /dev/qbt2000_fd                              u:object_r:fp_sensor_device:s0
+ /dev/qbt2000_ipc                             u:object_r:fp_sensor_device:s0
+-/dev/goodix_fp                               u:object_r:fp_sensor_device:s0
+ 
+ # Graphics
+ /dev/mali[0-9]                               u:object_r:gpu_device:s0
+@@ -113,4 +112,3 @@
+ /(vendor|system/vendor)/bin/hw/vendor\.lineage\.health-service\.samsung                            u:object_r:hal_lineage_health_default_exec:s0
+ /(vendor|system/vendor)/bin/hw/vendor\.samsung_slsi\.hardware\.SbwcDecompService@1\.0-service      u:object_r:hal_sbwcdecomp_default_exec:s0
+ /(vendor|system/vendor)/bin/hw/vendor\.samsung_slsi\.hardware\.epic-service                        u:object_r:hal_vendor_epic_service_default_exec:s0
+-/(vendor|system/vendor)/bin/hw/samsung\.hardware\.media\.c2-service                                u:object_r:mediacodec_exec:s0
+diff --git a/sepolicy/vendor/genfs_contexts b/sepolicy/vendor/genfs_contexts
+index 8aa539c..21d4e80 100644
+--- a/sepolicy/vendor/genfs_contexts
++++ b/sepolicy/vendor/genfs_contexts
+@@ -68,7 +68,6 @@ genfscon sysfs /devices/platform/18500000.mali/dma_buf_gpu_mem
+ genfscon sysfs /devices/platform/18500000.mali/total_gpu_mem                           u:object_r:sysfs_gpu:s0
+ genfscon sysfs /devices/platform/18500000.mali/kprcs                                   u:object_r:sysfs_gpu:s0
+ genfscon sysfs /kernel/gpu/gpu_poweroff_delay                                          u:object_r:sysfs_gpu:s0
+-genfscon sysfs /kernel/gpu/gpu_freq_table                                              u:object_r:sysfs_gpu:s0
+ genfscon sysfs /kernel/gpu/gpu_max_clock                                               u:object_r:sysfs_gpu:s0
+ genfscon sysfs /kernel/gpu/gpu_mm_min_clock                                            u:object_r:sysfs_gpu:s0
+ 
+@@ -92,7 +91,6 @@ genfscon sysfs /devices/platform/17000010.devfreq_mif/devfreq/17000010.devfreq_m
+ genfscon sysfs /kernel/mm/vmscan/mem_boost_mode                                        u:object_r:sysfs_mem_boost_writable:s0
+ 
+ # NPU
+-genfscon sysfs /devices/platform/npu_exynos/version                                    u:object_r:sysfs_npu_version:s0
+ 
+ # Storage
+ genfscon sysfs /devices/platform/13100000.ufs/host0                                    u:object_r:sysfs_scsi_host:s0
+diff --git a/sepolicy/vendor/hal_epic_default.te b/sepolicy/vendor/hal_epic_default.te
+index 71fa103..d91f36c 100644
+--- a/sepolicy/vendor/hal_epic_default.te
++++ b/sepolicy/vendor/hal_epic_default.te
+@@ -17,4 +17,4 @@ vndbinder_use(hal_vendor_epic_service_default)
+ allow system_server hal_vendor_epic_service:service_manager find;
+ allow system_server hal_vendor_epic_service_default:binder call;
+ 
+-allow system_server epic_service:service_manager add;
++allow system_server hal_vendor_epic_service:service_manager add;

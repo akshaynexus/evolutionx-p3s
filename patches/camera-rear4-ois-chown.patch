@@ -1,0 +1,17 @@
+--- a/device/samsung/universal2100-common/init/init.exynos2100.rc
++++ b/device/samsung/universal2100-common/init/init.exynos2100.rc
+@@ -650,6 +650,14 @@
+     chown system system /sys/class/camera/secure/iris_hwparam
+     chown system radio /sys/class/camera/rear/supported_cameraIds
+     chown system radio /sys/class/camera/rear/rear_aperture_halltest
++    chown cameraserver cameraserver /sys/class/camera/rear/rear4_sensorid_exif
++    chown system radio /sys/class/camera/ois/ois_gain_rear4
++    chown system radio /sys/class/camera/ois/ois_supperssion_ratio_rear4
++    chown system radio /sys/class/camera/rear/rear4_camfw
++    chown system radio /sys/class/camera/rear/rear4_camfw_full
++    chown system radio /sys/class/camera/rear/rear4_checkfw_factory
++    chown system radio /sys/class/camera/rear/rear4_checkfw_user
++    chown system radio /sys/class/camera/rear/rear4_tilt
+     chown cameraserver cameraserver /dev/caminfo
+ 
+     mkdir /data/vendor/camera 0777 root root
