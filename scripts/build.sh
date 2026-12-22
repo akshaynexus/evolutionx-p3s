@@ -66,7 +66,14 @@ elif [ "$MEM_GB" -ge 60 ]; then
   JAVA_XMX="${JAVA_XMX:-24g}"
   CCACHE_DIR="${CCACHE_DIR:-$CCACHE_DISK}"
   CCACHE_SIZE="${CCACHE_SIZE:-75G}"
-  CCACHE_COMPRESS="${CCACHE_COMPRESS:-1}"
+  # Skip double-compression if CCACHE_DIR is on a Btrfs filesystem with compression.
+  if [ -z "${CCACHE_COMPRESS:-}" ]; then
+    if findmnt -n -o FSTYPE,OPTIONS -T "$(dirname "$CCACHE_DIR")" 2>/dev/null | grep -q 'btrfs.*compress='; then
+      CCACHE_COMPRESS="0"
+    else
+      CCACHE_COMPRESS="1"
+    fi
+  fi
 else
   JAVA_XMX="${JAVA_XMX:-8g}"
   CCACHE_DIR="${CCACHE_DIR:-$CCACHE_DISK}"
