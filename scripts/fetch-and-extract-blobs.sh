@@ -32,8 +32,12 @@ VERSION="${FUS_VERSION:-G998BXXSJHZC2/G998BOXMJHZC2/G998BXXSJHZA6/G998BXXSJHZC2}
 mkdir -p "$FW_DIR/unpacked" "$FW_DIR/parts" "$FW_DIR/dump/vendor" "$FW_DIR/dump/odm"
 
 if [ ! -f "$FW_DIR/dump/vendor/firmware/APVD_AUDIO_SLSI.bin" ]; then
-  echo "=== Downloading official SM-G998B firmware ($VERSION) from Samsung FUS ==="
-  python3 "$SCRIPT_DIR/samfirm.py" dl -m "$MODEL" -r "$REGION" -v "$VERSION" -o "$FW_DIR"
+  if ! ls "$FW_DIR"/SM-G998B_*.zip* >/dev/null 2>&1; then
+    echo "=== Downloading official SM-G998B firmware ($VERSION) from Samsung FUS ==="
+    python3 "$SCRIPT_DIR/samfirm.py" dl -m "$MODEL" -r "$REGION" -v "$VERSION" -o "$FW_DIR"
+  else
+    echo "=== Using already-downloaded SM-G998B firmware zip in $FW_DIR ==="
+  fi
 
   cd "$FW_DIR"
   rm -f SM-G998B_*.enc4 SM-G998B_*.enc2

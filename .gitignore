@@ -12,7 +12,7 @@ livelog
 *.lz4
 .ccache/
 ccache/
-vendor/
+/vendor/
 firmware/
 fw/
 *.key
