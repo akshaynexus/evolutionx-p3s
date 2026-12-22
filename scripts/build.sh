@@ -100,7 +100,13 @@ mkdir -p "$CCACHE_DIR" "$CCACHE_DISK" "$ARTIFACTS_DIR"
 export USE_CCACHE=1
 export CCACHE_EXEC
 export CCACHE_DIR
-export CCACHE_COMPRESS
+if [ "${CCACHE_COMPRESS:-1}" = "0" ] || [ "${CCACHE_COMPRESS:-1}" = "false" ]; then
+  unset CCACHE_COMPRESS
+  export CCACHE_NOCOMPRESS=true
+else
+  unset CCACHE_NOCOMPRESS
+  export CCACHE_COMPRESS=true
+fi
 export LC_ALL=C
 export _JAVA_OPTIONS="${_JAVA_OPTIONS:--Xmx${JAVA_XMX}}"
 export PATH="/home/linuxbrew/.linuxbrew/bin:$HOME/.local/bin:$PATH"
