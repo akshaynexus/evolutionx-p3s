@@ -128,7 +128,7 @@ exec > >(tee -a "$LOGFILE") 2>&1
 echo "=== Evolution X p3s build ($(date -Iseconds)) ==="
 echo "EVO_ROOT=$EVO_ROOT"
 echo "LUNCH_TARGET=$LUNCH_TARGET  JOBS=$JOBS  MEM_GB=${MEM_GB}G  JAVA_XMX=$JAVA_XMX"
-echo "CCACHE_DIR=$CCACHE_DIR ($CCACHE_SIZE, compress=$CCACHE_COMPRESS)  SCOPE=${EVOX_IN_MEM_SCOPE:-0}"
+echo "CCACHE_DIR=$CCACHE_DIR ($CCACHE_SIZE, compress=${CCACHE_COMPRESS:-false})  SCOPE=${EVOX_IN_MEM_SCOPE:-0}"
 
 # shellcheck disable=SC1091
 set +u
