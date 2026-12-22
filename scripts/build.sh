@@ -113,6 +113,20 @@ if [ -n "${JAVA_XMX:-}" ]; then
 fi
 export PATH="/home/linuxbrew/.linuxbrew/bin:$HOME/.local/bin:$PATH"
 
+# LineageOS's prebuilt perl (used during kernel build) links against libcrypt.so.1.
+# Modern rolling distros (Arch/CachyOS/Fedora) ship libcrypt.so.2 unless libxcrypt-compat
+# is installed. Fall back automatically to the single libcrypt.so.1 from AOSP's host sysroot.
+if ! ldconfig -p 2>/dev/null | awk '/libcrypt\.so\.1/ {found=1} END {exit !found}'; then
+  LIBCRYPT_SRC="$EVO_ROOT/prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8/sysroot/usr/lib/libcrypt.so.1"
+  if [ -e "$LIBCRYPT_SRC" ]; then
+    LIBCRYPT_SHIM_DIR="$HOME/.local/lib/evox-libcrypt1"
+    mkdir -p "$LIBCRYPT_SHIM_DIR"
+    cp -Lf "$LIBCRYPT_SRC" "$LIBCRYPT_SHIM_DIR/libcrypt.so.1"
+    export LD_LIBRARY_PATH="$LIBCRYPT_SHIM_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    export ALLOW_NINJA_ENV=true
+  fi
+fi
+
 "$CCACHE_EXEC" -M "$CCACHE_SIZE" >/dev/null
 
 # If using RAM ccache, seed from disk cache on start and flush back on exit.
