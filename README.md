@@ -15,7 +15,7 @@ Reproducible manifests, forward-ported Android 17 / Evolution X patches, curated
 | Kernel | `exy2100/android_kernel_samsung_universal2100` Linux 5.4 + Clang & narrow `__nocfi` initcall CFI fix |
 | Stock Firmware Base | Official Samsung FUS `G998BXXSJHZC2` (fetched via `scripts/samfirm.py`) |
 
-See [`docs/BRANCH_EVALUATION.md`](docs/BRANCH_EVALUATION.md) for why `cnb` was selected over `cnb-q2`, [`docs/HARDWARE_STATUS.md`](docs/HARDWARE_STATUS.md) for subsystem & verification status, and [`docs/INSTALL.md`](docs/INSTALL.md) for flashing instructions.
+See [`docs/BRANCH_EVALUATION.md`](docs/BRANCH_EVALUATION.md) for why `cnb` was selected over `cnb-q2`, [`docs/BUILD_REPORT.md`](docs/BUILD_REPORT.md) + [`artifacts-SHA256SUMS`](artifacts-SHA256SUMS) for the verified build report & checksums, [`docs/HARDWARE_STATUS.md`](docs/HARDWARE_STATUS.md) for subsystem & verification status, and [`docs/INSTALL.md`](docs/INSTALL.md) for flashing instructions.
 
 ## Fast Cloud Build on GCP (Recommended — ~30–45 min end-to-end)
 
@@ -79,7 +79,8 @@ Requires Linux, ~300+ GB free disk, and 64 GB RAM (or 32 GB RAM + 48 GB NVMe swa
 | `patches/` | Individual standalone reference patches |
 | `extra-files/` | Verbatim stock `mixer_gains.xml`/`mixer_paths.xml`/`hals.conf`, Evolution X Settings overlay, and Exynos `epic` AIDL/operator sources |
 | `scripts/` | Turnkey `gcp-setup.sh`, `gcp-full-build.sh`, `sync.sh`, `apply-patches.sh`, `fetch-and-extract-blobs.sh`, `extract-blobs.sh`, `build.sh`, `samfirm.py` |
-| `docs/` | `BRANCH_EVALUATION.md`, `HARDWARE_STATUS.md`, `INSTALL.md` |
+| `docs/` | `BRANCH_EVALUATION.md`, `BUILD_REPORT.md`, `HARDWARE_STATUS.md`, `INSTALL.md` |
+| `artifacts-SHA256SUMS` | Verified SHA-256 checksums for the final build ZIP and matching partition images |
 
 ## Credits & Upstream Sources
 
