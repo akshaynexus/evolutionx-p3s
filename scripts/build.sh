@@ -49,9 +49,11 @@ LUNCH_TARGET="${LUNCH_TARGET:-lineage_p3s-cp2a-userdebug}"
 TOTAL_CPUS="$(nproc --all)"
 JOBS="${JOBS:-$TOTAL_CPUS}"
 
-# Scale Java heap, Go Soong GC, and ccache for host RAM.
+# Scale Go Soong GC and ccache for host RAM.
+# Note: Do NOT export a global _JAVA_OPTIONS=-Xmx... because the JVM reads it
+# after Soong's per-tool -Xmx flags (e.g. R8's -Xmx4096M), causing parallel JVMs
+# to balloon past host RAM into swap.
 if [ "$MEM_GB" -ge 128 ]; then
-  JAVA_XMX="${JAVA_XMX:-32g}"
   CCACHE_SIZE="${CCACHE_SIZE:-100G}"
   # On >=128 GiB cloud VMs, prefer uncompressed /dev/shm/ccache if /dev/shm has >=64 GiB free.
   SHM_AVAIL_GB="$(df -BG /dev/shm 2>/dev/null | awk 'NR==2 {gsub("G","",$4); print $4}' || echo 0)"
@@ -63,9 +65,8 @@ if [ "$MEM_GB" -ge 128 ]; then
     CCACHE_COMPRESS="${CCACHE_COMPRESS:-1}"
   fi
 elif [ "$MEM_GB" -ge 60 ]; then
-  JAVA_XMX="${JAVA_XMX:-24g}"
   CCACHE_DIR="${CCACHE_DIR:-$CCACHE_DISK}"
-  CCACHE_SIZE="${CCACHE_SIZE:-75G}"
+  CCACHE_SIZE="${CCACHE_SIZE:-100G}"
   # Skip double-compression if CCACHE_DIR is on a Btrfs filesystem with compression.
   if [ -z "${CCACHE_COMPRESS:-}" ]; then
     if findmnt -n -o FSTYPE,OPTIONS -T "$(dirname "$CCACHE_DIR")" 2>/dev/null | grep -q 'btrfs.*compress='; then
@@ -75,7 +76,6 @@ elif [ "$MEM_GB" -ge 60 ]; then
     fi
   fi
 else
-  JAVA_XMX="${JAVA_XMX:-8g}"
   CCACHE_DIR="${CCACHE_DIR:-$CCACHE_DISK}"
   CCACHE_SIZE="${CCACHE_SIZE:-50G}"
   CCACHE_COMPRESS="${CCACHE_COMPRESS:-1}"
@@ -108,7 +108,9 @@ else
   export CCACHE_COMPRESS=true
 fi
 export LC_ALL=C
-export _JAVA_OPTIONS="${_JAVA_OPTIONS:--Xmx${JAVA_XMX}}"
+if [ -n "${JAVA_XMX:-}" ]; then
+  export _JAVA_OPTIONS="${_JAVA_OPTIONS:--Xmx${JAVA_XMX}}"
+fi
 export PATH="/home/linuxbrew/.linuxbrew/bin:$HOME/.local/bin:$PATH"
 
 "$CCACHE_EXEC" -M "$CCACHE_SIZE" >/dev/null
@@ -127,7 +129,7 @@ exec > >(tee -a "$LOGFILE") 2>&1
 
 echo "=== Evolution X p3s build ($(date -Iseconds)) ==="
 echo "EVO_ROOT=$EVO_ROOT"
-echo "LUNCH_TARGET=$LUNCH_TARGET  JOBS=$JOBS  MEM_GB=${MEM_GB}G  JAVA_XMX=$JAVA_XMX"
+echo "LUNCH_TARGET=$LUNCH_TARGET  JOBS=$JOBS  MEM_GB=${MEM_GB}G  JAVA_XMX=${JAVA_XMX:-soong-default}"
 echo "CCACHE_DIR=$CCACHE_DIR ($CCACHE_SIZE, compress=${CCACHE_COMPRESS:-false})  SCOPE=${EVOX_IN_MEM_SCOPE:-0}"
 
 # shellcheck disable=SC1091
@@ -136,24 +138,29 @@ source build/envsetup.sh
 lunch "$LUNCH_TARGET"
 set -u
 
+M_ARGS=()
+if [ -n "${WITH_DEXPREOPT:-}" ]; then
+  M_ARGS+=("WITH_DEXPREOPT=${WITH_DEXPREOPT}")
+fi
+
 case "${1:-evolution}" in
   env)
     exec bash
     ;;
   boot)
-    m -j"$JOBS" bootimage vendorbootimage dtboimage
+    m -j"$JOBS" "${M_ARGS[@]}" bootimage vendorbootimage dtboimage
     ;;
   recovery)
-    m -j"$JOBS" recoveryimage
+    m -j"$JOBS" "${M_ARGS[@]}" recoveryimage
     ;;
   all)
-    m -j"$JOBS" evolution recoveryimage bootimage vendorbootimage dtboimage vbmetaimage
+    m -j"$JOBS" "${M_ARGS[@]}" evolution recoveryimage bootimage vendorbootimage dtboimage vbmetaimage
     ;;
   evolution)
-    m -j"$JOBS" evolution
+    m -j"$JOBS" "${M_ARGS[@]}" evolution
     ;;
   *)
-    m -j"$JOBS" "$@"
+    m -j"$JOBS" "${M_ARGS[@]}" "$@"
     ;;
 esac
 
