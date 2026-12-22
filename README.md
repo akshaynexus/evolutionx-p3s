@@ -15,7 +15,11 @@ Reproducible manifests, forward-ported Android 17 / Evolution X patches, curated
 | Kernel | `exy2100/android_kernel_samsung_universal2100` Linux 5.4 + Clang & narrow `__nocfi` initcall CFI fix |
 | Stock Firmware Base | Official Samsung FUS `G998BXXSJHZC2` (fetched via `scripts/samfirm.py`) |
 
-See [`docs/BRANCH_EVALUATION.md`](docs/BRANCH_EVALUATION.md) for why `cnb` was selected over `cnb-q2`, [`docs/BUILD_REPORT.md`](docs/BUILD_REPORT.md) + [`artifacts-SHA256SUMS`](artifacts-SHA256SUMS) for the verified build report & checksums, [`docs/HARDWARE_STATUS.md`](docs/HARDWARE_STATUS.md) for subsystem & verification status, and [`docs/INSTALL.md`](docs/INSTALL.md) for flashing instructions.
+See [`docs/BRANCH_EVALUATION.md`](docs/BRANCH_EVALUATION.md) for why `cnb` was selected over `cnb-q2`, [`docs/BUILD_REPORT.md`](docs/BUILD_REPORT.md) + [`artifacts-SHA256SUMS`](artifacts-SHA256SUMS) for the verified build report & checksums, [`docs/HARDWARE_STATUS.md`](docs/HARDWARE_STATUS.md) for subsystem & verification status, and [`docs/INSTALL.md`](docs/INSTALL.md) for step-by-step installation instructions.
+
+## Prebuilt Release Downloads
+
+Prebuilt binaries (split ROM ZIP, Odin `recovery-vbmeta-odin.tar`, standalone partition images, and `SHA256SUMS`) are published on **[GitHub Releases (`v12.5-20261222-p3s`)](https://github.com/akshaynexus/evolutionx-p3s/releases/tag/v12.5-20261222-p3s)** — see [`docs/INSTALL.md`](docs/INSTALL.md) for how to reassemble and flash them.
 
 ## Fast Cloud Build on GCP (Recommended — ~30–45 min end-to-end)
 
