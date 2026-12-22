@@ -125,10 +125,19 @@ index 809a893..9237859 100644
 +    <integer name="def_disable_window_blurs">0</integer>
  </resources>
 diff --git a/sepolicy/vendor/file.te b/sepolicy/vendor/file.te
-index 05ef5b3..557d56b 100644
+index 05ef5b3..e96af35 100644
 --- a/sepolicy/vendor/file.te
 +++ b/sepolicy/vendor/file.te
-@@ -21,7 +21,7 @@ type migov_file, fs_type, sysfs_type;
+@@ -11,8 +11,6 @@ type vendor_sysfs_cirrus_cal, fs_type, sysfs_type;
+ 
+ # proc types
+ type proc_swappiness, fs_type, proc_type;
+-type proc_dirty_background_bytes, fs_type, proc_type;
+-type proc_dirty_bytes, fs_type, proc_type;
+ 
+ # Power
+ type ems_file, fs_type, sysfs_type;
+@@ -21,7 +19,7 @@ type migov_file, fs_type, sysfs_type;
  # sysfs types
  type sysfs_abox_writable, sysfs_type, rw_fs_type, fs_type;
  type sysfs_bbd_writable, sysfs_type, fs_type;
@@ -137,7 +146,7 @@ index 05ef5b3..557d56b 100644
  type sysfs_block_writable, sysfs_type, rw_fs_type, fs_type;
  type sysfs_camera, sysfs_type, r_fs_type, fs_type;
  type sysfs_camera_writable, sysfs_type, rw_fs_type, fs_type;
-@@ -34,5 +34,3 @@ type sysfs_mem_boost_writable, sysfs_type, rw_fs_type, fs_type;
+@@ -34,5 +32,3 @@ type sysfs_mem_boost_writable, sysfs_type, rw_fs_type, fs_type;
  type sysfs_v4l, sysfs_type, r_fs_type, fs_type;
  type sysfs_scsi_host, sysfs_type, rw_fs_type, fs_type;
  
@@ -161,10 +170,18 @@ index e7c1444..b30c649 100644
  /(vendor|system/vendor)/bin/hw/vendor\.samsung_slsi\.hardware\.epic-service                        u:object_r:hal_vendor_epic_service_default_exec:s0
 -/(vendor|system/vendor)/bin/hw/samsung\.hardware\.media\.c2-service                                u:object_r:mediacodec_exec:s0
 diff --git a/sepolicy/vendor/genfs_contexts b/sepolicy/vendor/genfs_contexts
-index 8aa539c..21d4e80 100644
+index 8aa539c..6784840 100644
 --- a/sepolicy/vendor/genfs_contexts
 +++ b/sepolicy/vendor/genfs_contexts
-@@ -68,7 +68,6 @@ genfscon sysfs /devices/platform/18500000.mali/dma_buf_gpu_mem
+@@ -1,7 +1,5 @@
+ ## Proc
+ genfscon proc /sys/vm/swappiness                                                       u:object_r:proc_swappiness:s0
+-genfscon proc /sys/vm/dirty_bytes                                                      u:object_r:proc_dirty_bytes:s0
+-genfscon proc /sys/vm/dirty_background_bytes                                           u:object_r:proc_dirty_background_bytes:s0
+ genfscon proc /sys/kernel/sched_util_est_clamp                                         u:object_r:proc_sched:s0
+ 
+ ## Sysfs
+@@ -68,7 +66,6 @@ genfscon sysfs /devices/platform/18500000.mali/dma_buf_gpu_mem
  genfscon sysfs /devices/platform/18500000.mali/total_gpu_mem                           u:object_r:sysfs_gpu:s0
  genfscon sysfs /devices/platform/18500000.mali/kprcs                                   u:object_r:sysfs_gpu:s0
  genfscon sysfs /kernel/gpu/gpu_poweroff_delay                                          u:object_r:sysfs_gpu:s0
@@ -172,7 +189,7 @@ index 8aa539c..21d4e80 100644
  genfscon sysfs /kernel/gpu/gpu_max_clock                                               u:object_r:sysfs_gpu:s0
  genfscon sysfs /kernel/gpu/gpu_mm_min_clock                                            u:object_r:sysfs_gpu:s0
  
-@@ -92,7 +91,6 @@ genfscon sysfs /devices/platform/17000010.devfreq_mif/devfreq/17000010.devfreq_m
+@@ -92,7 +89,6 @@ genfscon sysfs /devices/platform/17000010.devfreq_mif/devfreq/17000010.devfreq_m
  genfscon sysfs /kernel/mm/vmscan/mem_boost_mode                                        u:object_r:sysfs_mem_boost_writable:s0
  
  # NPU
@@ -190,3 +207,16 @@ index 71fa103..d91f36c 100644
  
 -allow system_server epic_service:service_manager add;
 +allow system_server hal_vendor_epic_service:service_manager add;
+diff --git a/sepolicy/vendor/vendor_init.te b/sepolicy/vendor/vendor_init.te
+index e21b0d8..de71d29 100644
+--- a/sepolicy/vendor/vendor_init.te
++++ b/sepolicy/vendor/vendor_init.te
+@@ -7,8 +7,6 @@ allow vendor_init tmpfs:dir rw_dir_perms;
+ allow vendor_init tmpfs:lnk_file create_file_perms;
+ 
+ allow vendor_init proc_swappiness:file rw_file_perms;
+-allow vendor_init proc_dirty_background_bytes:file rw_file_perms;
+-allow vendor_init proc_dirty_bytes:file rw_file_perms;
+ allow vendor_init proc_sched:file rw_file_perms;
+ 
+ allow vendor_init cpdebug_efs_file:lnk_file getattr;
