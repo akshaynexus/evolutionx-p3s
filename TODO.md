@@ -46,7 +46,7 @@ Evolution X's CI/CD builds directly from public repositories synced via `evoluti
 
 - [x] Boot & verify Enforcing SELinux (`0` AVCs, `0` crashes) on physical `SM-G998B` (HW rev 22).
 - [x] Verify WQHD+ 120 Hz display, Mali-G78 Vulkan RenderEngine, Codec2 AIDL, Health/Thermal/Charging Control, SSP sensors, 5 camera devices, 5 GHz Wi-Fi, BT, NFC, Haptics, Fingerprint HAL, and VoLTE/IMS stack live on device.
-- [ ] Verify **audio playback fix** (removal of unsupported `haptic` mixPort in `audio_policy_configuration.xml`) live on physical `SM-G998B`.
+- [x] Verify **audio playback fix** (removal of unsupported `haptic` mixPort in `audio_policy_configuration.xml`) live on physical `SM-G998B` — confirmed crackling resolved.
 - [ ] Verify **Gboard fix** (`AxDialogBlurController` NPE) in the full updated ROM ZIP on device.
 - [ ] Test end-to-end voice calls (VoLTE/VoWiFi + speakerphone/earpiece/BT SCO), camera photo/video capture across all lenses, fingerprint enrollment/unlock, GPS lock, and USB-C audio/MTP/ADB.
 - [ ] Publish updated unofficial release (`v12.5-20261224-p3s`) and post an unofficial XDA Developers thread for community feedback prior to official onboarding.
