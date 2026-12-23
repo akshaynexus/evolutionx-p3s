@@ -138,6 +138,19 @@ index 1c2e95b9a..cdd175faa 100644
  config CC_CAN_LINK
  	bool
  	default $(success,$(srctree)/scripts/cc-can-link.sh $(CC) $(m64-flag)) if 64BIT
+diff --git a/kernel/Makefile b/kernel/Makefile
+index df5ee916b..8e8586823 100644
+--- a/kernel/Makefile
++++ b/kernel/Makefile
+@@ -139,7 +139,7 @@ $(obj)/config_data.gz: $(obj)/config_data FORCE
+ 
+ filechk_cat = cat $<
+ 
+-$(obj)/config_data: arch/arm64/configs/exynos2100-r9sxxx-stock_defconfig FORCE
++$(obj)/config_data: $(KCONFIG_CONFIG) FORCE
+ 	$(call filechk,cat)
+ 
+ $(obj)/kheaders.o: $(obj)/kheaders_data.tar.xz
 diff --git a/scripts/extract-cert.c b/scripts/extract-cert.c
 index dd1a4bd70..68f73787d 100644
 --- a/scripts/extract-cert.c
