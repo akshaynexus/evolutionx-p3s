@@ -68,6 +68,22 @@ index 8b0ebce92..4df15e135 100644
 +
 +#endif /* __aarch64__ */
  #endif /* _UAPI__ASM_SIGCONTEXT_H */
+diff --git a/include/uapi/linux/sched/types.h b/include/uapi/linux/sched/types.h
+index c852153dd..ab6175bf1 100644
+--- a/include/uapi/linux/sched/types.h
++++ b/include/uapi/linux/sched/types.h
+@@ -4,9 +4,11 @@
+ 
+ #include <linux/types.h>
+ 
++#ifdef __KERNEL__
+ struct sched_param {
+ 	int sched_priority;
+ };
++#endif
+ 
+ #define SCHED_ATTR_SIZE_VER0	48	/* sizeof first published struct */
+ #define SCHED_ATTR_SIZE_VER1	56	/* add: util_{min,max} */
 diff --git a/scripts/extract-cert.c b/scripts/extract-cert.c
 index dd1a4bd70..68f73787d 100644
 --- a/scripts/extract-cert.c
