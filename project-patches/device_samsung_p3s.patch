@@ -4585,17 +4585,16 @@ diff --git a/setup-makefiles.py b/setup-makefiles.py
 old mode 100644
 new mode 100755
 diff --git a/vendor.prop b/vendor.prop
-index 5f2e696..4aceee0 100644
+index 5f2e696..faa5ba2 100644
 --- a/vendor.prop
 +++ b/vendor.prop
-@@ -1,11 +1,12 @@
+@@ -1,11 +1,11 @@
  ## vendor prop for p3s (S21 Ultra)
  
 -## Fingerprint
 -ro.vendor.fingerprint.force_calibrate=true   
 +## Fingerprint (Qualcomm QBT2608 ultrasonic UDFPS)
 +ro.vendor.fingerprint.force_calibrate=true
-+ro.vendor.fingerprint.request_touch_event=true
  ro.vendor.fingerprint.sensor_location=720|2420|150
  ro.vendor.fingerprint.type=udfps
  

@@ -211,6 +211,17 @@ index 809a893..9237859 100644
 -    <integer name="def_disable_window_blurs">1</integer>
 +    <integer name="def_disable_window_blurs">0</integer>
  </resources>
+diff --git a/sepolicy/vendor/device.te b/sepolicy/vendor/device.te
+index 61ac69e..246745b 100644
+--- a/sepolicy/vendor/device.te
++++ b/sepolicy/vendor/device.te
+@@ -4,5 +4,6 @@ type jsqz_device, dev_type;
+ type migov_device, dev_type;
+ type m2m1shot_device, dev_type;
+ type secmem_device, dev_type;
++type tspio_device, dev_type;
+ type vts_fio_device, dev_type;
+ type vendor_npu_device, dev_type;
 diff --git a/sepolicy/vendor/file.te b/sepolicy/vendor/file.te
 index 05ef5b3..e96af35 100644
 --- a/sepolicy/vendor/file.te
@@ -240,7 +251,7 @@ index 05ef5b3..e96af35 100644
 -# NPU version
 -type sysfs_npu_version, sysfs_type, r_fs_type, fs_type;
 diff --git a/sepolicy/vendor/file_contexts b/sepolicy/vendor/file_contexts
-index e7c1444..baa31ad 100644
+index e7c1444..28d6728 100644
 --- a/sepolicy/vendor/file_contexts
 +++ b/sepolicy/vendor/file_contexts
 @@ -15,7 +15,6 @@
@@ -251,7 +262,17 @@ index e7c1444..baa31ad 100644
  
  # Graphics
  /dev/mali[0-9]                               u:object_r:gpu_device:s0
-@@ -113,4 +112,4 @@
+@@ -55,6 +54,9 @@
+ # Soundtrigger
+ /dev/vts_fio_dev                             u:object_r:vts_fio_device:s0
+ 
++# Touchscreen
++/dev/tspio                                   u:object_r:tspio_device:s0
++
+ # ZRAM
+ /dev/block/zram0                             u:object_r:swap_block_device:s0
+ 
+@@ -113,4 +115,4 @@
  /(vendor|system/vendor)/bin/hw/vendor\.lineage\.health-service\.samsung                            u:object_r:hal_lineage_health_default_exec:s0
  /(vendor|system/vendor)/bin/hw/vendor\.samsung_slsi\.hardware\.SbwcDecompService@1\.0-service      u:object_r:hal_sbwcdecomp_default_exec:s0
  /(vendor|system/vendor)/bin/hw/vendor\.samsung_slsi\.hardware\.epic-service                        u:object_r:hal_vendor_epic_service_default_exec:s0
@@ -312,6 +333,17 @@ index b2e91c1..0db3630 100644
 +allow hal_health_default sysfs_battery_writable:file rw_file_perms;
 +
 +hal_client_domain(hal_health_default, hal_thermal);
+diff --git a/sepolicy/vendor/hal_power_default.te b/sepolicy/vendor/hal_power_default.te
+index 6c4dd99..c9fb317 100644
+--- a/sepolicy/vendor/hal_power_default.te
++++ b/sepolicy/vendor/hal_power_default.te
+@@ -5,3 +5,6 @@ allow hal_power_default sysfs_battery_writable:file rw_file_perms;
+ 
+ # To get/set powerhal state property
+ set_prop(hal_power_default, vendor_power_prop)
++
++# Thermal HAL (android.hardware.thermal.IThermal/default)
++hal_client_domain(hal_power_default, hal_thermal)
 diff --git a/sepolicy/vendor/hal_sensors_default.te b/sepolicy/vendor/hal_sensors_default.te
 index 7158dfc..0227733 100644
 --- a/sepolicy/vendor/hal_sensors_default.te
@@ -325,10 +357,10 @@ index 7158dfc..0227733 100644
 +r_dir_file(hal_sensors_default, sysfs_sensors);
 diff --git a/sepolicy/vendor/hal_sysinput_default.te b/sepolicy/vendor/hal_sysinput_default.te
 new file mode 100644
-index 0000000..2b24002
+index 0000000..656544c
 --- /dev/null
 +++ b/sepolicy/vendor/hal_sysinput_default.te
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,35 @@
 +type hal_sysinput_default, domain;
 +type hal_sysinput_default_exec, exec_type, file_type, vendor_file_type;
 +
@@ -336,13 +368,23 @@ index 0000000..2b24002
 +binder_use(hal_sysinput_default)
 +add_service(hal_sysinput_default, hal_sysinput_service)
 +
++# Input devices and /dev/tspio
++allow hal_sysinput_default input_device:dir r_dir_perms;
++allow hal_sysinput_default input_device:chr_file rw_file_perms;
++allow hal_sysinput_default tspio_device:chr_file rw_file_perms;
++
++# /sys/class/sec touchscreen, display, and key nodes
++allow hal_sysinput_default sysfs:dir r_dir_perms;
++allow hal_sysinput_default sysfs_sec_touchscreen:dir r_dir_perms;
++allow hal_sysinput_default sysfs_sec_touchscreen:file r_file_perms;
++allow hal_sysinput_default sysfs_sec_touchscreen:lnk_file r_file_perms;
 +allow hal_sysinput_default sysfs_touchscreen_writable:file rw_file_perms;
 +allow hal_sysinput_default sysfs_input_writable:file rw_file_perms;
 +allow hal_sysinput_default sysfs_lcd_writable:file rw_file_perms;
 +allow hal_sysinput_default sysfs_sec_key:dir r_dir_perms;
 +allow hal_sysinput_default sysfs_sec_key:file r_file_perms;
 +
-+# Allow fingerprint HAL and system_server (secinputdev-service) to use ISehSysInputDev
++# Allow fingerprint HAL, system_server, and system_app (SamsungBiometrics) to use ISehSysInputDev
 +binder_call(hal_fingerprint_default, hal_sysinput_default)
 +binder_call(hal_sysinput_default, hal_fingerprint_default)
 +allow hal_fingerprint_default hal_sysinput_service:service_manager find;
@@ -350,6 +392,10 @@ index 0000000..2b24002
 +binder_call(system_server, hal_sysinput_default)
 +binder_call(hal_sysinput_default, system_server)
 +allow system_server hal_sysinput_service:service_manager find;
++
++binder_call(system_app, hal_sysinput_default)
++binder_call(hal_sysinput_default, system_app)
++allow system_app hal_sysinput_service:service_manager find;
 diff --git a/sepolicy/vendor/property.te b/sepolicy/vendor/property.te
 index 06a388a..bf11f32 100644
 --- a/sepolicy/vendor/property.te
