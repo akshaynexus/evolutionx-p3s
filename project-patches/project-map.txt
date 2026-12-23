@@ -4,5 +4,4 @@ device/samsung_slsi/sepolicy device_samsung_slsi_sepolicy.patch
 frameworks/base frameworks_base.patch
 hardware/samsung hardware_samsung.patch
 kernel/samsung/universal2100 kernel_samsung_universal2100.patch
-prebuilts/misc prebuilts_misc.patch
 vendor/samsung/universal2100-common vendor_samsung_universal2100-common.patch
