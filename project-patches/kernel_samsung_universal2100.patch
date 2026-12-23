@@ -19,6 +19,46 @@ index 1eac77da7..0b7825e04 100644
  # CLANG uses a _MergedGlobals as optimization, but this breaks modpost, as the
  # source of a reference will be _MergedGlobals and not on of the whitelisted names.
  # See modpost pattern 2
+diff --git a/arch/arm64/configs/exynos2100-unified_defconfig b/arch/arm64/configs/exynos2100-unified_defconfig
+index 416ef0d8e..fd17f03e2 100755
+--- a/arch/arm64/configs/exynos2100-unified_defconfig
++++ b/arch/arm64/configs/exynos2100-unified_defconfig
+@@ -929,7 +929,7 @@ CONFIG_XFRM_ALGO=y
+ CONFIG_XFRM_USER=y
+ CONFIG_XFRM_INTERFACE=y
+ # CONFIG_XFRM_SUB_POLICY is not set
+-# CONFIG_XFRM_MIGRATE is not set
++CONFIG_XFRM_MIGRATE=y
+ CONFIG_XFRM_STATISTICS=y
+ CONFIG_XFRM_IPCOMP=y
+ CONFIG_NET_KEY=y
+@@ -1264,7 +1264,7 @@ CONFIG_NET_SCH_PRIO=y
+ # CONFIG_NET_SCH_SFB is not set
+ # CONFIG_NET_SCH_SFQ is not set
+ # CONFIG_NET_SCH_TEQL is not set
+-# CONFIG_NET_SCH_TBF is not set
++CONFIG_NET_SCH_TBF=y
+ # CONFIG_NET_SCH_CBS is not set
+ # CONFIG_NET_SCH_ETF is not set
+ # CONFIG_NET_SCH_TAPRIO is not set
+@@ -6835,7 +6835,7 @@ CONFIG_CRYPTO_ECDH=y
+ #
+ CONFIG_CRYPTO_CCM=y
+ CONFIG_CRYPTO_GCM=y
+-# CONFIG_CRYPTO_CHACHA20POLY1305 is not set
++CONFIG_CRYPTO_CHACHA20POLY1305=y
+ # CONFIG_CRYPTO_AEGIS128 is not set
+ CONFIG_CRYPTO_SEQIV=y
+ CONFIG_CRYPTO_ECHAINIV=y
+@@ -6862,7 +6862,7 @@ CONFIG_CRYPTO_ESSIV=y
+ #
+ CONFIG_CRYPTO_CMAC=y
+ CONFIG_CRYPTO_HMAC=y
+-# CONFIG_CRYPTO_XCBC is not set
++CONFIG_CRYPTO_XCBC=y
+ # CONFIG_CRYPTO_VMAC is not set
+ 
+ #
 diff --git a/arch/arm64/include/uapi/asm/sigcontext.h b/arch/arm64/include/uapi/asm/sigcontext.h
 index 8b0ebce92..4df15e135 100644
 --- a/arch/arm64/include/uapi/asm/sigcontext.h
@@ -84,6 +124,20 @@ index c852153dd..ab6175bf1 100644
  
  #define SCHED_ATTR_SIZE_VER0	48	/* sizeof first published struct */
  #define SCHED_ATTR_SIZE_VER1	56	/* add: util_{min,max} */
+diff --git a/init/Kconfig b/init/Kconfig
+index 1c2e95b9a..cdd175faa 100644
+--- a/init/Kconfig
++++ b/init/Kconfig
+@@ -48,6 +48,9 @@ config LLD_VERSION
+ 	int
+ 	default $(shell,$(srctree)/scripts/lld-version.sh $(LD))
+ 
++config AS_IS_LLVM
++	def_bool $(success,test "$(LLVM_IAS)" = 1)
++
+ config CC_CAN_LINK
+ 	bool
+ 	default $(success,$(srctree)/scripts/cc-can-link.sh $(CC) $(m64-flag)) if 64BIT
 diff --git a/scripts/extract-cert.c b/scripts/extract-cert.c
 index dd1a4bd70..68f73787d 100644
 --- a/scripts/extract-cert.c
