@@ -177,6 +177,28 @@ index 8b0ebce92..4df15e135 100644
 +
 +#endif /* __aarch64__ */
  #endif /* _UAPI__ASM_SIGCONTEXT_H */
+diff --git a/include/linux/workarounds.h b/include/linux/workarounds.h
+index 34c5e0036..6b67b5068 100644
+--- a/include/linux/workarounds.h
++++ b/include/linux/workarounds.h
+@@ -9,6 +9,8 @@ const char *get_bpf_spoof_version(void);
+ bool is_init_debug_enabled(void);
+ bool is_dma_buf_env(void);
+ bool is_panel_legacy_mode(void);
++bool is_usb_sl_disabled(void);
++bool is_usb_aoffload_disabled(void);
+ 
+ #if defined(CONFIG_DEFAULT_SUPPORT_AOSP)
+ static inline bool is_aosp_mode(void)
+@@ -22,8 +24,6 @@ static inline bool is_aosp_mode_fast(void)
+ }
+ #else
+ bool is_aosp_mode(void);
+-bool is_usb_sl_disabled(void);
+-bool is_usb_aoffload_disabled(void);
+ 
+ /* Optimized hot path version using static branch */
+ extern struct static_key_false aosp_mode_key;
 diff --git a/include/uapi/linux/sched/types.h b/include/uapi/linux/sched/types.h
 index c852153dd..ab6175bf1 100644
 --- a/include/uapi/linux/sched/types.h
@@ -208,9 +230,35 @@ index 1c2e95b9a..cdd175faa 100644
  	bool
  	default $(success,$(srctree)/scripts/cc-can-link.sh $(CC) $(m64-flag)) if 64BIT
 diff --git a/init/main.c b/init/main.c
-index 876267b37..1212986f1 100644
+index 876267b37..a5c9f9f86 100644
 --- a/init/main.c
 +++ b/init/main.c
+@@ -248,6 +248,7 @@ bool is_aosp_mode(void)
+ 	return aosp_mode;
+ }
+ EXPORT_SYMBOL(is_aosp_mode);
++#endif
+ 
+ static bool usb_sl_disable;
+ static char usb_sl_disable_default_arg[] = "usb_sl_disable=0";
+@@ -277,7 +278,6 @@ bool is_usb_sl_disabled(void)
+ 	return usb_sl_disable;
+ }
+ EXPORT_SYMBOL(is_usb_sl_disabled);
+-#endif
+ 
+ static signed char superfloppy_mode;
+ static char superfloppy_default_arg[] = "superfloppy=0";
+@@ -1329,8 +1329,8 @@ asmlinkage __visible void __init start_kernel(void)
+ 	apply_superfloppy_default();
+ #if !defined(CONFIG_DEFAULT_SUPPORT_AOSP)
+ 	apply_aosp_mode_default();
+-	apply_usb_sl_disable_default();
+ #endif
++	apply_usb_sl_disable_default();
+ 	apply_usb_aoffload_disable_default();
+ 
+ 	pr_info("Workaround: aosp_mode=%s\n",
 @@ -1635,6 +1635,53 @@ static bool __init_or_module initcall_blacklisted(initcall_t fn)
  #endif
  __setup("initcall_blacklist=", initcall_blacklist);
