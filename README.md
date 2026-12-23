@@ -12,14 +12,15 @@ Reproducible manifests, forward-ported Android 17 / Evolution X patches, curated
 | Codename | `p3s` (Exynos 2100 / `universal2100`, ARM64) |
 | ROM Base | Evolution X `cnb` (`android-17.0.0_r1` / LineageOS 24.0 / `cp2a`, EvoX 12.5) |
 | Build Target | `lunch lineage_p3s-cp2a-userdebug` && `m evolution` |
-| Kernel | `exy2100/android_kernel_samsung_universal2100` Linux 5.4 + Clang & narrow `__nocfi` initcall CFI fix |
+| Kernel | **FloppyKernel `5.4.305`** (`FlopKernel-Series/flop_exynos2100_kernel`, Vanilla) + Android 17 VINTF level-7 configs, `CONFIG_CFI_CLANG`, narrow `__nocfi` initcall dispatch, `sched_feat_keys` export |
+| IMS / Calling | Open-source **VoLTE & VoWiFi** (`krazey/ims` `PhhIms` + WebRTC AEC3 + RNNoise + `Iwlan` + `QualifiedNetworksService`) |
 | Stock Firmware Base | Official Samsung FUS `G998BXXSJHZC2` (fetched via `scripts/samfirm.py`) |
 
 See [`docs/BRANCH_EVALUATION.md`](docs/BRANCH_EVALUATION.md) for why `cnb` was selected over `cnb-q2`, [`docs/BUILD_REPORT.md`](docs/BUILD_REPORT.md) + [`artifacts-SHA256SUMS`](artifacts-SHA256SUMS) for the verified build report & checksums, [`docs/HARDWARE_STATUS.md`](docs/HARDWARE_STATUS.md) for subsystem & verification status, and [`docs/INSTALL.md`](docs/INSTALL.md) for step-by-step installation instructions.
 
 ## Prebuilt Release Downloads
 
-Prebuilt binaries (split ROM ZIP, Odin `recovery-vbmeta-odin.tar`, standalone partition images, and `SHA256SUMS`) are published on **[GitHub Releases (`v12.5-20261222-p3s`)](https://github.com/akshaynexus/evolutionx-p3s/releases/tag/v12.5-20261222-p3s)** — see [`docs/INSTALL.md`](docs/INSTALL.md) for how to reassemble and flash them.
+Prebuilt binaries (split ROM ZIP, Odin `recovery-vbmeta-odin.tar`, standalone partition images, and `SHA256SUMS`) are published on **[GitHub Releases (`v12.5-20261223-p3s`)](https://github.com/akshaynexus/evolutionx-p3s/releases/tag/v12.5-20261223-p3s)** — see [`docs/INSTALL.md`](docs/INSTALL.md) for how to reassemble and flash them.
 
 ## Fast Cloud Build on GCP (Recommended — ~30–45 min end-to-end)
 
@@ -91,5 +92,7 @@ Requires Linux, ~300+ GB free disk, and 64 GB RAM (or 32 GB RAM + 48 GB NVMe swa
 - [Evolution-X/manifest](https://github.com/Evolution-X/manifest) (`cnb`)
 - [jonte1809/lineage24-p3s](https://github.com/jonte1809/lineage24-p3s) (LineageOS 24.0 / Android 17 `p3s` forward-port & `samfirm.py`)
 - [sino-Git379/android_device_samsung_p3s](https://github.com/sino-Git379/android_device_samsung_p3s) (`p3s` device tree)
-- [exy2100](https://github.com/exy2100) (`universal2100-common`, kernel, vendor-common, `hardware/samsung`)
+- [FlopKernel-Series/flop_exynos2100_kernel](https://github.com/FlopKernel-Series/flop_exynos2100_kernel) (FloppyKernel `5.4.305` for Exynos 2100)
+- [krazey/ims](https://github.com/krazey/ims) (`PhhIms` open-source VoLTE/VoWiFi IMS with WebRTC AEC3 & RNNoise)
+- [exy2100](https://github.com/exy2100) (`universal2100-common`, vendor-common, `hardware/samsung`)
 - LineageOS (`lineage-24.0` Samsung SLSI HALs & sepolicy)

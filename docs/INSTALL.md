@@ -26,11 +26,11 @@
 
 ## Step 1: Download & Reassemble the Release
 
-Download the files from the **[GitHub Release (`v12.5-20261222-p3s`)](https://github.com/akshaynexus/evolutionx-p3s/releases/tag/v12.5-20261222-p3s)**:
+Download the files from the **[GitHub Release (`v12.5-20261223-p3s`)](https://github.com/akshaynexus/evolutionx-p3s/releases/tag/v12.5-20261223-p3s)**:
 
 - **Required for everyone:**
-  - `EvolutionX-17.0-20261222-p3s-12.5-Unofficial.zip.part00`
-  - `EvolutionX-17.0-20261222-p3s-12.5-Unofficial.zip.part01`
+  - `EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip.part00`
+  - `EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip.part01`
   - `SHA256SUMS`
 - **For Windows (Odin):** `recovery-vbmeta-odin.tar` *(pre-packaged `recovery.img` + `vbmeta.img`)*
 - **For Linux (Heimdall):** `recovery.img` and `vbmeta.img`
@@ -42,21 +42,21 @@ GitHub Releases caps single files at 2 GiB, so the 2.9 GiB ROM ZIP is split into
 
 **Linux / macOS:**
 ```bash
-cat EvolutionX-17.0-20261222-p3s-12.5-Unofficial.zip.part00 \
-    EvolutionX-17.0-20261222-p3s-12.5-Unofficial.zip.part01 \
-    > EvolutionX-17.0-20261222-p3s-12.5-Unofficial.zip
+cat EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip.part00 \
+    EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip.part01 \
+    > EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip
 
 sha256sum -c --ignore-missing SHA256SUMS
-unzip -t EvolutionX-17.0-20261222-p3s-12.5-Unofficial.zip
+unzip -t EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip
 ```
 
 **Windows (Command Prompt — `cmd.exe`):**
 ```cmd
-copy /b EvolutionX-17.0-20261222-p3s-12.5-Unofficial.zip.part00+EvolutionX-17.0-20261222-p3s-12.5-Unofficial.zip.part01 EvolutionX-17.0-20261222-p3s-12.5-Unofficial.zip
-certutil -hashfile EvolutionX-17.0-20261222-p3s-12.5-Unofficial.zip SHA256
+copy /b EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip.part00+EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip.part01 EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip
+certutil -hashfile EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip SHA256
 ```
 
-Verify the SHA-256 of the rejoined ZIP matches `3afcea221740b1499ba1af1c2d1553903953196975c5df74f604add8fc2c6714` before continuing.
+Verify the SHA-256 of the rejoined ZIP matches `4a65fe0bddaf28c1dd1be4c2b6a04befe60be9eafe56bbcfe547ba211f11e273` before continuing.
 
 ---
 
@@ -97,7 +97,7 @@ Samsung devices do **not** use standard Android `fastboot`; use **Download Mode*
    - In Recovery: **Apply update** → **Apply from ADB**.
    - On your PC:
      ```bash
-     adb sideload EvolutionX-17.0-20261222-p3s-12.5-Unofficial.zip
+     adb sideload EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip
      ```
    - Wait ~3–5 minutes. `adb` normally completes at **`47%`** with `Total xfer: 1.00x` — that is normal and indicates success.
    - **Do NOT flash GApps:** `WITH_GMS=true` (Google Play Services & Play Store) is already built into the ROM.
