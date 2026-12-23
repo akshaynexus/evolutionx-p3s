@@ -20,9 +20,36 @@ index 1eac77da7..0b7825e04 100644
  # source of a reference will be _MergedGlobals and not on of the whitelisted names.
  # See modpost pattern 2
 diff --git a/arch/arm64/configs/exynos2100-unified_defconfig b/arch/arm64/configs/exynos2100-unified_defconfig
-index 416ef0d8e..fd17f03e2 100755
+index 416ef0d8e..7c80e9869 100755
 --- a/arch/arm64/configs/exynos2100-unified_defconfig
 +++ b/arch/arm64/configs/exynos2100-unified_defconfig
+@@ -690,7 +690,7 @@ CONFIG_ARCH_SUPPORTS_THINLTO=y
+ CONFIG_THINLTO=y
+ # CONFIG_LTO_NONE is not set
+ CONFIG_LTO_CLANG=y
+-# CONFIG_CFI_CLANG is not set
++CONFIG_CFI_CLANG=y
+ CONFIG_HAVE_CONTEXT_TRACKING=y
+ CONFIG_HAVE_VIRT_CPU_ACCOUNTING_GEN=y
+ CONFIG_HAVE_IRQ_TIME_ACCOUNTING=y
+@@ -713,7 +713,7 @@ CONFIG_COMPAT_OLD_SIGACTION=y
+ CONFIG_64BIT_TIME=y
+ CONFIG_COMPAT_32BIT_TIME=y
+ CONFIG_HAVE_ARCH_VMAP_STACK=y
+-# CONFIG_VMAP_STACK is not set
++CONFIG_VMAP_STACK=y
+ CONFIG_ARCH_HAS_STRICT_KERNEL_RWX=y
+ CONFIG_STRICT_KERNEL_RWX=y
+ CONFIG_ARCH_HAS_STRICT_MODULE_RWX=y
+@@ -736,7 +736,7 @@ CONFIG_BASE_SMALL=0
+ CONFIG_MODULES=y
+ CONFIG_MODULE_FORCE_LOAD=y
+ CONFIG_MODULE_UNLOAD=y
+-CONFIG_MODULE_FORCE_UNLOAD=y
++# CONFIG_MODULE_FORCE_UNLOAD is not set
+ CONFIG_MODVERSIONS=y
+ CONFIG_ASM_MODVERSIONS=y
+ # CONFIG_MODULE_SRCVERSION_ALL is not set
 @@ -929,7 +929,7 @@ CONFIG_XFRM_ALGO=y
  CONFIG_XFRM_USER=y
  CONFIG_XFRM_INTERFACE=y
@@ -59,6 +86,24 @@ index 416ef0d8e..fd17f03e2 100755
  # CONFIG_CRYPTO_VMAC is not set
  
  #
+@@ -7192,7 +7192,7 @@ CONFIG_CC_HAS_KASAN_SW_TAGS=y
+ # CONFIG_KASAN is not set
+ CONFIG_KASAN_STACK=0
+ CONFIG_HAVE_ARCH_KFENCE=y
+-# CONFIG_KFENCE is not set
++CONFIG_KFENCE=y
+ # end of Memory Debugging
+ 
+ CONFIG_ARCH_HAS_KCOV=y
+@@ -7214,7 +7214,7 @@ CONFIG_WQ_WATCHDOG=y
+ CONFIG_PANIC_ON_OOPS=y
+ CONFIG_PANIC_ON_OOPS_VALUE=1
+ CONFIG_PANIC_TIMEOUT=-1
+-# CONFIG_SCHED_DEBUG is not set
++CONFIG_SCHED_DEBUG=y
+ # CONFIG_SCHEDSTATS is not set
+ # CONFIG_SCHED_STACK_END_CHECK is not set
+ # CONFIG_DEBUG_TIMEKEEPING is not set
 diff --git a/arch/arm64/include/uapi/asm/sigcontext.h b/arch/arm64/include/uapi/asm/sigcontext.h
 index 8b0ebce92..4df15e135 100644
 --- a/arch/arm64/include/uapi/asm/sigcontext.h
@@ -138,6 +183,82 @@ index 1c2e95b9a..cdd175faa 100644
  config CC_CAN_LINK
  	bool
  	default $(success,$(srctree)/scripts/cc-can-link.sh $(CC) $(m64-flag)) if 64BIT
+diff --git a/init/main.c b/init/main.c
+index 876267b37..1212986f1 100644
+--- a/init/main.c
++++ b/init/main.c
+@@ -1635,6 +1635,53 @@ static bool __init_or_module initcall_blacklisted(initcall_t fn)
+ #endif
+ __setup("initcall_blacklist=", initcall_blacklist);
+ 
++/*
++ * This tree marks __init functions __nocfi. Raw init-text entry addresses
++ * can lack canonical CFI jump-table entries. Limit the uninstrumented
++ * call to built-in init text or the exact init-text entry of a module
++ * currently being loaded. All other targets retain their CFI checks.
++ */
++static noinline int __nocfi call_init_entry_nocfi(initcall_t fn)
++{
++	return fn();
++}
++
++#if defined(CONFIG_CFI_CLANG) && defined(CONFIG_MODULES)
++static bool initcall_is_loading_module_entry(initcall_t fn)
++{
++	struct module *mod;
++	unsigned long addr = (unsigned long)fn;
++	bool is_entry = false;
++
++	preempt_disable();
++	mod = __module_address(addr);
++	if (mod && mod->state == MODULE_STATE_COMING && mod->init == fn &&
++	    within_module_init(addr, mod) &&
++	    addr < (unsigned long)mod->init_layout.base +
++		   mod->init_layout.text_size)
++		is_entry = true;
++	preempt_enable();
++
++	return is_entry;
++}
++#endif
++
++static int call_initcall_target(initcall_t fn)
++{
++#ifdef CONFIG_CFI_CLANG
++	unsigned long addr = (unsigned long)fn;
++
++	if (addr >= (unsigned long)__inittext_begin &&
++	    addr < (unsigned long)__inittext_end)
++		return call_init_entry_nocfi(fn);
++#ifdef CONFIG_MODULES
++	if (initcall_is_loading_module_entry(fn))
++		return call_init_entry_nocfi(fn);
++#endif
++#endif
++	return fn();
++}
++
+ #if IS_BUILTIN(CONFIG_SEC_BOOTSTAT)
+ static bool __init_or_module initcall_sec_debug = true;
+ 
+@@ -1646,7 +1693,7 @@ static int __init_or_module do_one_initcall_sec_debug(initcall_t fn)
+ 	struct device_init_time_entry *entry;
+ 
+ 	calltime = ktime_get();
+-	ret = fn();
++	ret = call_initcall_target(fn);
+ 	rettime = ktime_get();
+ 	delta = ktime_sub(rettime, calltime);
+ 	duration = (unsigned long long) ktime_to_ns(delta) >> 10;
+@@ -1738,7 +1785,7 @@ int __init_or_module do_one_initcall(initcall_t fn)
+ #endif
+ 	{
+ 		do_trace_initcall_start(fn);
+-		ret = fn();
++		ret = call_initcall_target(fn);
+ 		do_trace_initcall_finish(fn, ret);
+ 	}
+ 
 diff --git a/kernel/Makefile b/kernel/Makefile
 index df5ee916b..8e8586823 100644
 --- a/kernel/Makefile
