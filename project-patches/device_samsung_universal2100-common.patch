@@ -119,6 +119,26 @@ index b73fbf6..e2084e9 100644
      chown cameraserver cameraserver /dev/caminfo
  
      mkdir /data/vendor/camera 0777 root root
+diff --git a/manifest.xml b/manifest.xml
+index 235b9b1..10621f8 100644
+--- a/manifest.xml
++++ b/manifest.xml
+@@ -100,15 +100,6 @@
+             <instance>default</instance>
+         </interface>
+     </hal>
+-    <hal format="hidl">
+-        <name>android.hardware.media.c2</name>
+-        <transport>hwbinder</transport>
+-        <version>1.2</version>
+-        <interface>
+-            <name>IComponentStore</name>
+-            <instance>default</instance>
+-        </interface>
+-    </hal>
+     <hal format="hidl">
+         <name>android.hardware.weaver</name>
+         <transport>hwbinder</transport>
 diff --git a/overlay/frameworks/base/core/res/res/values/config.xml b/overlay/frameworks/base/core/res/res/values/config.xml
 index 48da821..dd16d7f 100644
 --- a/overlay/frameworks/base/core/res/res/values/config.xml
@@ -196,7 +216,7 @@ index e7c1444..baa31ad 100644
 -/(vendor|system/vendor)/bin/hw/samsung\.hardware\.media\.c2-service                                u:object_r:mediacodec_exec:s0
 +/(vendor|system/vendor)/bin/hw/vendor\.samsung\.hardware\.sysinput-service                         u:object_r:hal_sysinput_default_exec:s0
 diff --git a/sepolicy/vendor/genfs_contexts b/sepolicy/vendor/genfs_contexts
-index 8aa539c..6784840 100644
+index 8aa539c..a83898e 100644
 --- a/sepolicy/vendor/genfs_contexts
 +++ b/sepolicy/vendor/genfs_contexts
 @@ -1,7 +1,5 @@
@@ -207,7 +227,15 @@ index 8aa539c..6784840 100644
  genfscon proc /sys/kernel/sched_util_est_clamp                                         u:object_r:proc_sched:s0
  
  ## Sysfs
-@@ -68,7 +66,6 @@ genfscon sysfs /devices/platform/18500000.mali/dma_buf_gpu_mem
+@@ -36,6 +34,7 @@ genfscon sysfs /devices/platform/samsung_mobile_device/samsung_mobile_device:bat
+ genfscon sysfs /devices/platform/samsung_mobile_device/samsung_mobile_device:sec-direct-charger/power_supply/sec-direct-charger/type  u:object_r:sysfs_battery:s0
+ genfscon sysfs /devices/platform/samsung_mobile_device/samsung_mobile_device:battery/power_supply/battery/wc_tx_en                    u:object_r:sysfs_battery_writable:s0
+ genfscon sysfs /devices/platform/samsung_mobile_device/samsung_mobile_device:battery/power_supply/battery/wc_tx_stop_capacity         u:object_r:sysfs_battery_writable:s0
++genfscon sysfs /devices/platform/samsung_mobile_device/samsung_mobile_device:battery/power_supply/battery/lrp                          u:object_r:sysfs_battery_writable:s0
+ 
+ # Chip id
+ genfscon sysfs /devices/system/chip-id/revision                                        u:object_r:sysfs_chipid:s0
+@@ -68,7 +67,6 @@ genfscon sysfs /devices/platform/18500000.mali/dma_buf_gpu_mem
  genfscon sysfs /devices/platform/18500000.mali/total_gpu_mem                           u:object_r:sysfs_gpu:s0
  genfscon sysfs /devices/platform/18500000.mali/kprcs                                   u:object_r:sysfs_gpu:s0
  genfscon sysfs /kernel/gpu/gpu_poweroff_delay                                          u:object_r:sysfs_gpu:s0
@@ -215,7 +243,7 @@ index 8aa539c..6784840 100644
  genfscon sysfs /kernel/gpu/gpu_max_clock                                               u:object_r:sysfs_gpu:s0
  genfscon sysfs /kernel/gpu/gpu_mm_min_clock                                            u:object_r:sysfs_gpu:s0
  
-@@ -92,7 +89,6 @@ genfscon sysfs /devices/platform/17000010.devfreq_mif/devfreq/17000010.devfreq_m
+@@ -92,7 +90,6 @@ genfscon sysfs /devices/platform/17000010.devfreq_mif/devfreq/17000010.devfreq_m
  genfscon sysfs /kernel/mm/vmscan/mem_boost_mode                                        u:object_r:sysfs_mem_boost_writable:s0
  
  # NPU
@@ -233,6 +261,15 @@ index 71fa103..d91f36c 100644
  
 -allow system_server epic_service:service_manager add;
 +allow system_server hal_vendor_epic_service:service_manager add;
+diff --git a/sepolicy/vendor/hal_health_default.te b/sepolicy/vendor/hal_health_default.te
+index b2e91c1..0db3630 100644
+--- a/sepolicy/vendor/hal_health_default.te
++++ b/sepolicy/vendor/hal_health_default.te
+@@ -1 +1,4 @@
+ r_dir_file(hal_health_default, sysfs_battery);
++allow hal_health_default sysfs_battery_writable:file rw_file_perms;
++
++hal_client_domain(hal_health_default, hal_thermal);
 diff --git a/sepolicy/vendor/hal_sensors_default.te b/sepolicy/vendor/hal_sensors_default.te
 index 7158dfc..0227733 100644
 --- a/sepolicy/vendor/hal_sensors_default.te
@@ -339,3 +376,14 @@ index e21b0d8..de71d29 100644
  allow vendor_init proc_sched:file rw_file_perms;
  
  allow vendor_init cpdebug_efs_file:lnk_file getattr;
+diff --git a/vendor.prop b/vendor.prop
+index 5684f38..078025b 100644
+--- a/vendor.prop
++++ b/vendor.prop
+@@ -152,3 +152,6 @@ ro.apk_verity.mode=2
+ 
+ ## Zygote
+ zygote.critical_window.minute=10
++
++# Codec2 AIDL HAL (samsung.hardware.media.c2-service)
++media.c2.hal.selection=aidl
