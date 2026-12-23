@@ -1,291 +1,60 @@
 diff --git a/Makefile b/Makefile
-index 2c41e9cc0..08409d09b 100644
+index 1eac77da7..0b7825e04 100644
 --- a/Makefile
 +++ b/Makefile
-@@ -794,6 +794,9 @@ KBUILD_CFLAGS += -Wno-format-invalid-specifier
+@@ -578,6 +578,8 @@ ifneq ($(CROSS_COMPILE),)
+ CLANG_FLAGS	+= --target=$(notdir $(CROSS_COMPILE:%-=%))
+ GCC_TOOLCHAIN_DIR := $(dir $(shell which $(CROSS_COMPILE)elfedit))
+ CLANG_FLAGS	+= --prefix=$(GCC_TOOLCHAIN_DIR)$(notdir $(CROSS_COMPILE))
++else ifneq ($(CLANG_TRIPLE),)
++CLANG_FLAGS	+= --target=$(notdir $(CLANG_TRIPLE:%-=%))
+ endif
+ ifneq ($(LLVM_IAS),1)
+ CLANG_FLAGS	+= -no-integrated-as
+@@ -780,6 +782,7 @@ KBUILD_CFLAGS += -Wno-format-invalid-specifier
  KBUILD_CFLAGS += -Wno-gnu
  # Quiet clang warning: comparison of unsigned expression < 0 is always false
  KBUILD_CFLAGS += -Wno-tautological-compare
-+# Newer clang warns about uninitialized variables passed as const pointers,
-+# which this 5.4 kernel trips over in several Samsung drivers.
 +KBUILD_CFLAGS += $(call cc-option,-Wno-uninitialized-const-pointer)
  # CLANG uses a _MergedGlobals as optimization, but this breaks modpost, as the
  # source of a reference will be _MergedGlobals and not on of the whitelisted names.
  # See modpost pattern 2
-diff --git a/drivers/devfreq/exynos/exynos-devfreq.c b/drivers/devfreq/exynos/exynos-devfreq.c
-index abf8ce759..1a862e7a2 100644
---- a/drivers/devfreq/exynos/exynos-devfreq.c
-+++ b/drivers/devfreq/exynos/exynos-devfreq.c
-@@ -1615,7 +1615,7 @@ static int exynos_devfreq_parse_dt(struct device_node *np, struct exynos_devfreq
- #if defined(CONFIG_ECT) || defined(CONFIG_ECT_MODULE)
- 	const char *devfreq_domain_name;
- #endif
--	const char *buf;
-+	const char *buf = ""; /* clock name fallback; dfs_id short-circuits in practice */
- 	const char *use_delay_time;
- 	const char *pd_name;
- 	const char *update_fvp;
-diff --git a/drivers/input/wacom/wacom_i2c_sec.c b/drivers/input/wacom/wacom_i2c_sec.c
-index ba98546f0..9b16005c8 100644
---- a/drivers/input/wacom/wacom_i2c_sec.c
-+++ b/drivers/input/wacom/wacom_i2c_sec.c
-@@ -1288,9 +1288,7 @@ static void print_spec_data(struct wacom_i2c *wac_i2c)
- 	input_info(true, &client->dev, "%s\n", buff);
- 	memset(buff, 0x00, buff_size);
- 
--	snprintf(tmp_buf, CMD_RESULT_WORD_LEN, "drxx_spec: ");
--	strlcat(buff, tmp_buf, buff_size);
--	memset(tmp_buf, 0x00, CMD_RESULT_WORD_LEN);
-+	strlcat(buff, "drxx_spec: ", buff_size);
- 
- 	for (i = 0; i < edata->max_x_ch; i++) {
- 		snprintf(tmp_buf, CMD_RESULT_WORD_LEN, "%lld ",
-@@ -1302,9 +1300,7 @@ static void print_spec_data(struct wacom_i2c *wac_i2c)
- 	input_info(true, &client->dev, "%s\n", buff);
- 	memset(buff, 0x00, buff_size);
- 
--	snprintf(tmp_buf, CMD_RESULT_WORD_LEN, "drxy_spec: ");
--	strlcat(buff, tmp_buf, buff_size);
--	memset(tmp_buf, 0x00, CMD_RESULT_WORD_LEN);
-+	strlcat(buff, "drxy_spec: ", buff_size);
- 
- 	for (i = 0; i < edata->max_x_ch; i++) {
- 		snprintf(tmp_buf, CMD_RESULT_WORD_LEN, "%lld ",
-@@ -1316,9 +1312,7 @@ static void print_spec_data(struct wacom_i2c *wac_i2c)
- 	input_info(true, &client->dev, "%s\n", buff);
- 	memset(buff, 0x00, buff_size);
- 
--	snprintf(tmp_buf, CMD_RESULT_WORD_LEN, "dryx_spec: ");
--	strlcat(buff, tmp_buf, buff_size);
--	memset(tmp_buf, 0x00, CMD_RESULT_WORD_LEN);
-+	strlcat(buff, "dryx_spec: ", buff_size);
- 
- 	for (i = 0; i < edata->max_y_ch; i++) {
- 		snprintf(tmp_buf, CMD_RESULT_WORD_LEN, "%lld ",
-@@ -1330,9 +1324,7 @@ static void print_spec_data(struct wacom_i2c *wac_i2c)
- 	input_info(true, &client->dev, "%s\n", buff);
- 	memset(buff, 0x00, buff_size);
- 
--	snprintf(tmp_buf, CMD_RESULT_WORD_LEN, "dryy_spec: ");
--	strlcat(buff, tmp_buf, buff_size);
--	memset(tmp_buf, 0x00, CMD_RESULT_WORD_LEN);
-+	strlcat(buff, "dryy_spec: ", buff_size);
- 
- 	for (i = 0; i < edata->max_y_ch; i++) {
- 		snprintf(tmp_buf, CMD_RESULT_WORD_LEN, "%lld ",
-diff --git a/drivers/media/platform/exynos/camera/vendor/mcd/is-notifier.c b/drivers/media/platform/exynos/camera/vendor/mcd/is-notifier.c
-index a00e91708..676c14476 100644
---- a/drivers/media/platform/exynos/camera/vendor/mcd/is-notifier.c
-+++ b/drivers/media/platform/exynos/camera/vendor/mcd/is-notifier.c
-@@ -70,7 +70,7 @@ void is_eeprom_info_update(int rom_id, char *header_ver)
-  *
-  *	Define the mask if you need to send only information from certain cameras.
-  */
--int is_eeprom_wacom_update_notifier()
-+int is_eeprom_wacom_update_notifier(void)
- {
- #ifdef CAMERA_NOTIFY_WACOM_CAM_MASK
- 	u64 value = CAMERA_NOTIFY_WACOM_CAM_MASK & notify_value;
-diff --git a/drivers/net/wireless/broadcom/bcmdhd_101_18/dhd_linux.c b/drivers/net/wireless/broadcom/bcmdhd_101_18/dhd_linux.c
-index 9fdaa51db..32ee9e95d 100644
---- a/drivers/net/wireless/broadcom/bcmdhd_101_18/dhd_linux.c
-+++ b/drivers/net/wireless/broadcom/bcmdhd_101_18/dhd_linux.c
-@@ -18797,7 +18797,7 @@ dhd_nla_put_sssr_dump_len(void *ndev, uint32 *arr_len)
- #endif /* DHD_SSSR_DUMP */
- 
- uint32
--dhd_get_time_str_len()
-+dhd_get_time_str_len(void)
- {
- 	char *ts = NULL, time_str[128];
- 
-diff --git a/drivers/net/wireless/broadcom/bcmdhd_101_18/dhd_linux_platdev.c b/drivers/net/wireless/broadcom/bcmdhd_101_18/dhd_linux_platdev.c
-index ea0b2a04b..c1a78af7f 100644
---- a/drivers/net/wireless/broadcom/bcmdhd_101_18/dhd_linux_platdev.c
-+++ b/drivers/net/wireless/broadcom/bcmdhd_101_18/dhd_linux_platdev.c
-@@ -887,7 +887,7 @@ static int dhd_wifi_platform_load_usb(void)
- 	return 0;
- }
- 
--static int dhd_wifi_platform_load()
-+static int dhd_wifi_platform_load(void)
- {
- 	int err = 0;
- 
-diff --git a/drivers/net/wireless/broadcom/bcmdhd_101_18/dhd_pno.c b/drivers/net/wireless/broadcom/bcmdhd_101_18/dhd_pno.c
-index cad7299e4..cd61edf3e 100644
---- a/drivers/net/wireless/broadcom/bcmdhd_101_18/dhd_pno.c
-+++ b/drivers/net/wireless/broadcom/bcmdhd_101_18/dhd_pno.c
-@@ -3090,8 +3090,8 @@ _dhd_pno_get_for_batch(dhd_pub_t *dhd, char *buf, int bufsize, int reason)
- 	STATIC_ASSERT(sizeof(wl_pfn_net_info_v1_t) == sizeof(wl_pfn_net_info_v2_t));
- 	STATIC_ASSERT(sizeof(wl_pfn_lnet_info_v1_t) == sizeof(wl_pfn_lnet_info_v2_t));
- 	STATIC_ASSERT(sizeof(wl_pfn_subnet_info_v1_t) == sizeof(wl_pfn_subnet_info_v2_t));
--	STATIC_ASSERT(OFFSETOF(wl_pfn_subnet_info_v1_t, SSID) ==
--	              OFFSETOF(wl_pfn_subnet_info_v2_t, u.SSID));
-+	STATIC_ASSERT(offsetof(wl_pfn_subnet_info_v1_t, SSID) ==
-+	              offsetof(wl_pfn_subnet_info_v2_t, u.SSID));
- 
- 	DHD_PNO(("%s enter\n", __FUNCTION__));
- 	_pno_state = PNO_GET_PNOSTATE(dhd);
-diff --git a/drivers/net/wireless/broadcom/bcmdhd_101_18/wl_cfg_btcoex.c b/drivers/net/wireless/broadcom/bcmdhd_101_18/wl_cfg_btcoex.c
-index 21a3feebf..be14614ab 100644
---- a/drivers/net/wireless/broadcom/bcmdhd_101_18/wl_cfg_btcoex.c
-+++ b/drivers/net/wireless/broadcom/bcmdhd_101_18/wl_cfg_btcoex.c
-@@ -434,7 +434,7 @@ void* wl_cfg80211_btcoex_init(struct net_device *ndev)
- 	return btco_inf;
- }
- 
--void wl_cfg80211_btcoex_kill_handler()
-+void wl_cfg80211_btcoex_kill_handler(void)
- {
- 	if (!btcoex_info_loc)
- 		return;
-@@ -447,7 +447,7 @@ void wl_cfg80211_btcoex_kill_handler()
- 	wl_cfg80211_btcoex_init_handler_status();
- }
- 
--void wl_cfg80211_btcoex_deinit()
-+void wl_cfg80211_btcoex_deinit(void)
- {
- 	if (!btcoex_info_loc)
- 		return;
-diff --git a/drivers/net/wireless/broadcom/bcmdhd_101_18/wl_cfgscan.c b/drivers/net/wireless/broadcom/bcmdhd_101_18/wl_cfgscan.c
-index f8eec52e1..5f210b74a 100644
---- a/drivers/net/wireless/broadcom/bcmdhd_101_18/wl_cfgscan.c
-+++ b/drivers/net/wireless/broadcom/bcmdhd_101_18/wl_cfgscan.c
-@@ -4227,8 +4227,8 @@ wl_notify_sched_scan_results(struct bcm_cfg80211 *cfg, struct net_device *ndev,
- 	STATIC_ASSERT(sizeof(wl_pfn_net_info_v1_t) == sizeof(wl_pfn_net_info_v2_t));
- 	STATIC_ASSERT(sizeof(wl_pfn_lnet_info_v1_t) == sizeof(wl_pfn_lnet_info_v2_t));
- 	STATIC_ASSERT(sizeof(wl_pfn_subnet_info_v1_t) == sizeof(wl_pfn_subnet_info_v2_t));
--	STATIC_ASSERT(OFFSETOF(wl_pfn_subnet_info_v1_t, SSID) ==
--	              OFFSETOF(wl_pfn_subnet_info_v2_t, u.SSID));
-+	STATIC_ASSERT(offsetof(wl_pfn_subnet_info_v1_t, SSID) ==
-+	              offsetof(wl_pfn_subnet_info_v2_t, u.SSID));
- 
- 	/* Extract the version-specific items */
- 	if (pfn_result_v1->version == PFN_SCANRESULT_VERSION_V1) {
-diff --git a/drivers/sensors/vl53l5/src/vl53l5_k_module.c b/drivers/sensors/vl53l5/src/vl53l5_k_module.c
-index 49097ef4a..34a45f280 100644
---- a/drivers/sensors/vl53l5/src/vl53l5_k_module.c
-+++ b/drivers/sensors/vl53l5/src/vl53l5_k_module.c
-@@ -818,7 +818,6 @@ static ssize_t vl53l5_firmware_version_show(struct device *dev,
- {
- 	struct vl53l5_k_module_t *p_module = dev_get_drvdata(dev);
- 	struct vl53l5_version_t p_version;
--	int status = STATUS_OK;
- 	enum vl53l5_k_state_preset prev_state;
- 
- 	p_version.firmware.ver_major = 0;
-@@ -833,7 +832,7 @@ static ssize_t vl53l5_firmware_version_show(struct device *dev,
- 		usleep_range(2000, 2100);
+diff --git a/scripts/extract-cert.c b/scripts/extract-cert.c
+index dd1a4bd70..68f73787d 100644
+--- a/scripts/extract-cert.c
++++ b/scripts/extract-cert.c
+@@ -56,6 +56,7 @@ static void display_openssl_errors(int l)
  	}
+ }
  
--	status = vl53l5_get_version(&p_module->stdev, &p_version);
-+	vl53l5_get_version(&p_module->stdev, &p_version);
- 
- 	if (prev_state <= VL53L5_STATE_LOW_POWER) {
- 		vl53l5_ioctl_set_power_mode(p_module, NULL, VL53L5_POWER_STATE_LP_IDLE_COMMS);
-@@ -1415,10 +1414,9 @@ static ssize_t vl53l5_test_mode_store(struct device *dev,
++#ifndef OPENSSL_IS_BORINGSSL
+ static void drain_openssl_errors(void)
  {
- 	struct vl53l5_k_module_t *p_module = dev_get_drvdata(dev);
- 
--	u8 val;
--	int ret;
-+	u8 val = 0;
- 
--	ret = kstrtou8(buf, 10, &val);
-+	kstrtou8(buf, 10, &val);
- 
- 	switch(val) {
- 	case 1:
-diff --git a/drivers/soc/samsung/exynos-cpupm.c b/drivers/soc/samsung/exynos-cpupm.c
-index a2f9e5ea9..9ea8ab239 100644
---- a/drivers/soc/samsung/exynos-cpupm.c
-+++ b/drivers/soc/samsung/exynos-cpupm.c
-@@ -1341,7 +1341,7 @@ static int extern_idle_ip_init(struct device_node *dn)
- 
- 	for (i = 0; i < count; i++) {
- 		struct idle_ip *ip;
--		const char *name;
-+		const char *name = NULL;
- 
- 		ip = kzalloc(sizeof(struct idle_ip), GFP_KERNEL);
- 		if (!ip) {
-diff --git a/init/main.c b/init/main.c
-index c336f3230..c8cd27f53 100644
---- a/init/main.c
-+++ b/init/main.c
-@@ -1140,6 +1140,55 @@ static bool __init_or_module initcall_blacklisted(initcall_t fn)
- #endif
- __setup("initcall_blacklist=", initcall_blacklist);
- 
-+/*
-+ * This tree marks __init functions __nocfi. Raw init-text entry addresses
-+ * can lack canonical CFI jump-table entries. Limit the uninstrumented
-+ * call to built-in init text or the exact init-text entry of a module
-+ * currently being loaded. All other targets retain their CFI checks.
-+ */
-+static noinline int __nocfi call_init_entry_nocfi(initcall_t fn)
-+{
-+	return fn();
-+}
-+
-+#if defined(CONFIG_CFI_CLANG) && defined(CONFIG_MODULES)
-+static bool initcall_is_loading_module_entry(initcall_t fn)
-+{
-+	struct module *mod;
-+	unsigned long addr = (unsigned long)fn;
-+	bool is_entry = false;
-+
-+	/* __module_address() requires module_mutex or disabled preemption. */
-+	preempt_disable();
-+	mod = __module_address(addr);
-+	if (mod && mod->state == MODULE_STATE_COMING && mod->init == fn &&
-+	    within_module_init(addr, mod) &&
-+	    addr < (unsigned long)mod->init_layout.base +
-+		   mod->init_layout.text_size)
-+		is_entry = true;
-+	preempt_enable();
-+
-+	/* The loader owns this COMING module until its init call returns. */
-+	return is_entry;
-+}
+ 	const char *file;
+@@ -65,6 +66,7 @@ static void drain_openssl_errors(void)
+ 		return;
+ 	while (ERR_get_error_line(&file, &line)) {}
+ }
 +#endif
-+
-+static int call_initcall_target(initcall_t fn)
-+{
-+#ifdef CONFIG_CFI_CLANG
-+	unsigned long addr = (unsigned long)fn;
-+
-+	if (addr >= (unsigned long)__inittext_begin &&
-+	    addr < (unsigned long)__inittext_end)
-+		return call_init_entry_nocfi(fn);
-+#ifdef CONFIG_MODULES
-+	if (initcall_is_loading_module_entry(fn))
-+		return call_init_entry_nocfi(fn);
+ 
+ #define ERR(cond, fmt, ...)				\
+ 	do {						\
+@@ -119,6 +121,10 @@ int main(int argc, char **argv)
+ 		fclose(f);
+ 		exit(0);
+ 	} else if (!strncmp(cert_src, "pkcs11:", 7)) {
++#ifdef OPENSSL_IS_BORINGSSL
++		ERR(1, "BoringSSL does not support extracting from PKCS#11");
++		exit(1);
++#else
+ 		ENGINE *e;
+ 		struct {
+ 			const char *cert_id;
+@@ -141,6 +147,7 @@ int main(int argc, char **argv)
+ 		ENGINE_ctrl_cmd(e, "LOAD_CERT_CTRL", 0, &parms, NULL, 1);
+ 		ERR(!parms.cert, "Get X.509 from PKCS#11");
+ 		write_cert(parms.cert);
 +#endif
-+#endif
-+	return fn();
-+}
-+
- #if IS_BUILTIN(CONFIG_SEC_BOOTSTAT)
- static bool __init_or_module initcall_sec_debug = true;
- 
-@@ -1151,7 +1200,7 @@ static int __init_or_module do_one_initcall_sec_debug(initcall_t fn)
- 	struct device_init_time_entry *entry;
- 
- 	calltime = ktime_get();
--	ret = fn();
-+	ret = call_initcall_target(fn);
- 	rettime = ktime_get();
- 	delta = ktime_sub(rettime, calltime);
- 	duration = (unsigned long long) ktime_to_ns(delta) >> 10;
-@@ -1243,7 +1292,7 @@ int __init_or_module do_one_initcall(initcall_t fn)
- #endif
- 	{
- 		do_trace_initcall_start(fn);
--		ret = fn();
-+		ret = call_initcall_target(fn);
- 		do_trace_initcall_finish(fn, ret);
- 	}
- 
+ 	} else {
+ 		BIO *b;
+ 		X509 *x509;

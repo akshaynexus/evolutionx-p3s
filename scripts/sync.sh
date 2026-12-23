@@ -33,3 +33,8 @@ cp -f "$REPO_ROOT/manifests/roomservice.xml" .repo/local_manifests/roomservice.x
 # anonymous quota limits while keeping local checkouts parallelized.
 repo sync -c --jobs-network="$NET_JOBS" --jobs-checkout="$CHECKOUT_JOBS" \
   --retry-fetches=5 --force-sync --no-clone-bundle --no-tags
+
+# repo sync does not initialize git submodules; PhhIms needs rnnoise + webrtc-aec3.
+if [ -d "$EVO_ROOT/packages/apps/PhhIms/.git" ]; then
+  git -C "$EVO_ROOT/packages/apps/PhhIms" submodule update --init --recursive
+fi

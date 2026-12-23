@@ -75,10 +75,10 @@
            revision="42057ecebddd52babebacb55a9a221a1ba333926"
            upstream="refs/heads/lineage-23.2" />
   <project path="kernel/samsung/universal2100"
-           name="exy2100/android_kernel_samsung_universal2100"
-           remote="exy"
-           revision="34237952ad8c476c274856c997f7c6e4e92a9946"
-           upstream="refs/heads/lineage-23.2" />
+           name="FlopKernel-Series/flop_exynos2100_kernel"
+           remote="gh"
+           revision="dc17ad08a8b4f7fcabd3f949d9c83ff11c5f80ee"
+           upstream="refs/heads/floppy-main" />
 
   <!-- ======================================================================
        Galaxy S21 Ultra Exynos (SM-G998B / p3s) device tree (pinned)
@@ -88,5 +88,15 @@
            remote="gh"
            revision="5f12be2e78af63539332c0dba5c399e28c4f558f"
            upstream="refs/heads/lineage-23.2" />
+
+  <!-- ======================================================================
+       Open-source userspace SIP/IMS stack (VoLTE + VoWiFi) for Samsung Exynos
+       Note: requires `git -C packages/apps/PhhIms submodule update --init --recursive`
+       ====================================================================== -->
+  <project path="packages/apps/PhhIms"
+           name="krazey/ims"
+           remote="gh"
+           revision="a3fec01ebc4f51c39026565c4a451fef454637fa"
+           upstream="refs/heads/main" />
 
 </manifest>
