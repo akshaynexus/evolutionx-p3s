@@ -79,29 +79,6 @@ index a19612e..32d729a 100644
 +    persist.dbg.volte_avail_ovr=1 \
 +    persist.dbg.wfc_avail_ovr=1 \
 +    persist.dbg.allow_ims_off=1
-diff --git a/configs/audio/audio_effects.xml b/configs/audio/audio_effects.xml
-index e674301..adfb6b1 100644
---- a/configs/audio/audio_effects.xml
-+++ b/configs/audio/audio_effects.xml
-@@ -63,12 +63,18 @@
-     <postprocess>
-         <stream type="music">
-             <apply effect="sa3d"/>
-+            <apply effect="soundbooster_plus"/>
-         </stream>
-         <stream type="ring">
-             <apply effect="sa3d"/>
-+            <apply effect="soundbooster_plus"/>
-         </stream>
-         <stream type="alarm">
-             <apply effect="sa3d"/>
-+            <apply effect="soundbooster_plus"/>
-+        </stream>
-+        <stream type="notification">
-+            <apply effect="soundbooster_plus"/>
-         </stream>
-     </postprocess>
- </audio_effects_conf>
 diff --git a/configs/audio/audio_policy_configuration.xml b/configs/audio/audio_policy_configuration.xml
 index c36a880..f44a172 100644
 --- a/configs/audio/audio_policy_configuration.xml

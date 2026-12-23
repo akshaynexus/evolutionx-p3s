@@ -120,10 +120,38 @@ index fb3e301..0000000
 -    vendor: true,
 -}
 diff --git a/packages/Dap/src/org/lineageos/dap/DolbyCore.kt b/packages/Dap/src/org/lineageos/dap/DolbyCore.kt
-index 72e510f..8034977 100644
+index 72e510f..cfbf8da 100644
 --- a/packages/Dap/src/org/lineageos/dap/DolbyCore.kt
 +++ b/packages/Dap/src/org/lineageos/dap/DolbyCore.kt
-@@ -61,6 +61,9 @@ object DolbyCore {
+@@ -26,6 +26,10 @@ object DolbyCore {
+     private const val EFFECT_PARAM_EFF_ENAB = 19
+ 
+     private val EFFECT_TYPE_DAP = UUID.fromString("46d279d9-9be7-453d-9d7c-ef937f675587")
++    private val EFFECT_TYPE_SOUNDBOOSTER_PLUS =
++        UUID.fromString("ee8aeac0-5d4b-11e5-a837-0800200c9a66")
++    private val EFFECT_UUID_SOUNDBOOSTER_PLUS =
++        UUID.fromString("50de45f0-5d4c-11e5-a837-0800200c9a66")
+ 
+     const val PROFILE_AUTO = 0
+     const val PROFILE_MOVIE = 1
+@@ -40,6 +44,16 @@ object DolbyCore {
+     private val audioEffect =
+         runCatching { AudioEffect(EFFECT_TYPE_DAP, AudioEffect.EFFECT_TYPE_NULL, 0, 0) }.getOrNull()
+ 
++    // Keep Samsung SoundBoosterPlus attached on global output-mix session 0 (in-place PCM_FLOAT).
++    // Per-session <postprocess> triggers SB_process's int16-only ACCUMULATE loop on float buffers.
++    @Suppress("unused")
++    private val soundBoosterEffect =
++        runCatching {
++            AudioEffect(EFFECT_TYPE_SOUNDBOOSTER_PLUS, EFFECT_UUID_SOUNDBOOSTER_PLUS, 0, 0).apply {
++                enabled = true
++            }
++        }.getOrNull()
++
+     fun getProfile(): Int {
+         val out = intArrayOf(PROFILE_AUTO)
+         audioEffect?.getParameter(EFFECT_PARAM_PROFILE, out)
+@@ -61,6 +75,9 @@ object DolbyCore {
      }
  
      fun setEnabled(enabled: Boolean) {
