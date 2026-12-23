@@ -4,10 +4,10 @@
 - **Target:** `lunch lineage_p3s-cp2a-userdebug`
 - **Build command:** `m evolution recoveryimage bootimage vendorbootimage dtboimage vbmetaimage` (full release dexpreopt enabled; `WITH_GMS=true`)
 - **ROM version:** `EvolutionX-17.0-20261223-p3s-12.5-Unofficial` (`BUILD_ID=CP2A.260605.016`, `PLATFORM_SECURITY_PATCH=2026-12-01`)
-- **Kernel:** **FloppyKernel `5.4.305`** (`FlopKernel-Series/flop_exynos2100_kernel` @ `dc17ad08a8b4f7fcabd3f949d9c83ff11c5f80ee`, `exynos2100-unified_defconfig`, Vanilla) + Android 17 VINTF level-7 kernel configs, `CONFIG_CFI_CLANG=y`, narrow `__nocfi` initcall dispatch, and `EXPORT_SYMBOL_GPL(sched_feat_keys)`
+- **Kernel:** **FloppyKernel `5.4.305`** (`FlopKernel-Series/flop_exynos2100_kernel` @ `dc17ad08a8b4f7fcabd3f949d9c83ff11c5f80ee`, `exynos2100-unified_defconfig`, Vanilla) + Android 17 VINTF level-7 kernel configs, `CONFIG_CFI_CLANG=y` + `CONFIG_CFI_PERMISSIVE=y`, `CONFIG_DEFAULT_SUPPORT_AOSP=y`, narrow `__nocfi` initcall dispatch, `EXPORT_SYMBOL_GPL(sched_feat_keys)`, and Samsung S-Boot little-endian DTBO/DTB `custom0`/`custom1` headers
 - **Stock firmware blob base:** Official Samsung FUS `G998BXXSJHZC2/G998BOXMJHZC2/G998BXXSJHZA6/G998BXXSJHZC2` (`SM-G998B`, bit `J`)
 - **Build host:** `rogstrixpc` (AMD Ryzen Threadripper 2950X 16c/32t, 62 GiB RAM + 62 GiB zram, Samsung 970 EVO Plus NVMe for `out/` + `ccache`, CachyOS Linux)
-- **Physical-device status:** **NOT TESTED ON PHYSICAL HARDWARE** (build & packaging verification only).
+- **Physical-device status:** **Evolution X Recovery + USB/ADB sideload verified booting on physical `SM-G998B` (HW rev 22, `G998BXXSJHZC2`)**; full Android OS boot & runtime subsystems pending sideload verification.
 
 ## What's New in `v12.5-20261223-p3s`
 
@@ -26,9 +26,9 @@
 | --- | --- | --- |
 | **SELinux (`secilc` & `sepolicy_neverallows`)** | **PASS** | `vendor_sepolicy.cil` and all neverallow assertions passed cleanly (enforcing policy; zero permissive overrides or broad allow rules), including new `hal_sysinput_default`, `vendor_ims_prop`, and `hal_sensors_default` rules. |
 | **VINTF (`check_target_files_vintf.py`)** | **PASS (`COMPATIBLE`)** | `checkvintf --check-compat` returned `COMPATIBLE` across `/system`, `/system_ext`, `/product`, `/vendor`, `/odm`, `/apex`, and FloppyKernel `5.4.305` `ikconfig` (`ro.product.first_api_level=30`, FCM level 7). |
-| **OTA Packaging** | **PASS** | `Package Complete: out/target/product/p3s/EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip` (`3,070,504,196` bytes / 2.9 GiB, signed with `signapk.jar`). |
+| **OTA Packaging** | **PASS** | `Package Complete: out/target/product/p3s/EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip` (`3,071,930,098` bytes / 2.9 GiB, signed with `signapk.jar`). |
 | **Archive Integrity (`unzip -t`)** | **PASS** | `No errors detected in compressed data of EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip`. |
-| **Split/Rejoin Bit-for-Bit Check** | **PASS** | Rejoining `.part00` + `.part01` reproduced the exact SHA-256 `4a65fe0bddaf28c1dd1be4c2b6a04befe60be9eafe56bbcfe547ba211f11e273`. |
+| **Split/Rejoin Bit-for-Bit Check** | **PASS** | Rejoining `.part00` + `.part01` reproduced the exact SHA-256 `fa508ca061ccba46563a451170be18ee394ce5cb3d406246f5c086f8555708cf`. |
 
 ## Packaged Component Checks
 
@@ -64,10 +64,10 @@ Stored verbatim in [`../artifacts-SHA256SUMS`](../artifacts-SHA256SUMS):
 
 | File | Size | SHA-256 |
 | --- | --- | --- |
-| `EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip` | 2.9 GiB (`3,070,504,196` B) | `4a65fe0bddaf28c1dd1be4c2b6a04befe60be9eafe56bbcfe547ba211f11e273` |
-| `recovery.img` | 64 MiB | `dc28560d8b6e58fbffda9fedb2c417a6619b5eb07d975b726e1df1f1b3399914` |
-| `boot.img` | 64 MiB | `9fbda94ffd67e333f8d004e6d42e5815ab85c0799ce6d49f1e6a6cccbccb682e` |
-| `vendor_boot.img` | 64 MiB | `79665a9aa7922a17ca7b068eaf164df51bded5d4e66fc3e3294925039c4d3028` |
-| `dtbo.img` | 8.0 MiB | `4e1763a56f5210e950243d348018ed1962fa3f4551f1de9718b94fdb2ba91a26` |
-| `vbmeta.img` | 64 KiB | `668280bbe42f1239e3c33634f73be9d37ba94c969ad90afbe9aa4d1cbc9a6666` |
-| `p3s.json` | 757 B | `495ae7592ba5d5db27c82fa15775154f22f99047005e0e536a68ae1497d54932` |
+| `EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip` | 2.9 GiB (`3,071,930,098` B) | `fa508ca061ccba46563a451170be18ee394ce5cb3d406246f5c086f8555708cf` |
+| `recovery.img` | 64 MiB | `8be3e3719deb52b5a1c579794ea3aa6ffaac048c11b6d2def4c7da95894294a9` |
+| `boot.img` | 64 MiB | `ac9fcf262ed9c8fff93f011997a7e695e5768f98897bf0da7f6df5840c7bd915` |
+| `vendor_boot.img` | 64 MiB | `88da2f18a233e6178a5768a2a8997e5651c591d5757b561972f66bdab2b86094` |
+| `dtbo.img` | 8.0 MiB | `07b6d3acb1e4a64fb1fee6d0996c98be205a23021dc47217edcccdfc199268cc` |
+| `vbmeta.img` | 64 KiB | `df81eefbb04ead93cdb885e99796d4d75590ce26a007cfcc19baf379ec9c7e4f` |
+| `p3s.json` | 757 B | `a94662f99b2f9900d82bc5cf26e553df535017f0c07af198f8680e176787b88a` |
