@@ -289,7 +289,7 @@ index 7158dfc..0227733 100644
 +r_dir_file(hal_sensors_default, sysfs_sensors);
 diff --git a/sepolicy/vendor/hal_sysinput_default.te b/sepolicy/vendor/hal_sysinput_default.te
 new file mode 100644
-index 0000000..31fdaef
+index 0000000..2b24002
 --- /dev/null
 +++ b/sepolicy/vendor/hal_sysinput_default.te
 @@ -0,0 +1,21 @@
@@ -304,7 +304,7 @@ index 0000000..31fdaef
 +allow hal_sysinput_default sysfs_input_writable:file rw_file_perms;
 +allow hal_sysinput_default sysfs_lcd_writable:file rw_file_perms;
 +allow hal_sysinput_default sysfs_sec_key:dir r_dir_perms;
-+allow hal_sysinput_default sysfs_sec_key:file rw_file_perms;
++allow hal_sysinput_default sysfs_sec_key:file r_file_perms;
 +
 +# Allow fingerprint HAL and system_server (secinputdev-service) to use ISehSysInputDev
 +binder_call(hal_fingerprint_default, hal_sysinput_default)
