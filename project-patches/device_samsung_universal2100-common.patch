@@ -442,9 +442,18 @@ index e21b0d8..de71d29 100644
  
  allow vendor_init cpdebug_efs_file:lnk_file getattr;
 diff --git a/vendor.prop b/vendor.prop
-index 5684f38..078025b 100644
+index 5684f38..980a0ab 100644
 --- a/vendor.prop
 +++ b/vendor.prop
+@@ -100,7 +100,7 @@ ro.vendor.hw.use_secure_encoder_only=1
+ 
+ ## Codec2
+ ro.vendor.gpu.dataspace=1
+-vendor.debug.c2.sbwc.enable=true
++vendor.debug.c2.sbwc.enable=false
+ debug.c2.use_dmabufheaps=1
+ media.c2.dmabuf.padding=512
+ debug.stagefright.c2inputsurface=-1
 @@ -152,3 +152,6 @@ ro.apk_verity.mode=2
  
  ## Zygote
