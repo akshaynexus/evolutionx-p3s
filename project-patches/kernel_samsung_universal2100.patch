@@ -284,6 +284,18 @@ index df5ee916b..8e8586823 100644
  	$(call filechk,cat)
  
  $(obj)/kheaders.o: $(obj)/kheaders_data.tar.xz
+diff --git a/kernel/sched/debug.c b/kernel/sched/debug.c
+index d5f7fc709..61093ce36 100644
+--- a/kernel/sched/debug.c
++++ b/kernel/sched/debug.c
+@@ -79,6 +79,7 @@ static int sched_feat_show(struct seq_file *m, void *v)
+ struct static_key sched_feat_keys[__SCHED_FEAT_NR] = {
+ #include "features.h"
+ };
++EXPORT_SYMBOL_GPL(sched_feat_keys);
+ 
+ #undef SCHED_FEAT
+ 
 diff --git a/scripts/extract-cert.c b/scripts/extract-cert.c
 index dd1a4bd70..68f73787d 100644
 --- a/scripts/extract-cert.c
