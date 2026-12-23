@@ -119,3 +119,17 @@ index fb3e301..0000000
 -    ],
 -    vendor: true,
 -}
+diff --git a/packages/Dap/src/org/lineageos/dap/DolbyCore.kt b/packages/Dap/src/org/lineageos/dap/DolbyCore.kt
+index 72e510f..8034977 100644
+--- a/packages/Dap/src/org/lineageos/dap/DolbyCore.kt
++++ b/packages/Dap/src/org/lineageos/dap/DolbyCore.kt
+@@ -61,6 +61,9 @@ object DolbyCore {
+     }
+ 
+     fun setEnabled(enabled: Boolean) {
++        if (enabled) {
++            setProfile(getProfile())
++        }
+         audioEffect?.enabled = enabled
+     }
+ 
