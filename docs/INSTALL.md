@@ -1,7 +1,7 @@
 # Installing Evolution X Android 17 (`cnb`) on Samsung Galaxy S21 Ultra Exynos (`p3s`)
 
 > **WARNING — Do not flash automatically or without verified backups.**
-> Build verification (`COMPATIBLE`, `Package Complete`, `unzip -t`, enforcing `secilc`) is **not** physical-device verification. See [`HARDWARE_STATUS.md`](HARDWARE_STATUS.md) for all known upstream caveats before deciding to flash.
+> Full Android 17 OS boot under Enforcing SELinux has been verified on a physical `SM-G998B` (HW rev 22, `G998BXXSJHZC2`), while several `v12.5-20261224-p3s` fixes and subsystems remain pending full soak testing. See [`HARDWARE_STATUS.md`](HARDWARE_STATUS.md) before flashing.
 
 ## Supported Hardware
 
@@ -26,11 +26,11 @@
 
 ## Step 1: Download & Reassemble the Release
 
-Download the files from the **[GitHub Release (`v12.5-20261223-p3s`)](https://github.com/akshaynexus/evolutionx-p3s/releases/tag/v12.5-20261223-p3s)**:
+Download the files from the **[GitHub Release (`v12.5-20261224-p3s`)](https://github.com/akshaynexus/evolutionx-p3s/releases/tag/v12.5-20261224-p3s)**:
 
 - **Required for everyone:**
-  - `EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip.part00`
-  - `EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip.part01`
+  - `EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip.part00`
+  - `EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip.part01`
   - `SHA256SUMS`
 - **For Windows (Odin):** `recovery-vbmeta-odin.tar` *(pre-packaged `recovery.img` + `vbmeta.img`)*
 - **For Linux (Heimdall):** `recovery.img` and `vbmeta.img`
@@ -42,21 +42,21 @@ GitHub Releases caps single files at 2 GiB, so the 2.9 GiB ROM ZIP is split into
 
 **Linux / macOS:**
 ```bash
-cat EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip.part00 \
-    EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip.part01 \
-    > EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip
+cat EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip.part00 \
+    EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip.part01 \
+    > EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip
 
 sha256sum -c --ignore-missing SHA256SUMS
-unzip -t EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip
+unzip -t EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip
 ```
 
 **Windows (Command Prompt — `cmd.exe`):**
 ```cmd
-copy /b EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip.part00+EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip.part01 EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip
-certutil -hashfile EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip SHA256
+copy /b EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip.part00+EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip.part01 EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip
+certutil -hashfile EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip SHA256
 ```
 
-Verify the SHA-256 of the rejoined ZIP matches `fa508ca061ccba46563a451170be18ee394ce5cb3d406246f5c086f8555708cf` before continuing.
+Verify the SHA-256 of the rejoined ZIP matches `1128f170cbb4a5889bc429b7ff7298a1527dd12395324d9f3ad5a50da9e23d13` before continuing.
 
 ---
 
@@ -97,7 +97,7 @@ Samsung devices do **not** use standard Android `fastboot`; use **Download Mode*
    - In Recovery: **Apply update** → **Apply from ADB**.
    - On your PC:
      ```bash
-     adb sideload EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip
+     adb sideload EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip
      ```
    - Wait ~3–5 minutes. `adb` normally completes at **`47%`** with `Total xfer: 1.00x` — that is normal and indicates success.
    - **Do NOT flash GApps:** `WITH_GMS=true` (Google Play Services & Play Store) is already built into the ROM.

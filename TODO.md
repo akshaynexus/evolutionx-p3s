@@ -47,10 +47,11 @@ Evolution X's CI/CD builds directly from public repositories synced via `evoluti
 
 - [x] Boot & verify Enforcing SELinux (`0` AVCs, `0` crashes) on physical `SM-G998B` (HW rev 22).
 - [x] Verify WQHD+ 120 Hz display, Mali-G78 Vulkan RenderEngine, Codec2 AIDL, Health/Thermal/Charging Control, SSP sensors, 5 camera devices, 5 GHz Wi-Fi, BT, NFC, Haptics, Fingerprint HAL, and VoLTE/IMS stack live on device.
-- [x] Verify **audio playback fix** (removal of unsupported `haptic` mixPort in `audio_policy_configuration.xml`) live on physical `SM-G998B` — confirmed crackling resolved.
-- [ ] Verify **Gboard fix** (`AxDialogBlurController` NPE) in the full updated ROM ZIP on device.
-- [ ] Test end-to-end voice calls (VoLTE/VoWiFi + speakerphone/earpiece/BT SCO), camera photo/video capture across all lenses, fingerprint enrollment/unlock, GPS lock, and USB-C audio/MTP/ADB.
-- [ ] Publish updated unofficial release (`v12.5-20261224-p3s`) and post an unofficial XDA Developers thread for community feedback prior to official onboarding.
+- [x] Verify **audio playback fix** (removal of unsupported `haptic` mixPort in `audio_policy_configuration.xml`) + **SoundBoosterPlus speaker EQ** live on physical `SM-G998B` — confirmed ringtone crackling resolved and speaker sound improved.
+- [ ] Dirty-flash **`v12.5-20261224-p3s`** on `SM-G998B` and verify: Gboard fix (`AxDialogBlurController`), notification sound crackle fix (`SoundBoosterPlus` on session 0), Dolby Atmos toggle fix, Codec2 SBWC disable (`vendor.debug.c2.sbwc.enable=false`), QBT2608 ultrasonic fingerprint enrollment + SysInput policy, and disabled physical SIM visibility in Settings → SIMs.
+- [ ] Test end-to-end voice calls (VoLTE/VoWiFi + speakerphone/earpiece/BT SCO), camera photo/video capture across all lenses, GPS lock, and USB-C audio/MTP/ADB.
+- [x] Publish updated unofficial release (`v12.5-20261224-p3s`) on GitHub Releases.
+- [ ] Post an unofficial XDA Developers thread for community feedback prior to official onboarding.
 
 ---
 

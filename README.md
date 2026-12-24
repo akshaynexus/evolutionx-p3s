@@ -20,7 +20,7 @@ See [`docs/BRANCH_EVALUATION.md`](docs/BRANCH_EVALUATION.md) for why `cnb` was s
 
 ## Prebuilt Release Downloads
 
-Prebuilt binaries (split ROM ZIP, Odin `recovery-vbmeta-odin.tar`, standalone partition images, and `SHA256SUMS`) are published on **[GitHub Releases (`v12.5-20261223-p3s`)](https://github.com/akshaynexus/evolutionx-p3s/releases/tag/v12.5-20261223-p3s)** — see [`docs/INSTALL.md`](docs/INSTALL.md) for how to reassemble and flash them.
+Prebuilt binaries (split ROM ZIP, Odin `recovery-vbmeta-odin.tar`, standalone partition images, and `SHA256SUMS`) are published on **[GitHub Releases (`v12.5-20261224-p3s`)](https://github.com/akshaynexus/evolutionx-p3s/releases/tag/v12.5-20261224-p3s)** — see [`docs/INSTALL.md`](docs/INSTALL.md) for how to reassemble and flash them.
 
 ## Fast Cloud Build on GCP (Recommended — ~30–45 min end-to-end)
 
@@ -80,7 +80,7 @@ Requires Linux, ~300+ GB free disk, and 64 GB RAM (or 32 GB RAM + 48 GB NVMe swa
 | --- | --- |
 | `manifests/roomservice.xml` | Pinned SHA local manifest for all Exynos 2100 / `p3s` / Samsung SLSI HAL repositories |
 | `manifests/p3s-evox-cnb-pinned.xml` | Full `repo manifest -r` commit-pinned snapshot of the synced Evolution X `cnb` tree |
-| `project-patches/` | Per-project patches (`project-map.txt`) including Android 17 Soong/SELinux/kernel fixes, `vendor.lineage.health` V2 port (`IChargingControl` + `IFastCharge`), Evolution X `lineage_p3s.mk` (WQHD+ 1440×3200, 120 Hz, blur, GMS), and UDFPS touch-event forwarding |
+| `project-patches/` | Per-project patches (`project-map.txt`) including Android 17 Soong/SELinux/kernel fixes, `vendor.lineage.health` V2 port (`IChargingControl` + `IFastCharge`), Evolution X `lineage_p3s.mk` (WQHD+ 1440×3200, 120 Hz, blur, GMS), Codec2 AIDL + SBWC disable, SoundBoosterPlus session-0 speaker EQ + Dolby toggle fix, QBT2608 fingerprint + SysInput enforcing SELinux, Gboard dialog blur NPE fix, and disabled physical SIM visibility fix |
 | `patches/` | Individual standalone reference patches |
 | `extra-files/` | Verbatim stock `mixer_gains.xml`/`mixer_paths.xml`/`hals.conf`, Evolution X Settings overlay, and Exynos `epic` AIDL/operator sources |
 | `scripts/` | Turnkey `gcp-setup.sh`, `gcp-full-build.sh`, `sync.sh`, `apply-patches.sh`, `fetch-and-extract-blobs.sh`, `extract-blobs.sh`, `build.sh`, `samfirm.py` |

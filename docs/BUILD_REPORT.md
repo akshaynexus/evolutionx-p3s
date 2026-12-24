@@ -1,62 +1,55 @@
 # Build & Verification Report — Evolution X 12.5 (Android 17 `cnb`) for `p3s`
 
-- **Build date:** 2026-12-23 (`v2` release build)
+- **Build date:** 2026-12-24 (`v3` release build — `v12.5-20261224-p3s`)
 - **Target:** `lunch lineage_p3s-cp2a-userdebug`
 - **Build command:** `m evolution recoveryimage bootimage vendorbootimage dtboimage vbmetaimage` (full release dexpreopt enabled; `WITH_GMS=true`)
-- **ROM version:** `EvolutionX-17.0-20261223-p3s-12.5-Unofficial` (`BUILD_ID=CP2A.260605.016`, `PLATFORM_SECURITY_PATCH=2026-12-01`)
+- **ROM version:** `EvolutionX-17.0-20261224-p3s-12.5-Unofficial` (`BUILD_ID=CP2A.260605.016`, `PLATFORM_SECURITY_PATCH=2026-12-01`)
 - **Kernel:** **FloppyKernel `5.4.305`** (`FlopKernel-Series/flop_exynos2100_kernel` @ `dc17ad08a8b4f7fcabd3f949d9c83ff11c5f80ee`, `exynos2100-unified_defconfig`, Vanilla) + Android 17 VINTF level-7 kernel configs, `CONFIG_CFI_CLANG=y` + `CONFIG_CFI_PERMISSIVE=y`, `CONFIG_DEFAULT_SUPPORT_AOSP=y`, narrow `__nocfi` initcall dispatch, `EXPORT_SYMBOL_GPL(sched_feat_keys)`, and Samsung S-Boot little-endian DTBO/DTB `custom0`/`custom1` headers
 - **Stock firmware blob base:** Official Samsung FUS `G998BXXSJHZC2/G998BOXMJHZC2/G998BXXSJHZA6/G998BXXSJHZC2` (`SM-G998B`, bit `J`)
 - **Build host:** `rogstrixpc` (AMD Ryzen Threadripper 2950X 16c/32t, 62 GiB RAM + 62 GiB zram, Samsung 970 EVO Plus NVMe for `out/` + `ccache`, CachyOS Linux)
-- **Physical-device status:** **Evolution X Recovery + USB/ADB sideload verified booting on physical `SM-G998B` (HW rev 22, `G998BXXSJHZC2`)**; full Android OS boot & runtime subsystems pending sideload verification.
+- **Physical-device status:** **Full Evolution X 12.5 Android 17 OS verified booting cleanly under Enforcing SELinux on physical `SM-G998B` (HW rev 22, `G998BXXSJHZC2`)** — WQHD+ 120 Hz display, Mali-G78 Vulkan RenderEngine, Codec2 AIDL, Health/Thermal/Charging Control, SSP SensorHub, 5 camera devices, 5 GHz Wi-Fi, BT, NFC, Haptics, VoLTE/IMS stack, and speaker audio fixes verified live on hardware. New fixes baked into `v12.5-20261224-p3s` (Gboard NPE, SoundBoosterPlus session-0 / notification crackle, Dolby toggle, Codec2 SBWC disable, QBT2608 fingerprint + SysInput `system_app` policy, disabled SIM visibility) are build-verified and awaiting dirty-flash soak test.
 
-## What's New in `v12.5-20261223-p3s`
+## What's New in `v12.5-20261224-p3s`
 
-1. **Open-source VoLTE & VoWiFi (`krazey/ims` @ `a3fec01ebc4f51c39026565c4a451fef454637fa`):**
-   - Built & packaged `PhhIms.apk` (with native `librnnoise_jni.so` and `libwebrtc_aec_jni.so` + built-in `SipAudioRecordRouting.pinBuiltinMic` keeping stock `mixer_paths.xml` untouched), `PhhImsOverlay.apk`, `privapp-permissions-me.phh.ims.xml`, `Iwlan.apk`, `QualifiedNetworksService.apk`, VoLTE/VoWiFi/IWLAN/QNS overlays, `persist.dbg.{volte,wfc}_avail_ovr=1` + `persist.dbg.allow_ims_off=1`, and `vendor_ims_prop` SELinux rules.
-2. **FloppyKernel `5.4.305` (replacing stock `exy2100` `5.4.302`):**
-   - Replaces the `exy2100` 5.4.302 kernel (known to bootloop / drop Wi-Fi on physical `p3s` hardware) with FloppyKernel `5.4.305` Vanilla, dependency-ordered `modules.load` (283 vendor_ramdisk / 281 recovery / `input_booster_lkm` vendor_dlkm), real `ikconfig` (`$(KCONFIG_CONFIG)`), and 100% Android 17 VINTF level-7 kernel config satisfaction.
-3. **SSP SensorHub boot-race fix:**
-   - Wired `/system/vendor/lib64/sensors.sensorhub_wait_for_mcu.so` into line 1 of `vendor/etc/sensors/hals.conf` and granted `r_dir_file(hal_sensors_default, sysfs_sensors)`.
-4. **Enforcing SELinux domain for `vendor.samsung.hardware.sysinput-service` (`sec-sysinput-aidl`):**
-   - Added `hal_sysinput_default` + `hal_sysinput_default_exec` + `hal_sysinput_service` (`ISehSysInputDev/default`) with least-privilege rules (`r_file_perms` on read-only `sysfs_sec_key`, binder with `hal_fingerprint_default` and `system_server`) passing `sepolicy_neverallows`.
+1. **Audio playback crackling fixed (hardware-verified on `SM-G998B`):**
+   - Removed unsupported `<mixPort name="haptic">` (`AUDIO_CHANNEL_OUT_STEREO_HAPTIC_A`) and `,haptic` routes from `audio_policy_configuration.xml` (matches stock `G998BXXSJHZC2`, eliminating 3-channel PCM mismatches on Samsung's 2-channel `audio.primary.exynos2100.so` stream).
+2. **AKG dual-speaker tuning (`SoundBoosterPlus`) + notification crackle fix + Dolby Atmos toggle fix:**
+   - Patched `SB_init` (`state = 2` → `1`) in 32/64-bit `libsamsungSoundbooster_plus.so` via `extract-files.py` `.sig_replace` so AOSP `EFFECT_CMD_ENABLE` activates Samsung's stock `/vendor/etc/SoundBoosterParam.txt` speaker EQ (auto-bypassed on BT/USB/headphones/earpiece via `SoundBooster::isEnabledDevice`).
+   - Moved `SoundBoosterPlus` off per-session `<postprocess>` (restoring stock `G998B` `audio_effects.xml`) onto **global output-mix session `0`** in persistent `SamsungDAP` (`DolbyCore.kt`), guaranteeing in-place `PCM_FLOAT` processing (`inBuf == outBuf`) and avoiding `SB_process`'s int16-only `ACCUMULATE` loop that crackled on notifications.
+   - Fixed `DolbyCore.setEnabled(true)` to call `setProfile(getProfile())` (`EFFECT_PARAM_EFF_ENAB = 1`) immediately on toggle.
+3. **QBT2608 ultrasonic fingerprint enrollment + Enforcing SysInput SELinux fix:**
+   - Removed `ro.vendor.fingerprint.request_touch_event=true` from `device/samsung/p3s/vendor.prop` (matching upstream `o1s`/`p3s`; Qualcomm QBT2608 uses hardware `WUHB` interrupts, and `SEM_REQUEST_TOUCH_EVENT` aborted `QFPControl_DeviceWaitInt` → Trustlet error `48`).
+   - Added `system_app` (`SamsungBiometrics`) binder access, `/dev/tspio` (`tspio_device`), `input_device`, and `sysfs_sec_touchscreen` to `hal_sysinput_default.te`, plus `hal_power_default` → `hal_thermal`.
+4. **Video playback GPU composition fix (`exy2100#12`):**
+   - Set `vendor.debug.c2.sbwc.enable=false` in `device/samsung/universal2100-common/vendor.prop` so Exynos Codec2 decoders (e.g. `c2.exynos.vp9.decoder`) output uncompressed NV12 instead of SBWC (`pixel-format=304`) that Mali GPU / Chrome overlays cannot sample.
+5. **Physical SIM disable/re-enable fix:**
+   - Updated `SubscriptionManagerService.getIccIdsOfInsertedPhysicalSims()` (`project-patches/frameworks_opt_telephony.patch`) so disabled physical SIMs whose ATR reports eUICC support remain visible and re-enableable in **Settings → SIMs** when `EuiccManager` is disabled or has no EID.
+6. **Gboard dialog crash fix + stock `prebuilts/misc`:**
+   - Guarded null `WindowManager` in `AxDialogBlurController.java` (`project-patches/frameworks_base.patch`) fixing Gboard floating-dialog NPE.
+   - Dropped obsolete `project-patches/prebuilts_misc.patch`; builds cleanly against 100% stock `prebuilts/misc`.
 
 ## Build-Time Verification Gates
 
 | Check | Result | Details |
 | --- | --- | --- |
-| **SELinux (`secilc` & `sepolicy_neverallows`)** | **PASS** | `vendor_sepolicy.cil` and all neverallow assertions passed cleanly (enforcing policy; zero permissive overrides or broad allow rules), including new `hal_sysinput_default`, `vendor_ims_prop`, and `hal_sensors_default` rules. |
+| **SELinux (`secilc` & `sepolicy_neverallows`)** | **PASS** | `vendor_sepolicy.cil` and all neverallow assertions passed cleanly (enforcing policy; zero permissive overrides), including `hal_sysinput_default` + `system_app` + `tspio_device`, `hal_power_default` → `hal_thermal`, `hal_health_default` → `hal_thermal`, `vendor_ims_prop`, and `hal_sensors_default`. |
 | **VINTF (`check_target_files_vintf.py`)** | **PASS (`COMPATIBLE`)** | `checkvintf --check-compat` returned `COMPATIBLE` across `/system`, `/system_ext`, `/product`, `/vendor`, `/odm`, `/apex`, and FloppyKernel `5.4.305` `ikconfig` (`ro.product.first_api_level=30`, FCM level 7). |
-| **OTA Packaging** | **PASS** | `Package Complete: out/target/product/p3s/EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip` (`3,071,930,098` bytes / 2.9 GiB, signed with `signapk.jar`). |
-| **Archive Integrity (`unzip -t`)** | **PASS** | `No errors detected in compressed data of EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip`. |
-| **Split/Rejoin Bit-for-Bit Check** | **PASS** | Rejoining `.part00` + `.part01` reproduced the exact SHA-256 `fa508ca061ccba46563a451170be18ee394ce5cb3d406246f5c086f8555708cf`. |
+| **OTA Packaging** | **PASS** | `Package Complete: out/target/product/p3s/EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip` (`3,071,922,776` bytes / 2.9 GiB, signed with `signapk.jar`). |
+| **Archive Integrity (`unzip -tq`)** | **PASS** | `No errors detected in compressed data of EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip`. |
+| **Split/Rejoin Bit-for-Bit Check** | **PASS** | Rejoining `.part00` + `.part01` reproduced the exact SHA-256 `1128f170cbb4a5889bc429b7ff7298a1527dd12395324d9f3ad5a50da9e23d13`. |
 
 ## Packaged Component Checks
 
-- **VoLTE / VoWiFi IMS stack:**
-  - `system/priv-app/PhhIms/PhhIms.apk` (3.0 MiB; embeds `lib/arm64-v8a/librnnoise_jni.so` + `lib/arm64-v8a/libwebrtc_aec_jni.so`)
-  - `product/overlay/PhhImsOverlay.apk`, `system/etc/permissions/privapp-permissions-me.phh.ims.xml`
-  - `system_ext/priv-app/Iwlan/Iwlan.apk`, `system_ext/priv-app/QualifiedNetworksService/QualifiedNetworksService.apk`
-  - `product/etc/build.prop`: `persist.dbg.volte_avail_ovr=1`, `persist.dbg.wfc_avail_ovr=1`, `persist.dbg.allow_ims_off=1`
-  - `vendor/etc/selinux/vendor_property_contexts`: `vendor.ril.ims.` → `u:object_r:vendor_ims_prop:s0`
-- **FloppyKernel `5.4.305` & kernel modules:**
-  - `extract-ikconfig out/target/product/p3s/kernel`: `Linux/arm64 5.4.305`, `CONFIG_AS_IS_LLVM=y`, `CONFIG_CFI_CLANG=y`, `CONFIG_VMAP_STACK=y`, `CONFIG_XFRM_MIGRATE=y`, `CONFIG_NET_SCH_TBF=y`, `CONFIG_CRYPTO_CHACHA20POLY1305=y`, `CONFIG_CRYPTO_XCBC=y`, `CONFIG_KFENCE=y`, `CONFIG_SCHED_DEBUG=y`, `# CONFIG_MODULE_FORCE_UNLOAD is not set`
-  - `vendor_ramdisk/lib/modules/modules.load`: **283/283** `.ko` modules verified present (`ems`, `mcd-panel-s6e3had`, `snd-soc-samsung-abox`, `mali_kbase`, `mali_kbase_r38p0`, `dhd_bcm4389`, `fp_qbt2000`, `broadcom-sensorhub`, etc.)
-  - `recovery/root/lib/modules/modules.load`: 281 modules; `vendor_dlkm/lib/modules/modules.load`: `input_booster_lkm`
-- **SSP SensorHub wait shim:**
-  - `vendor/etc/sensors/hals.conf` line 1: `/system/vendor/lib64/sensors.sensorhub_wait_for_mcu.so`
-  - `vendor/lib64/sensors.sensorhub_wait_for_mcu.so` (15 KiB) packaged
-- **`sec-sysinput-aidl` Enforcing SELinux:**
-  - `vendor/etc/selinux/vendor_file_contexts`: `vendor.samsung.hardware.sysinput-service` → `hal_sysinput_default_exec`
-  - `vendor/etc/selinux/vendor_service_contexts`: `vendor.samsung.hardware.sysinput.ISehSysInputDev/default` → `hal_sysinput_service`
-  - `vendor/etc/vintf/manifest/vendor.samsung.hardware.sysinput-default.xml`: `ISehSysInputDev`
-- **Stock ABOX audio firmware & configs (exact SHA-256 match against `G998BXXSJHZC2`):**
-  - `vendor/firmware/APVD_AUDIO_SLSI.bin`: `c38f37fc1083a475d74a3d034b75e9c9cc5195a0dd2e2935ea8750325316eb1b`
-  - `vendor/firmware/txse4.bin`: `68e449f625036c9d2ad9fbd45e7bd25c66d603de68811669716e0c02447208f7`
-  - `vendor/etc/mixer_paths.xml`: `d412f8bc2ca9e7f3c3cced7544fa49b9f9c4456ae4c11bdcc6f8d11738e08931`
-  - `vendor/etc/mixer_gains.xml`: `e930c9e19b248cc246f7734406e715a024d5fdfce675206a818c210ea20a0858`
-- **CS40L25A haptic firmware (4 files, zero duplicates):** `cs40l20.bin`, `cs40l25a.wmfw`, `cs40l25a_exc.bin`, `cs40l25a_f0.bin`
-- **Samsung Health HAL (`vendor.lineage.health` V2 AIDL):** `vendor/etc/vintf/manifest/vendor.lineage.health-service.samsung.xml` (`IChargingControl/default`, `IFastCharge/default`)
-- **Camera `rear4`/OIS `chown` permissions** & **UDFPS `ro.vendor.fingerprint.request_touch_event=true`:** verified present.
+- **Codec2 & Video (`vendor/build.prop`):** `media.c2.hal.selection=aidl`, `vendor.debug.c2.sbwc.enable=false`
+- **Fingerprint (`vendor/build.prop`):** `ro.vendor.fingerprint.type=udfps`, `ro.vendor.fingerprint.force_calibrate=true`, `ro.vendor.fingerprint.sensor_location=720|2420|150` (`request_touch_event` removed)
+- **Audio & Effects:**
+  - `vendor/etc/audio_policy_configuration.xml`: stock-aligned (no `haptic` mixPort)
+  - `vendor/etc/audio_effects.xml`: stock `<postprocess>` (`sa3d` on `music`/`ring`/`alarm`); `SoundBoosterPlus` + `DAX3` attached on global session `0` via persistent `SamsungDAP` (`DolbyCore.kt`)
+  - Stock ABOX firmware & mixer configs (`APVD_AUDIO_SLSI.bin`, `txse4.bin`, `mixer_paths.xml`, `mixer_gains.xml`) exact SHA-256 match against `G998BXXSJHZC2`
+- **VoLTE / VoWiFi IMS stack:** `PhhIms.apk` (with `librnnoise_jni.so` + `libwebrtc_aec_jni.so`), `PhhImsOverlay.apk`, `Iwlan.apk`, `QualifiedNetworksService.apk`, `persist.dbg.{volte,wfc}_avail_ovr=1`
+- **FloppyKernel `5.4.305`:** 283/283 `vendor_ramdisk` modules, 281 `recovery` modules, `input_booster_lkm` in `vendor_dlkm`, Android 17 VINTF level-7 `ikconfig`
+- **SSP SensorHub wait shim:** `sensors.sensorhub_wait_for_mcu.so` on line 1 of `vendor/etc/sensors/hals.conf`
+- **Samsung Health HAL (`vendor.lineage.health` V2 AIDL):** `IChargingControl/default` + `IFastCharge/default`
 
 ## Artifact SHA-256 Checksums
 
@@ -64,10 +57,13 @@ Stored verbatim in [`../artifacts-SHA256SUMS`](../artifacts-SHA256SUMS):
 
 | File | Size | SHA-256 |
 | --- | --- | --- |
-| `EvolutionX-17.0-20261223-p3s-12.5-Unofficial.zip` | 2.9 GiB (`3,071,930,098` B) | `fa508ca061ccba46563a451170be18ee394ce5cb3d406246f5c086f8555708cf` |
-| `recovery.img` | 64 MiB | `8be3e3719deb52b5a1c579794ea3aa6ffaac048c11b6d2def4c7da95894294a9` |
+| `EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip` | 2.9 GiB (`3,071,922,776` B) | `1128f170cbb4a5889bc429b7ff7298a1527dd12395324d9f3ad5a50da9e23d13` |
+| `EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip.part00` | 1.5 GiB | `8a71bbfea9d5074707161eca4751f38828e82e43bbebeab72fbdb065fcf41996` |
+| `EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip.part01` | 1.4 GiB | `d419e9cfe0acaf99562d52e91ecc6af5378b98f39470a2716dc4660fbc596453` |
+| `recovery-vbmeta-odin.tar` | 65 MiB | `b7e50d6c8639b572559f28447d8d3b0b65032a0f66f452f2be03f00a9dd82e86` |
+| `recovery.img` | 64 MiB | `bc94b2ceff9d9f7436f18988cde39e0b680b3ce8b944acd21fd6338c8c9a57ca` |
+| `vbmeta.img` | 64 KiB | `f9930076d20ecaf84a8fec19ef0514d60d45ddfcfa8f00e0b1563e56fe77291f` |
 | `boot.img` | 64 MiB | `ac9fcf262ed9c8fff93f011997a7e695e5768f98897bf0da7f6df5840c7bd915` |
-| `vendor_boot.img` | 64 MiB | `88da2f18a233e6178a5768a2a8997e5651c591d5757b561972f66bdab2b86094` |
-| `dtbo.img` | 8.0 MiB | `07b6d3acb1e4a64fb1fee6d0996c98be205a23021dc47217edcccdfc199268cc` |
-| `vbmeta.img` | 64 KiB | `df81eefbb04ead93cdb885e99796d4d75590ce26a007cfcc19baf379ec9c7e4f` |
-| `p3s.json` | 757 B | `a94662f99b2f9900d82bc5cf26e553df535017f0c07af198f8680e176787b88a` |
+| `vendor_boot.img` | 64 MiB | `dc79a80657455045d418b52469e288d08e28158947c26fb734e29b7ca9a55469` |
+| `dtbo.img` | 8.0 MiB | `3f94fc53fac85a6dcacf7b5519f172f7ed2bcd61fe0f02ecedfad1a03a3f5a5e` |
+| `p3s.json` | 757 B | `6c1b9651d51a1aca50465fb2df173b126dcf5f72a5fe83f5e6f25840fb153196` |
