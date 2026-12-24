@@ -121,6 +121,25 @@ Because this is an **Unofficial** build (`EVO_BUILD_TYPE=Unofficial`), updates d
 
 ---
 
+## Optional: Improved Camera Quality with GCam (BigKaka AGC)
+
+AOSP's built-in Aperture app performs basic single-frame capture. Because this ROM runs stock `G998BXXSJHZC2` `libexynoscamera3.so` with `RAW`, `OIS`, VL53L5 laser AF, and all 5 hardware lenses exposed (`0` main, `1` front, `2` ultrawide, `50` 10× telephoto, `52` 3× telephoto), installing **BigKaka AGC** as a normal user app gives much better HDR+ / Night Sight / telephoto quality while keeping the ROM itself 100% Evolution X Code of Conduct compliant.
+
+An optional ADB helper script is included in [`scripts/install-gcam.sh`](../scripts/install-gcam.sh):
+
+```bash
+# Recommended for Android 17 (BigKaka AGC 9.6 _scan3d)
+./scripts/install-gcam.sh
+
+# Or AGC 8.4 (_scan3d) + S21 Ultra Exynos config (S21U-Exynos-Coffee-Conf-V2.agc)
+./scripts/install-gcam.sh --variant agc84
+
+# Pass -s <SERIAL> if multiple ADB devices are connected
+./scripts/install-gcam.sh -s <SERIAL>
+```
+
+---
+
 ## Post-Flash Diagnostics (Non-Destructive)
 
 On `userdebug` builds with USB debugging enabled:
