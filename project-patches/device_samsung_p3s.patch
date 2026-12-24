@@ -11,6 +11,66 @@ index 44c659f..c723f3b 100644
  
  # Screen density
  TARGET_SCREEN_DENSITY := 560
+diff --git a/configs/audio/audio_board_info.xml b/configs/audio/audio_board_info.xml
+new file mode 100644
+index 0000000..fbd7de9
+--- /dev/null
++++ b/configs/audio/audio_board_info.xml
+@@ -0,0 +1,54 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!--
++     SPDX-FileCopyrightText: The LineageOS Project
++     SPDX-License-Identifier: Apache-2.0
++
++     Built-in microphone characteristics, read by libaudioproxy2
++     (proxy_set_board_info) from vendor/etc/audio_board_info.xml and
++     reported through IDevice::getMicrophones().
++
++     The parser is positional: every attribute below must be present, in
++     exactly this order, or the audio HAL may crash while parsing.
++     Only AUDIO_DEVICE_IN_BUILTIN_MIC and AUDIO_DEVICE_IN_BACK_MIC are
++     accepted as device types. The first entry is reported for the main
++     mic, the second for the sub mic, both for dual-mic capture.
++
++     Samsung does not publish the S21 microphone data, so sensitivity,
++     SPL, frequency response and geometry are reported as UNKNOWN
++     (-FLT_MAX / 0,0,0 per audio_microphone_characteristic_t) instead of
++     made-up numbers.
++-->
++<audio_board_info>
++    <microphone_characteristics>
++        <microphone device_id="builtin_mic_main"
++                    id="0"
++                    device="AUDIO_DEVICE_IN_BUILTIN_MIC"
++                    address="bottom"
++                    location="AUDIO_MICROPHONE_LOCATION_MAINBODY"
++                    group="0"
++                    index_in_the_group="0"
++                    sensitivity="-3.40282347e+38"
++                    max_spl="-3.40282347e+38"
++                    min_spl="-3.40282347e+38"
++                    directionality="AUDIO_MICROPHONE_DIRECTIONALITY_UNKNOWN"
++                    num_frequency_responses="0"
++                    geometric_location="-3.40282347e+38 -3.40282347e+38 -3.40282347e+38"
++                    orientation="0.0 0.0 0.0"
++        />
++        <microphone device_id="builtin_mic_sub"
++                    id="1"
++                    device="AUDIO_DEVICE_IN_BACK_MIC"
++                    address="back"
++                    location="AUDIO_MICROPHONE_LOCATION_MAINBODY"
++                    group="0"
++                    index_in_the_group="1"
++                    sensitivity="-3.40282347e+38"
++                    max_spl="-3.40282347e+38"
++                    min_spl="-3.40282347e+38"
++                    directionality="AUDIO_MICROPHONE_DIRECTIONALITY_UNKNOWN"
++                    num_frequency_responses="0"
++                    geometric_location="-3.40282347e+38 -3.40282347e+38 -3.40282347e+38"
++                    orientation="0.0 0.0 0.0"
++        />
++    </microphone_characteristics>
++</audio_board_info>
 diff --git a/configs/audio/mixer_paths.xml b/configs/audio/mixer_paths.xml
 index 2abad32..23048b8 100644
 --- a/configs/audio/mixer_paths.xml
@@ -3480,6 +3540,21 @@ index 2abad32..23048b8 100644
      </path>
  
      <path name="camcorder-2nd-mic">
+diff --git a/configs/display/displayconfig.xml b/configs/display/displayconfig.xml
+index 07b4f4c..f9a83f0 100644
+--- a/configs/display/displayconfig.xml
++++ b/configs/display/displayconfig.xml
+@@ -34,8 +34,8 @@
+             </point>
+         </sdrHdrRatioMap>
+     </highBrightnessMode>
+-    <screenBrightnessRampFastDecrease>0.06</screenBrightnessRampFastDecrease>
+-    <screenBrightnessRampFastIncrease>0.06</screenBrightnessRampFastIncrease>
++    <screenBrightnessRampFastDecrease>0.7047244</screenBrightnessRampFastDecrease>
++    <screenBrightnessRampFastIncrease>0.7047244</screenBrightnessRampFastIncrease>
+     <screenBrightnessRampSlowDecrease>0.04</screenBrightnessRampSlowDecrease>
+     <screenBrightnessRampSlowIncrease>0.04</screenBrightnessRampSlowIncrease>
+     <screenBrightnessRampIncreaseMaxMillis>3000</screenBrightnessRampIncreaseMaxMillis>
 diff --git a/configs/sensors/hals.conf b/configs/sensors/hals.conf
 index 6c72bf4..35a585a 100644
 --- a/configs/sensors/hals.conf
@@ -3490,10 +3565,10 @@ index 6c72bf4..35a585a 100644
 +/system/vendor/lib64/sensors.bio.so
  /system/vendor/lib64/sensors.flicker.so
 diff --git a/device.mk b/device.mk
-index 0c8da4c..906a873 100644
+index 0c8da4c..2001edb 100644
 --- a/device.mk
 +++ b/device.mk
-@@ -12,21 +12,21 @@ $(call inherit-product, vendor/samsung/p3s/p3s-vendor.mk)
+@@ -12,21 +12,22 @@ $(call inherit-product, vendor/samsung/p3s/p3s-vendor.mk)
  # Overlays
  DEVICE_PACKAGE_OVERLAYS += $(LOCAL_PATH)/overlay
  
@@ -3503,6 +3578,7 @@ index 0c8da4c..906a873 100644
 +# Audio (stock G998BXXSJHZC2)
  PRODUCT_COPY_FILES += \
 -    $(LOCAL_PATH)/configs/audio/mixer_paths.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_paths.xml
++    $(LOCAL_PATH)/configs/audio/audio_board_info.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_board_info.xml \
 +    $(LOCAL_PATH)/configs/audio/mixer_paths.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_paths.xml \
 +    $(LOCAL_PATH)/configs/audio/mixer_gains.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_gains.xml
  
@@ -3523,7 +3599,7 @@ index 0c8da4c..906a873 100644
  
  # Recovery/vendor_boot firmware
  # y792 = touchscreen, w9020 = S Pen digitizer, vl53l5 = laser AF
-@@ -46,8 +46,7 @@ PRODUCT_COPY_FILES += \
+@@ -46,8 +47,7 @@ PRODUCT_COPY_FILES += \
      vendor/samsung/p3s/proprietary/vendor/firmware/p3_00_generic_xtalk_shape.bin:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware/p3_00_generic_xtalk_shape.bin \
      vendor/samsung/p3s/proprietary/vendor/firmware/p3_00_generic_xtalk_shape.bin:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/vendor/firmware/p3_00_generic_xtalk_shape.bin
  
@@ -4492,6 +4568,25 @@ index 807ecbf..ca203bf 100644
      </integer-array>
  
      <!-- Flag indicating whether the we should enable the automatic brightness in Settings.
+diff --git a/overlay/packages/apps/Aperture/app/src/main/res/values/config.xml b/overlay/packages/apps/Aperture/app/src/main/res/values/config.xml
+index f13c831..cca647a 100644
+--- a/overlay/packages/apps/Aperture/app/src/main/res/values/config.xml
++++ b/overlay/packages/apps/Aperture/app/src/main/res/values/config.xml
+@@ -30,5 +30,14 @@ SPDX-License-Identifier: Apache-2.0
+     <string-array name="config_additionalVideoConfigurations">
+         <item>0</item>  <item>sd|hd|fhd|uhd</item>  <item>30</item>
+         <item>1</item>  <item>sd|hd|fhd|uhd</item>  <item>30</item>
++        <!-- The camera provider advertises [60, 60] (samsungCameraVars.high_fps_video), which
++             the HAL delivers at 1080p. Keep 60 fps off for 480p/720p (no 60 fps HAL mode)
++             and 2160p (not validated yet). -->
++        <item>0</item>  <item>sd|hd|uhd</item>  <item>-60</item>
++        <item>1</item>  <item>sd|hd|uhd</item>  <item>-60</item>
++        <item>2</item>  <item>sd|hd|uhd</item>  <item>-60</item>
++        <item>3</item>  <item>sd|hd|uhd</item>  <item>-60</item>
++        <item>50</item> <item>sd|hd|uhd</item>  <item>-60</item>
++        <item>52</item> <item>sd|hd|uhd</item>  <item>-60</item>
+     </string-array>
+ </resources>
 diff --git a/proprietary-files.txt b/proprietary-files.txt
 index da3c025..321c566 100644
 --- a/proprietary-files.txt

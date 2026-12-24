@@ -1,5 +1,5 @@
 diff --git a/BoardConfigCommon.mk b/BoardConfigCommon.mk
-index 69e14ca..2a86c56 100644
+index 69e14ca..a70ca5a 100644
 --- a/BoardConfigCommon.mk
 +++ b/BoardConfigCommon.mk
 @@ -38,10 +38,10 @@ include hardware/samsung_slsi-linaro/config/BoardConfig2100.mk
@@ -17,11 +17,27 @@ index 69e14ca..2a86c56 100644
  
  TARGET_KERNEL_NO_GCC := true
  
+@@ -159,6 +159,7 @@ include device/samsung_slsi/sepolicy/sepolicy.mk
+ include device/lineage/sepolicy/exynos/sepolicy.mk
+ 
+ BOARD_VENDOR_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/vendor
++SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/private
+ 
+ ## Verified Boot
+ BOARD_AVB_ENABLE := true
 diff --git a/common.mk b/common.mk
-index a19612e..32d729a 100644
+index a19612e..f6c4cb7 100644
 --- a/common.mk
 +++ b/common.mk
-@@ -100,7 +100,7 @@ PRODUCT_COPY_FILES += \
+@@ -85,6 +85,7 @@ PRODUCT_PACKAGES += \
+     libhwjpeg
+ 
+ $(call soong_config_set_bool,samsungCameraVars,usage_64bit,true)
++$(call soong_config_set_bool,samsungCameraVars,high_fps_video,true)
+ 
+ PRODUCT_PACKAGES += \
+     android.hardware.camera.concurrent.prebuilt.xml \
+@@ -100,7 +101,7 @@ PRODUCT_COPY_FILES += \
  
  # Codec2
  PRODUCT_PACKAGES += \
@@ -30,7 +46,7 @@ index a19612e..32d729a 100644
      libExynosC2H264Dec \
      libExynosC2H264Enc \
      libExynosC2HevcDec \
-@@ -117,9 +117,7 @@ PRODUCT_PACKAGES += \
+@@ -117,9 +118,7 @@ PRODUCT_PACKAGES += \
      media_codecs_performance_c2.exynos2100 \
      media_profiles_V1_0.exynos2100
  
@@ -41,7 +57,7 @@ index a19612e..32d729a 100644
  
  # Display
  PRODUCT_PACKAGES += \
-@@ -193,7 +191,7 @@ PRODUCT_PACKAGES += \
+@@ -193,7 +192,7 @@ PRODUCT_PACKAGES += \
      android.hardware.health-service.samsung \
      android.hardware.health-service.samsung-recovery
  
@@ -50,7 +66,7 @@ index a19612e..32d729a 100644
  PRODUCT_PACKAGES += \
      vendor.lineage.health-service.samsung
  
-@@ -242,6 +240,10 @@ PRODUCT_SOONG_NAMESPACES += \
+@@ -242,6 +241,10 @@ PRODUCT_SOONG_NAMESPACES += \
      hardware/broadcom/libbt \
      hardware/google/interfaces \
      hardware/google/pixel \
@@ -61,7 +77,7 @@ index a19612e..32d729a 100644
      hardware/samsung \
      hardware/samsung_slsi-linaro/exynos/cpboot_v3 \
      hardware/samsung_slsi-linaro/exynos/epic \
-@@ -387,3 +389,17 @@ PRODUCT_PACKAGES += \
+@@ -387,3 +390,17 @@ PRODUCT_PACKAGES += \
  PRODUCT_COPY_FILES += \
      frameworks/native/data/etc/android.hardware.wifi.aware.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.aware.xml \
      frameworks/native/data/etc/android.hardware.wifi.rtt.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.rtt.xml
@@ -143,7 +159,7 @@ index 0000000..62c0b06
 +    </privapp-permissions>
 +</permissions>
 diff --git a/init/init.exynos2100.rc b/init/init.exynos2100.rc
-index b73fbf6..e2084e9 100644
+index b73fbf6..afdeb17 100644
 --- a/init/init.exynos2100.rc
 +++ b/init/init.exynos2100.rc
 @@ -650,6 +650,14 @@ on post-fs-data
@@ -161,6 +177,106 @@ index b73fbf6..e2084e9 100644
      chown cameraserver cameraserver /dev/caminfo
  
      mkdir /data/vendor/camera 0777 root root
+@@ -889,11 +897,11 @@ on boot
+     chmod 0660 /dev/sec-nfc
+     chmod 0660 /dev/p3
+     chown nfc nfc /dev/sec-nfc
+-    chown system system /dev/p3
++    chown secure_element secure_element /dev/p3
+     chmod 0660 /dev/pn547
+     chmod 0660 /dev/p61
+     chown nfc nfc /dev/pn547
+-    chown system system /dev/p61
++    chown secure_element secure_element /dev/p61
+ 
+     # Displayport
+     # DP AUX switch control for factory test
+diff --git a/init/init.exynos2100.recovery.rc b/init/init.exynos2100.recovery.rc
+index 626fe6d..0b7e995 100644
+--- a/init/init.exynos2100.recovery.rc
++++ b/init/init.exynos2100.recovery.rc
+@@ -15,7 +15,15 @@ on late-init
+     setprop ro.debuggable 1
+     setprop service.adb.root 1
+     setprop sys.usb.configfs 1
+-    setprop sys.usb.config adb
++
++# Recovery sets sys.usb.config itself (none/adb/sideload/fastboot), so don't
++# bind the gadget here. After the core "none" action unbinds the UDC, block
++# init 0.5 s so the next bind (queued behind this) comes after the host has
++# seen the disconnect; a quick rebind seems to cause the PC's first
++# enumeration to fail ("device not accepting address", error -71).
++# `wait` on a path that never exists is just a sleep.
++on property:sys.usb.config=none && property:sys.usb.configfs=1
++    wait /dev/usb_settle_never_exists 0.5
+ 
+ # Set watchdog timer to 40 seconds and pet it every 10 seconds to get a 30 second margin
+ service watchdogd /system/bin/watchdogd 10 30
+diff --git a/init/init.nfc.rc b/init/init.nfc.rc
+index b034e70..d91287b 100644
+--- a/init/init.nfc.rc
++++ b/init/init.nfc.rc
+@@ -10,11 +10,11 @@ on post-fs-data
+ 
+     # NFC driver permission
+     chmod 0660 /dev/p3
+-    chown system system /dev/p3
++    chown secure_element secure_element /dev/p3
+     chmod 0660 /dev/p61
+-    chown system system /dev/p61
++    chown secure_element secure_element /dev/p61
+     chmod 0660 /dev/st54spi
+-    chown system system /dev/st54spi
++    chown secure_element secure_element /dev/st54spi
+ 
+ on boot
+     write /sys/class/nfc_sec/pvdd "3"
+@@ -23,15 +23,15 @@ on boot
+     chmod 0660 /dev/sec-nfc
+     chown nfc nfc /dev/sec-nfc
+     chmod 0660 /dev/p3
+-    chown system system /dev/p3
++    chown secure_element secure_element /dev/p3
+     chmod 0660 /dev/pn547
+     chown nfc nfc /dev/pn547
+     chmod 0660 /dev/p61
+-    chown system system /dev/p61
++    chown secure_element secure_element /dev/p61
+     chmod 0660 /dev/st21nfc
+     chown nfc nfc /dev/st21nfc
+     chmod 0660 /dev/st54spi
+-    chown system system /dev/st54spi
++    chown secure_element secure_element /dev/st54spi
+ 
+ # For NFC hardware SKU
+ on boot && property:ro.boot.nfc.feature.chipname=*
+diff --git a/init/init.samsung.rc b/init/init.samsung.rc
+index baf5c1b..135c805 100644
+--- a/init/init.samsung.rc
++++ b/init/init.samsung.rc
+@@ -172,9 +172,6 @@ on post-fs-data
+ 
+     # NFC KEY
+     mkdir /data/vendor/nfc 0770 nfc nfc
+-    copy /system/etc/nfc_key /data/nfc/Key
+-    chmod 660 /data/nfc/Key
+-    chown nfc nfc /data/nfc/Key
+ 
+     # FINGERPRINT
+     mkdir /data/vendor/biometrics 0770 system system
+diff --git a/init/ueventd.exynos2100.rc b/init/ueventd.exynos2100.rc
+index d532abc..a6267bc 100644
+--- a/init/ueventd.exynos2100.rc
++++ b/init/ueventd.exynos2100.rc
+@@ -304,3 +304,8 @@ firmware_directories /vendor/firmware/wifi/
+ 
+ # Big Hammer
+ /dev/wbrc        0660 bluetooth bluetooth
++
++# NFC / eSE (SN100U): the AOSP NXP secure element HAL runs as secure_element
++/dev/pn547                0660   nfc              nfc
++/dev/p61                  0660   secure_element   secure_element
++/dev/p3                   0660   secure_element   secure_element
 diff --git a/manifest.xml b/manifest.xml
 index 235b9b1..10621f8 100644
 --- a/manifest.xml
@@ -182,10 +298,60 @@ index 235b9b1..10621f8 100644
          <name>android.hardware.weaver</name>
          <transport>hwbinder</transport>
 diff --git a/overlay/frameworks/base/core/res/res/values/config.xml b/overlay/frameworks/base/core/res/res/values/config.xml
-index 48da821..dd16d7f 100644
+index 48da821..cb3d405 100644
 --- a/overlay/frameworks/base/core/res/res/values/config.xml
 +++ b/overlay/frameworks/base/core/res/res/values/config.xml
-@@ -292,4 +292,14 @@
+@@ -38,6 +38,12 @@
+     <!-- Is the device capable of hot swapping an UICC Card -->
+     <bool name="config_hotswapCapable">true</bool>
+ 
++    <!-- Physical slot 1 is shared by SIM tray 2 and the soldered-in eUICC (tsds2).
++         Mark it as built in so the eUICC is not treated as a removable card. -->
++    <integer-array name="non_removable_euicc_slots">
++        <item>1</item>
++    </integer-array>
++
+     <!-- If this is true, the screen will come on when you unplug usb/power/whatever. -->
+     <bool name="config_unplugTurnsOnScreen">true</bool>
+ 
+@@ -110,8 +116,13 @@
+     -->
+     <bool name="config_powerDecoupleAutoSuspendModeFromDisplay">true</bool>
+ 
+-    <!-- Allow automatic adjusting of the screen brightness while dozing in low power state. -->
+-    <bool name="config_allowAutoBrightnessWhileDozing">true</bool>
++    <!-- Allow automatic adjusting of the screen brightness while dozing in low power state.
++         Keep this off: the AP suspends in DOZE_SUSPEND, so the light sensor's samples stop
++         arriving while the auto-brightness controller stays armed. On wake it keeps averaging
++         the stale (usually dark) lux over its 10 s long horizon and takes seconds to raise the
++         brightness. With this off the sensor is re-armed on wake and its first sample is used
++         immediately. -->
++    <bool name="config_allowAutoBrightnessWhileDozing">false</bool>
+ 
+     <!-- Power Management: Specifies whether to decouple the interactive state of the
+          device from the display on/off state.
+@@ -160,7 +171,19 @@
+     <!-- Screen brightness used to dim the screen while dozing in a very low power state.
+          May be less than the minimum allowed brightness setting
+          that can be set by the user. -->
+-    <integer name="config_screenBrightnessDoze">32</integer>
++    <integer name="config_screenBrightnessDoze">11</integer>
++    <!-- The framework reads the float first and only falls back to the integer above when the
++         float is -2 (invalid). The AOSP default float is 0.0, which silently turned the AoD down
++         to the panel minimum. Use the same level as the integer above (11/255 = 10/254, ~38 nits
++         on this panel's map): AoD runs the panel in normal (not LPM) mode all night, so keep it
++         low for burn-in and battery. SystemUI only caps it at the brightness the screen had
++         when it went to sleep; it does not follow the room afterwards. -->
++    <item name="config_screenBrightnessDozeFloat" format="float" type="dimen">0.03937008</item>
++
++    <!-- Skip the brightness ramp when the display leaves AoD/doze for STATE_ON (and for the first
++         auto-brightness adjustment after that). Otherwise the brightness climbs from AoD level at the
++         panel's slow ramp rates. -->
++    <bool name="config_skipScreenOnBrightnessRamp">true</bool>
+ 
+     <!-- Stability requirements in milliseconds for accepting a new brightness level.  This is used
+          for debouncing the light sensor.  Different constants are used to debounce the light sensor
+@@ -292,4 +315,14 @@
      <!-- Default value for fp screen off unlock toggle, it only works for the devices that support
           fp screen off unlock-->
      <bool name="config_screen_off_udfps_default_on">true</bool>
@@ -211,6 +377,43 @@ index 809a893..9237859 100644
 -    <integer name="def_disable_window_blurs">1</integer>
 +    <integer name="def_disable_window_blurs">0</integer>
  </resources>
+diff --git a/rro_overlays/WifiOverlay/res/values/config.xml b/rro_overlays/WifiOverlay/res/values/config.xml
+index a2671ec..4a17b75 100644
+--- a/rro_overlays/WifiOverlay/res/values/config.xml
++++ b/rro_overlays/WifiOverlay/res/values/config.xml
+@@ -42,8 +42,13 @@
+     <!-- True if the firmware supports p2p MAC randomization -->
+     <bool name="config_wifi_p2p_mac_randomization_supported">true</bool>
+ 
+-    <!-- Indicate the driver support NL80211_REG_CHANGED event. -->
+-    <bool translatable="false" name="config_wifiDriverSupportedNl80211RegChangedEvent">true</bool>
++    <!-- bcmdhd_101_16 registers a self-managed wiphy with a static "99" regdomain
++         and never calls regulatory_set_wiphy_regd() when the country changes, so no
++         NL80211_CMD_WIPHY_REG_CHANGE carrying the real country is ever sent. With
++         this set to true the framework ignores the successful setCountryCode and
++         stays on "99" forever. The DRIVER COUNTRY private command is synchronous,
++         so trust its return value instead (AOSP default, same as stock). -->
++    <bool translatable="false" name="config_wifiDriverSupportedNl80211RegChangedEvent">false</bool>
+ 
+     <!-- Wifi driver supports IEEE80211AX for softap -->
+     <bool translatable="false" name="config_wifiSoftapIeee80211axSupported">true</bool>
+diff --git a/sepolicy/private/file_contexts b/sepolicy/private/file_contexts
+new file mode 100644
+index 0000000..8400aa8
+--- /dev/null
++++ b/sepolicy/private/file_contexts
+@@ -0,0 +1,4 @@
++# NFC service (com.android.nfc, domain nfc) data: event log, params.
++# AOSP leaves /data/nfc unlabeled (system_data_file), so NfcEventLog
++# cannot write /data/nfc/event_log.binpb.
++/data/nfc(/.*)?                                 u:object_r:nfc_data_file:s0
+diff --git a/sepolicy/private/property_contexts b/sepolicy/private/property_contexts
+new file mode 100644
+index 0000000..57e9bd2
+--- /dev/null
++++ b/sepolicy/private/property_contexts
+@@ -0,0 +1 @@
++persist.ril.esim.slotswitch                     u:object_r:radio_prop:s0
 diff --git a/sepolicy/vendor/device.te b/sepolicy/vendor/device.te
 index 61ac69e..246745b 100644
 --- a/sepolicy/vendor/device.te
@@ -324,15 +527,38 @@ index 71fa103..d91f36c 100644
  
 -allow system_server epic_service:service_manager add;
 +allow system_server hal_vendor_epic_service:service_manager add;
+diff --git a/sepolicy/vendor/hal_fingerprint_default.te b/sepolicy/vendor/hal_fingerprint_default.te
+index f6ec6fe..da52aca 100644
+--- a/sepolicy/vendor/hal_fingerprint_default.te
++++ b/sepolicy/vendor/hal_fingerprint_default.te
+@@ -3,5 +3,7 @@ allow hal_fingerprint_default sysfs_lcd_writable:dir search;
+ allow hal_fingerprint_default sysfs_lcd_writable:file rw_file_perms;
+ allow hal_fingerprint_default fp_sensor_device:chr_file rw_file_perms;
+ r_dir_file(hal_fingerprint_default, sec_efs_file);
++allow hal_fingerprint_default sec_efs_file:dir create_dir_perms;
++allow hal_fingerprint_default sec_efs_file:file create_file_perms;
+ 
+ allow hal_fingerprint_default uhid_device:chr_file rw_file_perms;
 diff --git a/sepolicy/vendor/hal_health_default.te b/sepolicy/vendor/hal_health_default.te
-index b2e91c1..0db3630 100644
+index b2e91c1..8adb6b3 100644
 --- a/sepolicy/vendor/hal_health_default.te
 +++ b/sepolicy/vendor/hal_health_default.te
-@@ -1 +1,4 @@
+@@ -1 +1,7 @@
  r_dir_file(hal_health_default, sysfs_battery);
 +allow hal_health_default sysfs_battery_writable:file rw_file_perms;
 +
 +hal_client_domain(hal_health_default, hal_thermal);
++
++# sys.boot_completed
++get_prop(hal_health_default, boot_status_prop)
+diff --git a/sepolicy/vendor/hal_neuralnetworks_eden_drv_default.te b/sepolicy/vendor/hal_neuralnetworks_eden_drv_default.te
+new file mode 100644
+index 0000000..6d40d36
+--- /dev/null
++++ b/sepolicy/vendor/hal_neuralnetworks_eden_drv_default.te
+@@ -0,0 +1,2 @@
++# gpu_mm_min_clock / gpu_poweroff_delay
++allow hal_neuralnetworks_eden_drv_default sysfs_gpu:file w_file_perms;
 diff --git a/sepolicy/vendor/hal_power_default.te b/sepolicy/vendor/hal_power_default.te
 index 6c4dd99..c9fb317 100644
 --- a/sepolicy/vendor/hal_power_default.te
@@ -344,6 +570,17 @@ index 6c4dd99..c9fb317 100644
 +
 +# Thermal HAL (android.hardware.thermal.IThermal/default)
 +hal_client_domain(hal_power_default, hal_thermal)
+diff --git a/sepolicy/vendor/hal_secure_element_default.te b/sepolicy/vendor/hal_secure_element_default.te
+index e203726..b9785e7 100644
+--- a/sepolicy/vendor/hal_secure_element_default.te
++++ b/sepolicy/vendor/hal_secure_element_default.te
+@@ -8,3 +8,6 @@ allow hal_secure_element_default hal_nfc_service:service_manager find;
+ allow hal_secure_element_default secure_element_device:chr_file rw_file_perms;
+ 
+ set_prop(hal_secure_element_default, vendor_sehal_init_prop)
++
++# persist.vendor.nfc.*
++get_prop(hal_secure_element_default, vendor_persist_nfc_prop)
 diff --git a/sepolicy/vendor/hal_sensors_default.te b/sepolicy/vendor/hal_sensors_default.te
 index 7158dfc..0227733 100644
 --- a/sepolicy/vendor/hal_sensors_default.te
@@ -357,10 +594,10 @@ index 7158dfc..0227733 100644
 +r_dir_file(hal_sensors_default, sysfs_sensors);
 diff --git a/sepolicy/vendor/hal_sysinput_default.te b/sepolicy/vendor/hal_sysinput_default.te
 new file mode 100644
-index 0000000..656544c
+index 0000000..99cb0a8
 --- /dev/null
 +++ b/sepolicy/vendor/hal_sysinput_default.te
-@@ -0,0 +1,35 @@
+@@ -0,0 +1,40 @@
 +type hal_sysinput_default, domain;
 +type hal_sysinput_default_exec, exec_type, file_type, vendor_file_type;
 +
@@ -396,6 +633,19 @@ index 0000000..656544c
 +binder_call(system_app, hal_sysinput_default)
 +binder_call(hal_sysinput_default, system_app)
 +allow system_app hal_sysinput_service:service_manager find;
++
++# Device enumeration paths probed at service startup
++allow hal_sysinput_default mnt_vendor_file:dir search;
++allow hal_sysinput_default efs_file:dir search;
++allow hal_sysinput_default sysfs_spen:dir search;
+diff --git a/sepolicy/vendor/hal_vendor_eden_runtime_default.te b/sepolicy/vendor/hal_vendor_eden_runtime_default.te
+new file mode 100644
+index 0000000..c999ab4
+--- /dev/null
++++ b/sepolicy/vendor/hal_vendor_eden_runtime_default.te
+@@ -0,0 +1,2 @@
++# gpu_mm_min_clock / gpu_poweroff_delay
++allow hal_vendor_eden_runtime_default sysfs_gpu:file w_file_perms;
 diff --git a/sepolicy/vendor/property.te b/sepolicy/vendor/property.te
 index 06a388a..bf11f32 100644
 --- a/sepolicy/vendor/property.te
@@ -451,6 +701,18 @@ index 664b990..306740d 100644
  vendor.samsung_slsi.hardware.epic.IEpicRequest/default    u:object_r:hal_vendor_epic_service:s0
  vendor.nxp.nxpnfc_aidl.INxpNfc/default                    u:object_r:vendor_hal_nxpnfc_service:s0
 +vendor.samsung.hardware.sysinput.ISehSysInputDev/default  u:object_r:hal_sysinput_service:s0
+diff --git a/sepolicy/vendor/system_app.te b/sepolicy/vendor/system_app.te
+index 9933687..9adb0a9 100644
+--- a/sepolicy/vendor/system_app.te
++++ b/sepolicy/vendor/system_app.te
+@@ -1,2 +1,7 @@
+ allow system_app sysfs_lcd_writable:dir r_dir_perms;
+ allow system_app sysfs_lcd_writable:file rw_file_perms;
++
++# SamsungBiometrics (org.lineageos.biometrics) reads /sys/class/fingerprint/fingerprint/position
++# to compute and send the exact set_fod_rect coordinates to slsi_ts via ISehSysInputDev
++allow system_app sysfs_fingerprint:dir r_dir_perms;
++allow system_app sysfs_fingerprint:file r_file_perms;
 diff --git a/sepolicy/vendor/vendor_init.te b/sepolicy/vendor/vendor_init.te
 index e21b0d8..de71d29 100644
 --- a/sepolicy/vendor/vendor_init.te
@@ -464,6 +726,17 @@ index e21b0d8..de71d29 100644
  allow vendor_init proc_sched:file rw_file_perms;
  
  allow vendor_init cpdebug_efs_file:lnk_file getattr;
+diff --git a/sepolicy/vendor/vold.te b/sepolicy/vendor/vold.te
+index e27b077..296fd4f 100644
+--- a/sepolicy/vendor/vold.te
++++ b/sepolicy/vendor/vold.te
+@@ -5,3 +5,6 @@ allow vold sysfs_block_writable:file rw_file_perms;
+ # Based on the comment from b/111409607 FITRIM might
+ # be needed
+ allow vold mnt_vendor_file:dir { open read ioctl };
++
++# uevent under /sys/devices/platform/13100000.ufs/host0
++allow vold sysfs_scsi_host:file w_file_perms;
 diff --git a/vendor.prop b/vendor.prop
 index 5684f38..980a0ab 100644
 --- a/vendor.prop
