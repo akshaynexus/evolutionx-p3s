@@ -18,6 +18,21 @@ Reproducible manifests, forward-ported Android 17 / Evolution X patches, curated
 
 See [`docs/BRANCH_EVALUATION.md`](docs/BRANCH_EVALUATION.md) for why `cnb` was selected over `cnb-q2`, [`docs/BUILD_REPORT.md`](docs/BUILD_REPORT.md) + [`artifacts-SHA256SUMS`](artifacts-SHA256SUMS) for the verified build report & checksums, [`docs/HARDWARE_STATUS.md`](docs/HARDWARE_STATUS.md) for subsystem & verification status, and [`docs/INSTALL.md`](docs/INSTALL.md) for step-by-step installation instructions.
 
+## Standalone Device, Kernel, Hardware & Vendor Trees (`EvolutionXS21UE`)
+
+All device, common, kernel, hardware, sepolicy, and vendor trees are maintained as proper standalone forks (branch `cnb`, preserving upstream commit history and authorship) under **[`github.com/EvolutionXS21UE`](https://github.com/EvolutionXS21UE)** with `evolution.dependencies` configured for `breakfast p3s`:
+
+- **Device (`p3s`):** [`EvolutionXS21UE/device_samsung_p3s`](https://github.com/EvolutionXS21UE/device_samsung_p3s)
+- **Common (`universal2100-common`):** [`EvolutionXS21UE/device_samsung_universal2100-common`](https://github.com/EvolutionXS21UE/device_samsung_universal2100-common)
+- **Kernel (FloppyKernel `5.4.305`):** [`EvolutionXS21UE/kernel_samsung_universal2100`](https://github.com/EvolutionXS21UE/kernel_samsung_universal2100)
+- **Hardware (`hardware/samsung`):** [`EvolutionXS21UE/hardware_samsung`](https://github.com/EvolutionXS21UE/hardware_samsung)
+- **Exynos EPIC HAL:** [`EvolutionXS21UE/hardware_samsung_slsi-linaro_exynos`](https://github.com/EvolutionXS21UE/hardware_samsung_slsi-linaro_exynos)
+- **SLSI Sepolicy:** [`EvolutionXS21UE/device_samsung_slsi_sepolicy`](https://github.com/EvolutionXS21UE/device_samsung_slsi_sepolicy)
+- **Vendor (`p3s` — `G998BXXSJHZC2`):** [`EvolutionXS21UE/vendor_samsung_p3s`](https://github.com/EvolutionXS21UE/vendor_samsung_p3s)
+- **Vendor (`universal2100-common`):** [`EvolutionXS21UE/vendor_samsung_universal2100-common`](https://github.com/EvolutionXS21UE/vendor_samsung_universal2100-common)
+
+`manifests/roomservice.xml` and the build scripts in this repo sync and build directly from **`EvolutionXS21UE`** (`cnb`), with only 2 pending upstream Evolution X PRs ([`frameworks_base#130`](https://github.com/Evolution-X/frameworks_base/pull/130), [`frameworks_opt_telephony#3`](https://github.com/Evolution-X/frameworks_opt_telephony/pull/3)) applied via `scripts/apply-patches.sh` until merged upstream.
+
 ## Prebuilt Release Downloads
 
 Prebuilt binaries (split ROM ZIP, Odin `recovery-vbmeta-odin.tar`, standalone partition images, and `SHA256SUMS`) are published on **[GitHub Releases (`v12.5-20261224-p3s`)](https://github.com/akshaynexus/evolutionx-p3s/releases/tag/v12.5-20261224-p3s)** — see [`docs/INSTALL.md`](docs/INSTALL.md) for how to reassemble and flash them.
@@ -68,11 +83,11 @@ gcloud compute instances delete evox-p3s-builder --zone=us-central1-a
 Requires Linux, ~300+ GB free disk, and 64 GB RAM (or 32 GB RAM + 48 GB NVMe swapfile for Android 17 `soong_build`).
 
 ```bash
-./scripts/sync.sh                     # repo init Evolution-X cnb + pinned manifests/roomservice.xml
-./scripts/apply-patches.sh            # applies project-patches/ + curated extra-files/
-./scripts/fetch-and-extract-blobs.sh  # downloads G998BXXSJHZC2 via Samsung FUS & extracts vendor/samsung/p3s
-./scripts/build.sh all                # lunch lineage_p3s-cp2a-userdebug && m evolution + recovery + images
+./scripts/sync.sh           # repo init Evolution-X cnb + sync EvolutionXS21UE/* trees (branch cnb)
+./scripts/apply-patches.sh  # applies only the 2 pending upstream Evolution X PRs (auto-skips once merged)
+./scripts/build.sh all      # lunch lineage_p3s-cp2a-userdebug && m evolution + recovery + images
 ```
+*(To re-extract `vendor/samsung/p3s` fresh from Samsung FUS `G998BXXSJHZC2`, run `./scripts/fetch-and-extract-blobs.sh`.)*
 
 ## Repository Layout
 

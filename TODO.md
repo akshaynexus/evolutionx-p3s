@@ -8,8 +8,8 @@ Checklist to bring the Samsung Galaxy S21 Ultra Exynos (`SM-G998B` / `p3s`) Evol
 
 Official builds compile on unmodified Evolution X source via Evolution X's CI/CD server (Clause 3, Act 6.1).
 
-- [ ] **Submit upstream PR to `Evolution-X/frameworks_base`** for the `AxDialogBlurController` `NullPointerException` fix (`project-patches/frameworks_base.patch`, null `WindowManager` guard when Gboard opens floating dialogs). Remove the local patch once merged upstream.
-- [ ] **Submit upstream PR to `Evolution-X/frameworks_opt_telephony`** for the `SubscriptionManagerService.getIccIdsOfInsertedPhysicalSims()` fix (`project-patches/frameworks_opt_telephony.patch`, keeps disabled physical SIMs whose ATR reports eUICC support selectable in Settings when eUICC is disabled or has no EID). Remove the local patch once merged upstream.
+- [x] **Submit upstream PR to `Evolution-X/frameworks_base`** — opened [`Evolution-X/frameworks_base#130`](https://github.com/Evolution-X/frameworks_base/pull/130) (`AxDialogBlurController: Guard against null WindowManager`). Remove local patch once merged upstream.
+- [x] **Submit upstream PR to `Evolution-X/frameworks_opt_telephony`** — opened [`Evolution-X/frameworks_opt_telephony#3`](https://github.com/Evolution-X/frameworks_opt_telephony/pull/3) (`SubscriptionManagerService: Keep disabled physical SIMs selectable when eUICC is unavailable`). Remove local patch once merged upstream.
 - [x] **Drop `project-patches/prebuilts_misc.patch`** — `vendor/lineage/config/common.mk` already sets `PRODUCT_SOURCE_ROOT_DIRS += -prebuilts/misc/protobuf_vendorcompat`, so zero edits to `prebuilts/misc` are required.
 - [ ] Verify `repo status` shows **zero** modified files across all core Evolution X / AOSP repositories before submitting official trees.
 
@@ -19,16 +19,17 @@ Official builds compile on unmodified Evolution X source via Evolution X's CI/CD
 
 Evolution X's CI/CD builds directly from public repositories synced via `evolution.dependencies` (without `apply-patches.sh` or `samfirm.py`).
 
-- [ ] **Fork & publish clean standalone repositories** with full upstream git history and original commit authorship preserved (`sino-Git379`, `exy2100`, `FlopKernel-Series`, `LineageOS`, `krazey`):
-  - `device/samsung/p3s` → `android_device_samsung_p3s` (with `evolution.dependencies` configured for roomservice)
-  - `device/samsung/universal2100-common` → `android_device_samsung_universal2100-common`
-  - `kernel/samsung/universal2100` → `android_kernel_samsung_universal2100` (FloppyKernel `5.4.305` Vanilla + Android 17 / `p3s` commits)
-  - `hardware/samsung` → `android_hardware_samsung` (with `vendor.lineage.health` V2 `IChargingControl` + `IFastCharge` commits)
-  - `device/samsung_slsi/sepolicy` → commit or upstream our narrow sepolicy fix if still needed
-  - `vendor/samsung/p3s` → public `proprietary_vendor_samsung_p3s` (extracted from `G998BXXSJHZC2`, hosted on GitLab or `Evolution-X-Devices`)
-  - `vendor/samsung/universal2100-common` → public `proprietary_vendor_samsung_universal2100-common` (hosted on GitLab or `Evolution-X-Devices`)
-- [ ] Confirm **all** device, vendor, and kernel trees are **public** (no private repos, Clause 4 Act 2).
-- [ ] Confirm **zero proprietary blobs** are committed inside device trees (Clause 4 Act 6) and **zero proprietary APKs** are bundled without approval (Clause 4 Act 5).
+- [x] **Fork & publish clean standalone repositories** under **[`github.com/EvolutionXS21UE`](https://github.com/EvolutionXS21UE)** (branch `cnb`) with full upstream git history and original commit authorship preserved (`sino-Git379`, `exy2100`, `FlopKernel-Series`, `LineageOS`, `krazey`):
+  - `device/samsung/p3s` → [`EvolutionXS21UE/device_samsung_p3s`](https://github.com/EvolutionXS21UE/device_samsung_p3s) (with `evolution.dependencies`)
+  - `device/samsung/universal2100-common` → [`EvolutionXS21UE/device_samsung_universal2100-common`](https://github.com/EvolutionXS21UE/device_samsung_universal2100-common) (with `evolution.dependencies`)
+  - `kernel/samsung/universal2100` → [`EvolutionXS21UE/kernel_samsung_universal2100`](https://github.com/EvolutionXS21UE/kernel_samsung_universal2100) (FloppyKernel `5.4.305` Vanilla + Android 17 / `p3s` commits)
+  - `hardware/samsung` → [`EvolutionXS21UE/hardware_samsung`](https://github.com/EvolutionXS21UE/hardware_samsung)
+  - `hardware/samsung_slsi-linaro/exynos` → [`EvolutionXS21UE/hardware_samsung_slsi-linaro_exynos`](https://github.com/EvolutionXS21UE/hardware_samsung_slsi-linaro_exynos)
+  - `device/samsung_slsi/sepolicy` → [`EvolutionXS21UE/device_samsung_slsi_sepolicy`](https://github.com/EvolutionXS21UE/device_samsung_slsi_sepolicy)
+  - `vendor/samsung/p3s` → [`EvolutionXS21UE/vendor_samsung_p3s`](https://github.com/EvolutionXS21UE/vendor_samsung_p3s) (extracted from `G998BXXSJHZC2`)
+  - `vendor/samsung/universal2100-common` → [`EvolutionXS21UE/vendor_samsung_universal2100-common`](https://github.com/EvolutionXS21UE/vendor_samsung_universal2100-common)
+- [x] Confirm **all** device, vendor, and kernel trees are **public** (no private repos, Clause 4 Act 2).
+- [x] Confirm **zero proprietary blobs** are committed inside device trees (Clause 4 Act 6) and **zero proprietary APKs** are bundled without approval (Clause 4 Act 5).
 - [ ] Confirm **Dolby Atmos (`org.lineageos.dap` + `libswdap.so`)** approval with Evolution X Core/Project Members under Clause 4 Act 5.1 (or remove cleanly if requested).
 - [ ] Verify a completely clean `breakfast p3s && m evolution` syncs and builds end-to-end **without** any external patch scripts.
 

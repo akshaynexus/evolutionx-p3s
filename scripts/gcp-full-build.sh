@@ -40,11 +40,15 @@ echo ">>> [1/5] Syncing Evolution X cnb + pinned roomservice.xml"
 # On GCP (high bandwidth to android.googlesource.com), NET_JOBS=8 is fast and safe; override via NET_JOBS=...
 NET_JOBS="${NET_JOBS:-8}" "$SCRIPT_DIR/sync.sh"
 
-echo ">>> [2/5] Applying forward-ported Android 17 & Evolution X patches"
+echo ">>> [2/5] Applying any pending upstream Evolution X PR patches"
 "$SCRIPT_DIR/apply-patches.sh"
 
-echo ">>> [3/5] Fetching stock G998BXXSJHZC2 firmware & extracting p3s blobs"
-"$SCRIPT_DIR/fetch-and-extract-blobs.sh"
+if [ -f "$EVO_ROOT/vendor/samsung/p3s/p3s-vendor.mk" ]; then
+  echo ">>> [3/5] Skipping blob extraction (vendor/samsung/p3s already synced from EvolutionXS21UE/vendor_samsung_p3s)"
+else
+  echo ">>> [3/5] Fetching stock G998BXXSJHZC2 firmware & extracting p3s blobs"
+  "$SCRIPT_DIR/fetch-and-extract-blobs.sh"
+fi
 
 echo ">>> [4/5] Building Evolution X ROM + recovery + boot/vendor_boot/dtbo/vbmeta"
 "$SCRIPT_DIR/build.sh" all
