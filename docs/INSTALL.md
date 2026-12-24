@@ -56,7 +56,7 @@ copy /b EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip.part00+EvolutionX-17.0-
 certutil -hashfile EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip SHA256
 ```
 
-Verify the SHA-256 of the rejoined ZIP matches `1128f170cbb4a5889bc429b7ff7298a1527dd12395324d9f3ad5a50da9e23d13` before continuing.
+Verify the SHA-256 of the rejoined ZIP matches `90118997140790b2e6378819c0fb828f0a4bd66fbd8cc73653477c929235c915` before continuing.
 
 ---
 
