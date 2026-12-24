@@ -1,8 +1,2 @@
-device/samsung/p3s device_samsung_p3s.patch
-device/samsung/universal2100-common device_samsung_universal2100-common.patch
-device/samsung_slsi/sepolicy device_samsung_slsi_sepolicy.patch
 frameworks/base frameworks_base.patch
 frameworks/opt/telephony frameworks_opt_telephony.patch
-hardware/samsung hardware_samsung.patch
-kernel/samsung/universal2100 kernel_samsung_universal2100.patch
-vendor/samsung/universal2100-common vendor_samsung_universal2100-common.patch
