@@ -347,7 +347,7 @@
   <project name="vendor_samsung_universal2100-common" path="vendor/samsung/universal2100-common" remote="evox-p3s" revision="f0bc1b0f84e85f7fc9da7f3b581459f987fdb51e" upstream="refs/heads/cnb" groups="local::roomservice"/>
   <project name="vendor_samsung_p3s" path="vendor/samsung/p3s" remote="evox-p3s" revision="69d24c7517d542421c1aec3e4f13c59731273b3f" upstream="refs/heads/cnb" groups="local::roomservice"/>
   <project name="frameworks_av" path="frameworks/av" remote="evo" revision="72b194fa30cfebf7ee305c34307872d03aea6889" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb" groups="pdk,sysui-studio"/>
-  <project name="frameworks_base" path="frameworks/base" remote="evo" revision="a1ab658e4661b00003b09c41dc6b0568d2271d43" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb" groups="pdk-cw-fs,pdk-fs,sysui-studio"/>
+  <project name="frameworks_base" path="frameworks/base" remote="evo" revision="04287d168358adb85c67e77cf897dadf1eec216f" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb" groups="pdk-cw-fs,pdk-fs,sysui-studio"/>
   <project name="frameworks_libs_systemui" path="frameworks/libs/systemui" remote="evo" revision="bfb4ef9eef04e753a627f7fff0ef6fdb1bb7bb31" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb" groups="pdk-cw-fs,pdk-fs,sysui-studio"/>
   <project name="frameworks_native" path="frameworks/native" remote="evo" revision="b9d9ec8f66ae74ad7e396a489971ae7fd529a96f" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb" groups="pdk"/>
   <project name="frameworks_opt_net_wifi" path="frameworks/opt/net/wifi" remote="evo" revision="5f5782d5e3841632716ab068d7b2152c1fd3ce00" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb" groups="pdk,sysui-studio"/>
@@ -1266,7 +1266,7 @@
   <project name="platform/tools/tradefederation/prebuilts" path="tools/tradefederation/prebuilts" remote="aosp" revision="cff1e97158caa95de4919a38abf6f3ac10409f37" upstream="refs/tags/android-17.0.0_r1" dest-branch="refs/tags/android-17.0.0_r1" groups="pdk,tradefed" clone-depth="1"/>
   <project name="platform/tools/treble" path="tools/treble" remote="aosp" revision="07f855c5b283a77b04617322aea8990d9d3cdf52" upstream="refs/tags/android-17.0.0_r1" dest-branch="refs/tags/android-17.0.0_r1" groups="pdk,tools"/>
   <project name="platform/tools/trebuchet" path="tools/trebuchet" remote="aosp" revision="fb475730e55c847362a51b1978b16a633267deb9" upstream="refs/tags/android-17.0.0_r1" dest-branch="refs/tags/android-17.0.0_r1" groups="cts,pdk,pdk-cw-fs,pdk-fs,tools"/>
-  <project name="device_samsung_p3s" path="device/samsung/p3s" remote="evox-p3s" revision="9503ac64aad821f996cad94e5de6cf6dd46a7258" upstream="refs/heads/cnb" groups="local::roomservice"/>
+  <project name="device_samsung_p3s" path="device/samsung/p3s" remote="evox-p3s" revision="2c321a62d7c0b8f6a28b15b093dfa2bb2c74b8f5" upstream="refs/heads/cnb" groups="local::roomservice"/>
   <project name="system_core" path="system/core" remote="evo" revision="9d8ab25829c1b0e0e0d8570afc1a33806e333f3a" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb" groups="pdk"/>
   <project name="system_fs_fs_mgr" path="system/fs/fs_mgr" remote="evo" revision="0472f120038c831c27eed7fbd3745131ce18a74c" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb" groups="pdk"/>
   <project name="system_libhwbinder" path="system/libhwbinder" remote="evo" revision="3a07e34e48a56b2c6ba0ae80090be3ec9c77bc19" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb" groups="pdk"/>

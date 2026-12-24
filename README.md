@@ -31,7 +31,7 @@ All device, common, kernel, hardware, sepolicy, and vendor trees are maintained 
 - **Vendor (`p3s` — `G998BXXSJHZC2`):** [`EvolutionXS21UE/vendor_samsung_p3s`](https://github.com/EvolutionXS21UE/vendor_samsung_p3s)
 - **Vendor (`universal2100-common`):** [`EvolutionXS21UE/vendor_samsung_universal2100-common`](https://github.com/EvolutionXS21UE/vendor_samsung_universal2100-common)
 
-`manifests/roomservice.xml` and the build scripts in this repo sync and build directly from **`EvolutionXS21UE`** (`cnb`), with only 2 pending upstream Evolution X PRs ([`frameworks_base#130`](https://github.com/Evolution-X/frameworks_base/pull/130), [`frameworks_opt_telephony#3`](https://github.com/Evolution-X/frameworks_opt_telephony/pull/3)) applied via `scripts/apply-patches.sh` until merged upstream.
+`manifests/roomservice.xml` and the build scripts in this repo sync and build directly from **`EvolutionXS21UE`** (`cnb`), with only 1 pending upstream Evolution X PR ([`frameworks_opt_telephony#3`](https://github.com/Evolution-X/frameworks_opt_telephony/pull/3)) applied via `scripts/apply-patches.sh` until merged upstream ([`frameworks_base#130`](https://github.com/Evolution-X/frameworks_base/pull/130) is already merged in `Evolution-X/frameworks_base@04287d16`).
 
 ## Prebuilt Release Downloads
 
@@ -84,7 +84,7 @@ Requires Linux, ~300+ GB free disk, and 64 GB RAM (or 32 GB RAM + 48 GB NVMe swa
 
 ```bash
 ./scripts/sync.sh           # repo init Evolution-X cnb + sync EvolutionXS21UE/* trees (branch cnb)
-./scripts/apply-patches.sh  # applies only the 2 pending upstream Evolution X PRs (auto-skips once merged)
+./scripts/apply-patches.sh  # applies the 1 remaining pending upstream Evolution X PR (auto-skips once merged)
 ./scripts/build.sh all      # lunch lineage_p3s-cp2a-userdebug && m evolution + recovery + images
 ```
 *(To re-extract `vendor/samsung/p3s` fresh from Samsung FUS `G998BXXSJHZC2`, run `./scripts/fetch-and-extract-blobs.sh`.)*
@@ -95,7 +95,7 @@ Requires Linux, ~300+ GB free disk, and 64 GB RAM (or 32 GB RAM + 48 GB NVMe swa
 | --- | --- |
 | `manifests/roomservice.xml` | Pinned SHA local manifest for all Exynos 2100 / `p3s` / Samsung SLSI HAL repositories |
 | `manifests/p3s-evox-cnb-pinned.xml` | Full `repo manifest -r` commit-pinned snapshot of the synced Evolution X `cnb` tree |
-| `project-patches/` | Pending upstream Evolution X ROM PR patches only (`frameworks_base.patch` for [`frameworks_base#130`](https://github.com/Evolution-X/frameworks_base/pull/130) and `frameworks_opt_telephony.patch` for [`frameworks_opt_telephony#3`](https://github.com/Evolution-X/frameworks_opt_telephony/pull/3)); all device/common/kernel/hardware/sepolicy/vendor changes live in [`EvolutionXS21UE`](https://github.com/EvolutionXS21UE) |
+| `project-patches/` | Pending upstream Evolution X ROM PR patch (`frameworks_opt_telephony.patch` for [`frameworks_opt_telephony#3`](https://github.com/Evolution-X/frameworks_opt_telephony/pull/3)); [`frameworks_base#130`](https://github.com/Evolution-X/frameworks_base/pull/130) is already merged upstream, and all device/common/kernel/hardware/sepolicy/vendor changes live in [`EvolutionXS21UE`](https://github.com/EvolutionXS21UE) |
 | `scripts/` | Turnkey `gcp-setup.sh`, `gcp-full-build.sh`, `sync.sh`, `apply-patches.sh`, `fetch-and-extract-blobs.sh`, `extract-blobs.sh`, `build.sh`, `samfirm.py` |
 | `docs/` | `BRANCH_EVALUATION.md`, `BUILD_REPORT.md`, `HARDWARE_STATUS.md`, `INSTALL.md` |
 | `artifacts-SHA256SUMS` | Verified SHA-256 checksums for the final build ZIP and matching partition images |

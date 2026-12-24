@@ -8,7 +8,7 @@ Checklist to bring the Samsung Galaxy S21 Ultra Exynos (`SM-G998B` / `p3s`) Evol
 
 Official builds compile on unmodified Evolution X source via Evolution X's CI/CD server (Clause 3, Act 6.1).
 
-- [x] **Submit upstream PR to `Evolution-X/frameworks_base`** — opened [`Evolution-X/frameworks_base#130`](https://github.com/Evolution-X/frameworks_base/pull/130) (`AxDialogBlurController: Guard against null WindowManager`). Remove local patch once merged upstream.
+- [x] **Submit upstream PR to `Evolution-X/frameworks_base`** — **MERGED** as [`Evolution-X/frameworks_base#130`](https://github.com/Evolution-X/frameworks_base/pull/130) (`04287d168358adb85c67e77cf897dadf1eec216f`, `AxDialogBlurController: Guard against null WindowManager`). Local `frameworks_base.patch` removed.
 - [x] **Submit upstream PR to `Evolution-X/frameworks_opt_telephony`** — opened [`Evolution-X/frameworks_opt_telephony#3`](https://github.com/Evolution-X/frameworks_opt_telephony/pull/3) (`SubscriptionManagerService: Keep disabled physical SIMs selectable when eUICC is unavailable`). Remove local patch once merged upstream.
 - [x] **Drop `project-patches/prebuilts_misc.patch`** — `vendor/lineage/config/common.mk` already sets `PRODUCT_SOURCE_ROOT_DIRS += -prebuilts/misc/protobuf_vendorcompat`, so zero edits to `prebuilts/misc` are required.
 - [ ] Verify `repo status` shows **zero** modified files across all core Evolution X / AOSP repositories before submitting official trees.

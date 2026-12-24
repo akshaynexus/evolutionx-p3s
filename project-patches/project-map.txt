@@ -1,2 +1,1 @@
-frameworks/base frameworks_base.patch
 frameworks/opt/telephony frameworks_opt_telephony.patch
