@@ -24,9 +24,20 @@
 
 ---
 
-## Step 1: Download & Reassemble the Release
+## Step 1: Download the Release
 
-Download the files from the **[GitHub Release (`v12.5-20261224-p3s`)](https://github.com/akshaynexus/evolutionx-p3s/releases/tag/v12.5-20261224-p3s)**:
+**Option A — SourceForge (Recommended — single unsplit ROM ZIP, no rejoining needed):**
+
+Download from **[SourceForge (`v12.5-20261224-p3s`)](https://sourceforge.net/projects/evolutionx-p3s/files/v12.5-20261224-p3s/)**:
+- **Required for everyone:** `EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip` and `SHA256SUMS`
+- **For Windows (Odin):** `recovery-vbmeta-odin.tar` *(pre-packaged `recovery.img` + `vbmeta.img`)*
+- **For Linux (Heimdall):** `recovery.img` and `vbmeta.img`
+
+Verify the SHA-256 of `EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip` matches `90118997140790b2e6378819c0fb828f0a4bd66fbd8cc73653477c929235c915` (`sha256sum -c --ignore-missing SHA256SUMS`), then skip straight to **Step 2**.
+
+**Option B — GitHub Releases Mirror (split `.part00`/`.part01` ZIP):**
+
+Download from **[GitHub Releases (`v12.5-20261224-p3s`)](https://github.com/akshaynexus/evolutionx-p3s/releases/tag/v12.5-20261224-p3s)**:
 
 - **Required for everyone:**
   - `EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip.part00`
@@ -36,7 +47,7 @@ Download the files from the **[GitHub Release (`v12.5-20261224-p3s`)](https://gi
 - **For Linux (Heimdall):** `recovery.img` and `vbmeta.img`
 - *(Optional rescue/modding images also attached: `boot.img`, `vendor_boot.img`, `dtbo.img` — all of these are already included inside the main ROM ZIP.)*
 
-### Rejoin the split ROM ZIP
+### Rejoin the split ROM ZIP (GitHub Mirror only)
 
 GitHub Releases caps single files at 2 GiB, so the 2.9 GiB ROM ZIP is split into `.part00` and `.part01`. Reassemble it in the folder where you downloaded the files:
 

@@ -35,7 +35,10 @@ All device, common, kernel, hardware, sepolicy, and vendor trees are maintained 
 
 ## Prebuilt Release Downloads
 
-Prebuilt binaries (split ROM ZIP, Odin `recovery-vbmeta-odin.tar`, standalone partition images, and `SHA256SUMS`) are published on **[GitHub Releases (`v12.5-20261224-p3s`)](https://github.com/akshaynexus/evolutionx-p3s/releases/tag/v12.5-20261224-p3s)** — see [`docs/INSTALL.md`](docs/INSTALL.md) for how to reassemble and flash them.
+- **Recommended (single unsplit 2.9 GiB ROM ZIP + Odin tar + images):** **[SourceForge (`evolutionx-p3s / v12.5-20261224-p3s`)](https://sourceforge.net/projects/evolutionx-p3s/files/v12.5-20261224-p3s/)**
+- **Mirror (split ROM ZIP `.part00`/`.part01`):** **[GitHub Releases (`v12.5-20261224-p3s`)](https://github.com/akshaynexus/evolutionx-p3s/releases/tag/v12.5-20261224-p3s)**
+
+See [`docs/INSTALL.md`](docs/INSTALL.md) for flashing instructions.
 
 ## Fast Cloud Build on GCP (Recommended — ~30–45 min end-to-end)
 
