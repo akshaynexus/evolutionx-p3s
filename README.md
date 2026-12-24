@@ -95,9 +95,7 @@ Requires Linux, ~300+ GB free disk, and 64 GB RAM (or 32 GB RAM + 48 GB NVMe swa
 | --- | --- |
 | `manifests/roomservice.xml` | Pinned SHA local manifest for all Exynos 2100 / `p3s` / Samsung SLSI HAL repositories |
 | `manifests/p3s-evox-cnb-pinned.xml` | Full `repo manifest -r` commit-pinned snapshot of the synced Evolution X `cnb` tree |
-| `project-patches/` | Per-project patches (`project-map.txt`) including Android 17 Soong/SELinux/kernel fixes, `vendor.lineage.health` V2 port (`IChargingControl` + `IFastCharge`), Evolution X `lineage_p3s.mk` (WQHD+ 1440×3200, 120 Hz, blur, GMS), Codec2 AIDL + SBWC disable, SoundBoosterPlus session-0 speaker EQ + Dolby toggle fix, QBT2608 fingerprint + SysInput enforcing SELinux, Gboard dialog blur NPE fix, and disabled physical SIM visibility fix |
-| `patches/` | Individual standalone reference patches |
-| `extra-files/` | Verbatim stock `mixer_gains.xml`/`mixer_paths.xml`/`hals.conf`, Evolution X Settings overlay, and Exynos `epic` AIDL/operator sources |
+| `project-patches/` | Pending upstream Evolution X ROM PR patches only (`frameworks_base.patch` for [`frameworks_base#130`](https://github.com/Evolution-X/frameworks_base/pull/130) and `frameworks_opt_telephony.patch` for [`frameworks_opt_telephony#3`](https://github.com/Evolution-X/frameworks_opt_telephony/pull/3)); all device/common/kernel/hardware/sepolicy/vendor changes live in [`EvolutionXS21UE`](https://github.com/EvolutionXS21UE) |
 | `scripts/` | Turnkey `gcp-setup.sh`, `gcp-full-build.sh`, `sync.sh`, `apply-patches.sh`, `fetch-and-extract-blobs.sh`, `extract-blobs.sh`, `build.sh`, `samfirm.py` |
 | `docs/` | `BRANCH_EVALUATION.md`, `BUILD_REPORT.md`, `HARDWARE_STATUS.md`, `INSTALL.md` |
 | `artifacts-SHA256SUMS` | Verified SHA-256 checksums for the final build ZIP and matching partition images |
@@ -105,9 +103,12 @@ Requires Linux, ~300+ GB free disk, and 64 GB RAM (or 32 GB RAM + 48 GB NVMe swa
 ## Credits & Upstream Sources
 
 - [Evolution-X/manifest](https://github.com/Evolution-X/manifest) (`cnb`)
-- [jonte1809/lineage24-p3s](https://github.com/jonte1809/lineage24-p3s) (LineageOS 24.0 / Android 17 `p3s` forward-port & `samfirm.py`)
-- [sino-Git379/android_device_samsung_p3s](https://github.com/sino-Git379/android_device_samsung_p3s) (`p3s` device tree)
+- [sino-Git379/android_device_samsung_p3s](https://github.com/sino-Git379/android_device_samsung_p3s) (original `p3s` device tree)
+- [exy2100](https://github.com/exy2100) (`universal2100-common`, `vendor-common`, `o1s`, `hardware/samsung`, `slsi_sepolicy`, `exynos`)
+- **Macktherealonereally** — upstream `exy2100` PRs: [`hardware_samsung` PR #1](https://github.com/exy2100/android_hardware_samsung/pull/1) (`3dfe3ef`), [PR #2](https://github.com/exy2100/android_hardware_samsung/pull/2) (`fd71d3b`), [PR #4](https://github.com/exy2100/android_hardware_samsung/pull/4) (`b3c78b1`), [PR #5](https://github.com/exy2100/android_hardware_samsung/pull/5) (`eedc6c5`, `c80f153`); [`universal2100-common` PR #2](https://github.com/exy2100/android_device_samsung_universal2100-common/pull/2), [PR #3](https://github.com/exy2100/android_device_samsung_universal2100-common/pull/3), [PR #4](https://github.com/exy2100/android_device_samsung_universal2100-common/pull/4), [PR #5](https://github.com/exy2100/android_device_samsung_universal2100-common/pull/5), [PR #7](https://github.com/exy2100/android_device_samsung_universal2100-common/pull/7), [PR #9](https://github.com/exy2100/android_device_samsung_universal2100-common/pull/9), [PR #10](https://github.com/exy2100/android_device_samsung_universal2100-common/pull/10), [PR #11](https://github.com/exy2100/android_device_samsung_universal2100-common/pull/11), [PR #12](https://github.com/exy2100/android_device_samsung_universal2100-common/pull/12); [`o1s` PR #4](https://github.com/exy2100/android_device_samsung_o1s/pull/4), [PR #5](https://github.com/exy2100/android_device_samsung_o1s/pull/5), [PR #6](https://github.com/exy2100/android_device_samsung_o1s/pull/6)
+- **mst8981** — Exynos EPIC AIDL implementation ([`exy2100/android_hardware_samsung_slsi-linaro_exynos@92e2a53`](https://github.com/exy2100/android_hardware_samsung_slsi-linaro_exynos/commit/92e2a5380c42e68f0bd9dfba613ef7c504b8afd1))
+- **Atakan** — `system_app` `sysfs_fingerprint` SELinux fix ([`exy2100/android_device_samsung_slsi_sepolicy@776eaec`](https://github.com/exy2100/android_device_samsung_slsi_sepolicy/commit/776eaec37c8306245d3543704159ab8f2776f6ef))
+- [jonte1809/lineage24-p3s](https://github.com/jonte1809/lineage24-p3s) (LineageOS 24.0 / Android 17 `p3s` forward-port fixes & `samfirm.py`)
 - [FlopKernel-Series/flop_exynos2100_kernel](https://github.com/FlopKernel-Series/flop_exynos2100_kernel) (FloppyKernel `5.4.305` for Exynos 2100)
 - [krazey/ims](https://github.com/krazey/ims) (`PhhIms` open-source VoLTE/VoWiFi IMS with WebRTC AEC3 & RNNoise)
-- [exy2100](https://github.com/exy2100) (`universal2100-common`, vendor-common, `hardware/samsung`)
 - LineageOS (`lineage-24.0` Samsung SLSI HALs & sepolicy)
