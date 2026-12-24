@@ -6,75 +6,90 @@
 
   <!-- ======================================================================
        Galaxy S21 Ultra Exynos (p3s / Exynos 2100) — EvolutionXS21UE forks
-       Standard AOSP / Evolution X repo layout (branch: cnb, full upstream history)
+       Standard AOSP / Evolution X repo layout (branch: cnb, pinned SHAs)
        ====================================================================== -->
   <project path="device/samsung/p3s"
            name="device_samsung_p3s"
            remote="evox-p3s"
-           revision="cnb" />
+           revision="9503ac64aad821f996cad94e5de6cf6dd46a7258"
+           upstream="refs/heads/cnb" />
   <project path="device/samsung/universal2100-common"
            name="device_samsung_universal2100-common"
            remote="evox-p3s"
-           revision="cnb" />
+           revision="60a39c771d41489ee981f90f1f8a5a4ac46ad1c5"
+           upstream="refs/heads/cnb" />
   <project path="device/samsung_slsi/sepolicy"
            name="device_samsung_slsi_sepolicy"
            remote="evox-p3s"
-           revision="cnb" />
+           revision="4c196749f0dd32110ed2fd001a8c6e604f4178d9"
+           upstream="refs/heads/cnb" />
 
   <project path="vendor/samsung/p3s"
            name="vendor_samsung_p3s"
            remote="evox-p3s"
-           revision="cnb" />
+           revision="69d24c7517d542421c1aec3e4f13c59731273b3f"
+           upstream="refs/heads/cnb" />
   <project path="vendor/samsung/universal2100-common"
            name="vendor_samsung_universal2100-common"
            remote="evox-p3s"
-           revision="cnb" />
+           revision="f0bc1b0f84e85f7fc9da7f3b581459f987fdb51e"
+           upstream="refs/heads/cnb" />
 
   <project path="kernel/samsung/universal2100"
            name="kernel_samsung_universal2100"
            remote="evox-p3s"
-           revision="cnb" />
+           revision="aa8ded32307831c8e958159a8e643063918ebcd0"
+           upstream="refs/heads/cnb" />
 
   <project path="hardware/samsung"
            name="hardware_samsung"
            remote="evox-p3s"
-           revision="cnb" />
+           revision="e06681aeb52a9ef252fce607029b2523e8c5326c"
+           upstream="refs/heads/cnb" />
   <project path="hardware/samsung_slsi-linaro/exynos"
            name="hardware_samsung_slsi-linaro_exynos"
            remote="evox-p3s"
-           revision="cnb" />
+           revision="ea2a09285df7c9a13f718abaaa32c6abb37e1a60"
+           upstream="refs/heads/cnb" />
 
   <!-- ======================================================================
-       Unmodified Samsung SLSI HALs — LineageOS 24.0 (Android 17)
+       Unmodified Samsung SLSI HALs — LineageOS 24.0 (Android 17) pinned
        ====================================================================== -->
   <project path="hardware/samsung_slsi-linaro/config"
            name="LineageOS/android_hardware_samsung_slsi-linaro_config"
            remote="gh"
-           revision="lineage-24.0" />
+           revision="512050873c2374c92e7f745cf7764afd1f6a61e5"
+           upstream="refs/heads/lineage-24.0" />
   <project path="hardware/samsung_slsi-linaro/exynos5"
            name="LineageOS/android_hardware_samsung_slsi-linaro_exynos5"
            remote="gh"
-           revision="lineage-24.0" />
+           revision="7a7c982313e0821898ef9c696d3e12da95cfe037"
+           upstream="refs/heads/lineage-24.0" />
   <project path="hardware/samsung_slsi-linaro/graphics"
            name="LineageOS/android_hardware_samsung_slsi-linaro_graphics"
            remote="gh"
-           revision="lineage-24.0" />
+           revision="147cc6419887bec4b775a5db8c09934d62f71d9c"
+           upstream="refs/heads/lineage-24.0" />
   <project path="hardware/samsung_slsi-linaro/interfaces"
            name="LineageOS/android_hardware_samsung_slsi-linaro_interfaces"
            remote="gh"
-           revision="lineage-24.0" />
+           revision="a90aa8f9674c5f21a5f829864c023ccf9613fc76"
+           upstream="refs/heads/lineage-24.0" />
   <project path="hardware/samsung_slsi-linaro/openmax"
            name="LineageOS/android_hardware_samsung_slsi-linaro_openmax"
            remote="gh"
-           revision="lineage-24.0" />
+           revision="a1fd632b4f0788839f11da5496f989d5679c354d"
+           upstream="refs/heads/lineage-24.0" />
   <project path="hardware/samsung_slsi-linaro/codec2"
            name="LineageOS/android_hardware_samsung_slsi-linaro_codec2"
            remote="gh"
-           revision="lineage-24.0" />
+           revision="8d7023886d2db0da61ebdad5011c66e6c7083cd8"
+           upstream="refs/heads/lineage-24.0" />
   <project path="hardware/samsung_slsi-linaro/sgpu"
            name="LineageOS/android_hardware_samsung_slsi-linaro_sgpu"
            remote="gh"
-           revision="lineage-24.0" />
+           revision="3c9e33b7723ed5b3ff4c68a03ce5f22b4575a1c4"
+           upstream="refs/heads/lineage-24.0" />
 
   <!-- ======================================================================
        Open-source userspace SIP/IMS stack (VoLTE + VoWiFi) for Samsung Exynos
@@ -83,6 +98,7 @@
   <project path="packages/apps/PhhIms"
            name="krazey/ims"
            remote="gh"
-           revision="main" />
+           revision="a3fec01ebc4f51c39026565c4a451fef454637fa"
+           upstream="refs/heads/main" />
 
 </manifest>
