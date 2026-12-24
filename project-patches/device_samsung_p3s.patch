@@ -3565,10 +3565,10 @@ index 6c72bf4..35a585a 100644
 +/system/vendor/lib64/sensors.bio.so
  /system/vendor/lib64/sensors.flicker.so
 diff --git a/device.mk b/device.mk
-index 0c8da4c..2001edb 100644
+index 0c8da4c..4029ae5 100644
 --- a/device.mk
 +++ b/device.mk
-@@ -12,21 +12,22 @@ $(call inherit-product, vendor/samsung/p3s/p3s-vendor.mk)
+@@ -12,21 +12,24 @@ $(call inherit-product, vendor/samsung/p3s/p3s-vendor.mk)
  # Overlays
  DEVICE_PACKAGE_OVERLAYS += $(LOCAL_PATH)/overlay
  
@@ -3582,8 +3582,12 @@ index 0c8da4c..2001edb 100644
 +    $(LOCAL_PATH)/configs/audio/mixer_paths.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_paths.xml \
 +    $(LOCAL_PATH)/configs/audio/mixer_gains.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_gains.xml
  
- # Camera - ID=50 is the 10x telephoto, ID=52 is the 3x telephoto
- $(call soong_config_set,samsungCameraVars,extra_ids,50,52)
+-# Camera - ID=50 is the 10x telephoto, ID=52 is the 3x telephoto
+-$(call soong_config_set,samsungCameraVars,extra_ids,50,52)
++# Camera - ID=50 is the 3x telephoto, ID=52 is the 10x periscope telephoto.
++# Assign to a Make variable first so the comma isn't parsed as a $(call ...) separator.
++P3S_CAMERA_EXTRA_IDS := 50,52
++$(call soong_config_set,samsungCameraVars,extra_ids,$(P3S_CAMERA_EXTRA_IDS))
  
  # Display
 -# TODO(p3s): display_id below is the S21 (o1s) panel. Get the real id for the
@@ -3599,7 +3603,7 @@ index 0c8da4c..2001edb 100644
  
  # Recovery/vendor_boot firmware
  # y792 = touchscreen, w9020 = S Pen digitizer, vl53l5 = laser AF
-@@ -46,8 +47,7 @@ PRODUCT_COPY_FILES += \
+@@ -46,8 +49,7 @@ PRODUCT_COPY_FILES += \
      vendor/samsung/p3s/proprietary/vendor/firmware/p3_00_generic_xtalk_shape.bin:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware/p3_00_generic_xtalk_shape.bin \
      vendor/samsung/p3s/proprietary/vendor/firmware/p3_00_generic_xtalk_shape.bin:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/vendor/firmware/p3_00_generic_xtalk_shape.bin
  
