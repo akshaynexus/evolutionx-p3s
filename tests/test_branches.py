@@ -1,0 +1,113 @@
+"""Offline checks for the two p3s profiles. No Android sync or build required."""
+import os
+import subprocess
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFESTS = ROOT / "manifests"
+
+
+def projects(name, tag="project"):
+    manifest = ET.parse(MANIFESTS / name)
+    entries = manifest.findall(tag)
+    result = {p.get("path", p.get("name")): p for p in entries}
+    if len(result) != len(entries):
+        raise AssertionError(f"Duplicate project path in {name}")
+    return result
+
+
+class BranchTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        self.env = dict(HOME=tmp.name, BASE_DIR=tmp.name, PATH=os.defpath,
+                        CCACHE_EXEC="/bin/true", CCACHE_DIR=f"{tmp.name}/cache",
+                        EVOX_DISABLE_MEM_SCOPE="1", JOBS="2")
+        repo = self.base / ".local/bin/repo"
+        repo.parent.mkdir(parents=True)
+        repo.write_text("""#!/bin/bash
+set -eu
+echo "$@" >> repo.calls
+case "$1" in
+  init) mkdir -p .repo/manifests ;;
+  sync) git init -q packages/apps/PhhIms ;;
+  *) exit 1 ;;
+esac
+""")
+        repo.chmod(0o755)
+
+    def script(self, name, *args, **env):
+        return subprocess.run([ROOT / "scripts" / name, *args], cwd=self.base,
+                              env={**self.env, **env}, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+    def test_manifest_consistency(self):
+        cnb = projects("roomservice.xml")
+        q2 = projects("roomservice-cnb-q2.xml")
+        snapshot = projects("p3s-evox-cnb-pinned.xml")
+        self.assertEqual(cnb.keys(), q2.keys())
+        remotes = {r.get("name"): r.get("fetch") for r in
+                   ET.parse(MANIFESTS / "p3s-evox-cnb-pinned.xml").findall("remote")}
+        for path, project in cnb.items():
+            for key, value in project.attrib.items():
+                self.assertEqual(snapshot[path].get(key), value, path)
+            self.assertEqual(project.get("name"), q2[path].get("name"))
+            self.assertRegex(q2[path].get("revision"), "^[a-f0-9]{40}$")
+            if project.get("remote") == "evox-p3s":
+                self.assertEqual(q2[path].get("dest-branch", q2[path].get("upstream")),
+                                 "refs/heads/cnb-q2", path)
+        self.assertEqual(remotes["evox-p3s"], "https://github.com/EvolutionXS21UE/")
+        pins = projects("cnb-q2-pins.xml", "extend-project")
+        self.assertTrue(pins.keys().isdisjoint(q2))
+        for pin in pins.values():
+            self.assertRegex(pin.get("revision"), "^[a-f0-9]{40}$")
+        for path in ("build/make", "build/soong", "vendor/lineage", "vendor/gms",
+                     "frameworks/base", "frameworks/opt/telephony", "hardware/interfaces"):
+            self.assertEqual(pins[path].get("upstream"), "refs/heads/cnb-q2", path)
+
+    def test_default_and_qpr2(self):
+        pins = projects("cnb-q2-pins.xml", "extend-project")
+        for branch, config, suffix in (("cnb", "cp2a", ""), ("cnb-q2", "cp4a", "-q2")):
+            env = {"EVO_BRANCH": branch} if suffix else {}
+            tree = self.base / f"evox-{branch}"
+            local = tree / ".repo/local_manifests"
+            result = self.script("sync.sh", **env)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            calls = (tree / "repo.calls").read_text()
+            revision = pins["evolution/manifest"].get("revision") if suffix else "cnb"
+            self.assertIn(f"-b {revision} ", calls)
+            self.assertEqual("--no-manifest-update" in calls, bool(suffix))
+            self.assertEqual("--manifest-upstream-branch refs/heads/cnb-q2" in calls, bool(suffix))
+            self.assertEqual((local / "cnb-q2-pins.xml").exists(), bool(suffix))
+            room = "roomservice-cnb-q2.xml" if suffix else "roomservice.xml"
+            self.assertEqual((local / "roomservice.xml").read_bytes(), (MANIFESTS / room).read_bytes())
+            (tree / "build").mkdir()
+            (tree / "build/envsetup.sh").write_text(
+                'lunch() { echo "$1" > lunch.target; }\nm() { echo "$@" > goals; }\n')
+            result = self.script("build.sh", "all", **env)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertEqual((tree / "lunch.target").read_text().strip(), f"lineage_p3s-{config}-userdebug")
+            self.assertIn("evolution recoveryimage bootimage vendorbootimage dtboimage vbmetaimage",
+                          (tree / "goals").read_text())
+            for directory in ("evox-p3s-artifacts", "evox-ccache"):
+                self.assertTrue((self.base / (directory + suffix)).is_dir())
+
+    def test_reject_mixed_trees_before_sync(self):
+        tree = self.base / "existing"
+        release = tree / "vendor/lineage/vars/aosp_target_release"
+        release.parent.mkdir(parents=True)
+        release.write_text("aosp_target_release=cp2a\n")
+        for branch in ("cnb-q2", "unknown"):
+            result = self.script("sync.sh", EVO_ROOT=str(tree), EVO_BRANCH=branch)
+            self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((tree / "repo.calls").exists())
+        self.assertFalse((tree / ".repo").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,23 +1,13 @@
 #!/usr/bin/env bash
 #
-# Idempotently apply the pending upstream Evolution X ROM PR patches onto an
-# Evolution X cnb tree synced from https://github.com/EvolutionXS21UE.
-#
-# All device, common, kernel, hardware, sepolicy, and vendor changes live as
-# proper git commits in the EvolutionXS21UE/* repositories (branch: cnb).
+# Apply pending platform fixes to either branch. Samsung changes live in the forks.
 #
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-if [ -z "${EVO_ROOT:-}" ]; then
-  if [ -d /mnt/disks/build/evox-cnb ]; then
-    EVO_ROOT="/mnt/disks/build/evox-cnb"
-  else
-    EVO_ROOT="${HOME}/builds/evox-cnb"
-  fi
-fi
+source "$SCRIPT_DIR/branch-config.sh"
 
 if [ ! -d "$EVO_ROOT/.repo" ]; then
   echo "ERROR: Evolution X tree not found at $EVO_ROOT (set EVO_ROOT=...)" >&2

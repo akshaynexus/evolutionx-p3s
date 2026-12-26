@@ -7,23 +7,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-
-if [ -z "${EVO_ROOT:-}" ]; then
-  if [ -d /mnt/disks/build/evox-cnb ]; then
-    EVO_ROOT="/mnt/disks/build/evox-cnb"
-  else
-    EVO_ROOT="${HOME}/builds/evox-cnb"
-  fi
-fi
-
-if [ -z "${FW_DIR:-}" ]; then
-  if [ -d /mnt/disks/build ]; then
-    FW_DIR="/mnt/disks/build/p3s-firmware"
-  else
-    FW_DIR="${HOME}/builds/p3s-firmware"
-  fi
-fi
+source "$SCRIPT_DIR/branch-config.sh"
 
 MODEL="${FUS_MODEL:-SM-G998B}"
 REGION="${FUS_REGION:-DBT}"
