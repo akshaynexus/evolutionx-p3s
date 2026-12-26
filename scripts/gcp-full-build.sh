@@ -1,42 +1,33 @@
 #!/usr/bin/env bash
 #
-# End-to-end automated Evolution X Android 17 (cnb) build pipeline for SM-G998B (p3s).
+# End-to-end automated Evolution X Android 17 (cnb or cnb-q2) build pipeline for SM-G998B (p3s).
 # Designed for high-CPU GCP Spot VMs (e.g. c3-standard-88 / n2-standard-64) or local builds.
 #
 # Pipeline:
-#   1. Sync Evolution X cnb + pinned Exynos 2100 / p3s roomservice.xml
+#   1. Sync Evolution X + pinned Exynos 2100 / p3s roomservice.xml
 #   2. Apply forward-ported Android 17 + Evolution X patches & extra files
 #   3. Fetch stock G998BXXSJHZC2 firmware via Samsung FUS & extract p3s vendor blobs
-#   4. Build: lunch lineage_p3s-cp2a-userdebug && m evolution recoveryimage bootimage vendorbootimage dtboimage vbmetaimage
+#   4. Build: lunch the selected p3s target && m evolution recoveryimage bootimage vendorbootimage dtboimage vbmetaimage
 #   5. Verify VINTF (COMPATIBLE), unzip -t, copy final artifacts & generate SHA-256 sums + pinned manifest
 #
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-
-if [ -d /mnt/disks/build ]; then
-  BASE_DIR="${BASE_DIR:-/mnt/disks/build}"
-else
-  BASE_DIR="${BASE_DIR:-$HOME/builds}"
-fi
-
-export EVO_ROOT="${EVO_ROOT:-$BASE_DIR/evox-cnb}"
-export FW_DIR="${FW_DIR:-$BASE_DIR/p3s-firmware}"
-export ARTIFACTS_DIR="${ARTIFACTS_DIR:-$BASE_DIR/evox-p3s-artifacts}"
-export CCACHE_DISK="${CCACHE_DISK:-$BASE_DIR/evox-ccache}"
+source "$SCRIPT_DIR/branch-config.sh"
+export EVO_BRANCH EVO_ROOT FW_DIR ARTIFACTS_DIR CCACHE_DISK
+export PATH="$HOME/.local/bin:$PATH"
 
 mkdir -p "$EVO_ROOT" "$FW_DIR" "$ARTIFACTS_DIR" "$CCACHE_DISK"
 
 echo "============================================================"
-echo " Evolution X 17 (cnb) Full Build Pipeline for Galaxy S21 Ultra (p3s)"
+echo " Evolution X 17 ($EVO_BRANCH) Full Build Pipeline for Galaxy S21 Ultra (p3s)"
 echo " EVO_ROOT      : $EVO_ROOT"
 echo " FW_DIR        : $FW_DIR"
 echo " ARTIFACTS_DIR : $ARTIFACTS_DIR"
 echo " CPUs / RAM    : $(nproc --all) threads / $(awk '/MemTotal:/ {printf "%d GiB", $2/1024/1024}' /proc/meminfo)"
 echo "============================================================"
 
-echo ">>> [1/5] Syncing Evolution X cnb + pinned roomservice.xml"
+echo ">>> [1/5] Syncing Evolution X $EVO_BRANCH + $ROOMSERVICE"
 # On GCP (high bandwidth to android.googlesource.com), NET_JOBS=8 is fast and safe; override via NET_JOBS=...
 NET_JOBS="${NET_JOBS:-8}" "$SCRIPT_DIR/sync.sh"
 

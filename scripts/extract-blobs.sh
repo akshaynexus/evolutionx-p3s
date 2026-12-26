@@ -4,21 +4,9 @@
 #
 set -euo pipefail
 
-if [ -z "${EVO_ROOT:-}" ]; then
-  if [ -d /mnt/disks/build/evox-cnb ]; then
-    EVO_ROOT="/mnt/disks/build/evox-cnb"
-  else
-    EVO_ROOT="${HOME}/builds/evox-cnb"
-  fi
-fi
-
-if [ -n "${1:-}" ]; then
-  DUMP_DIR="$1"
-elif [ -d /mnt/disks/build/p3s-firmware/dump ]; then
-  DUMP_DIR="/mnt/disks/build/p3s-firmware/dump"
-else
-  DUMP_DIR="${HOME}/builds/p3s-firmware/dump"
-fi
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/branch-config.sh"
+DUMP_DIR="${1:-$FW_DIR/dump}"
 
 if [ ! -d "$DUMP_DIR/vendor" ]; then
   echo "ERROR: Expected stock vendor dump at $DUMP_DIR/vendor" >&2

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# Evolution X Android 17 (cnb / cp2a) build helper for Samsung Galaxy S21 Ultra Exynos (p3s).
+# Evolution X Android 17 (cnb or cnb-q2) build helper for Samsung Galaxy S21 Ultra Exynos (p3s).
 #
 # Auto-tunes for both high-RAM cloud build VMs (e.g. GCP 64-96 vCPU / 256+ GiB RAM)
 # and 30-32 GiB laptops (with an isolated 95%-RAM-capped systemd user scope).
 #
 # Usage:
-#   ./scripts/build.sh              -> lunch lineage_p3s-cp2a-userdebug && m evolution
+#   ./scripts/build.sh              -> lunch the selected userdebug target && m evolution
 #   ./scripts/build.sh all          -> evolution + recoveryimage + boot/vendor_boot/dtbo/vbmeta
 #   ./scripts/build.sh recovery     -> recoveryimage
 #   ./scripts/build.sh boot         -> bootimage vendorbootimage dtboimage
@@ -35,16 +35,15 @@ if [ "$MEM_GB" -lt 64 ] && [ -z "${EVOX_IN_MEM_SCOPE:-}" ] && [ "${EVOX_DISABLE_
   fi
 fi
 
-if [ -d /mnt/disks/build ]; then
-  BASE_DIR="/mnt/disks/build"
-else
-  BASE_DIR="${HOME}/builds"
-fi
-
-EVO_ROOT="${EVO_ROOT:-$BASE_DIR/evox-cnb}"
-CCACHE_DISK="${CCACHE_DISK:-$BASE_DIR/evox-ccache}"
-ARTIFACTS_DIR="${ARTIFACTS_DIR:-$BASE_DIR/evox-p3s-artifacts}"
-LUNCH_TARGET="${LUNCH_TARGET:-lineage_p3s-cp2a-userdebug}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/branch-config.sh"
+case "$LUNCH_TARGET" in
+  lineage_p3s-"$TARGET_CONFIG"-*) ;;
+  lineage_p3s-cp2a-*|lineage_p3s-cp4a-*)
+    echo "ERROR: $LUNCH_TARGET conflicts with $EVO_BRANCH ($TARGET_CONFIG)." >&2
+    exit 1
+    ;;
+esac
 
 TOTAL_CPUS="$(nproc --all)"
 JOBS="${JOBS:-$TOTAL_CPUS}"
@@ -58,7 +57,7 @@ if [ "$MEM_GB" -ge 128 ]; then
   # On >=128 GiB cloud VMs, prefer uncompressed /dev/shm/ccache if /dev/shm has >=64 GiB free.
   SHM_AVAIL_GB="$(df -BG /dev/shm 2>/dev/null | awk 'NR==2 {gsub("G","",$4); print $4}' || echo 0)"
   if [ -z "${CCACHE_DIR:-}" ] && [ "${SHM_AVAIL_GB:-0}" -ge 64 ]; then
-    CCACHE_DIR="/dev/shm/ccache"
+    CCACHE_DIR="$CCACHE_RAM"
     CCACHE_COMPRESS="${CCACHE_COMPRESS:-0}"
   else
     CCACHE_DIR="${CCACHE_DIR:-$CCACHE_DISK}"
@@ -130,7 +129,7 @@ fi
 "$CCACHE_EXEC" -M "$CCACHE_SIZE" >/dev/null
 
 # If using RAM ccache, seed from disk cache on start and flush back on exit.
-if [ "$CCACHE_DIR" = "/dev/shm/ccache" ] && [ -d "$CCACHE_DISK" ]; then
+if [ "$CCACHE_DIR" = "$CCACHE_RAM" ] && [ -d "$CCACHE_DISK" ]; then
   if [ -z "$(ls -A "$CCACHE_DIR" 2>/dev/null)" ] && [ -n "$(ls -A "$CCACHE_DISK" 2>/dev/null)" ]; then
     rsync -a "$CCACHE_DISK/" "$CCACHE_DIR/" || true
   fi
@@ -142,7 +141,7 @@ LOGFILE="$EVO_ROOT/livelog"
 exec > >(tee -a "$LOGFILE") 2>&1
 
 echo "=== Evolution X p3s build ($(date -Iseconds)) ==="
-echo "EVO_ROOT=$EVO_ROOT"
+echo "EVO_BRANCH=$EVO_BRANCH  EVO_ROOT=$EVO_ROOT"
 echo "LUNCH_TARGET=$LUNCH_TARGET  JOBS=$JOBS  MEM_GB=${MEM_GB}G  JAVA_XMX=${JAVA_XMX:-soong-default}"
 echo "CCACHE_DIR=$CCACHE_DIR ($CCACHE_SIZE, compress=${CCACHE_COMPRESS:-false})  SCOPE=${EVOX_IN_MEM_SCOPE:-0}"
 

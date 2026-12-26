@@ -1,20 +1,35 @@
-# Evolution X Branch Evaluation (`cnb` vs `cnb-q2`)
+# Android 17 branch selection for p3s
 
-Evaluated on 2026-12-22 against `https://github.com/Evolution-X/manifest` and `https://github.com/Evolution-X/vendor_evolution`.
+The default `cnb` profile retains the released 12.5 configuration. Select `EVO_BRANCH=cnb-q2` for the experimental 12.6 QPR2 port. The hardware report, installation guide and published checksums cover `cnb` only.
 
-## Decision: Use `cnb`
-
-**Selected base:** `cnb` (`Evolution-X/manifest` commit `201768fd`, `Evolution-X/vendor_evolution` commit `be548985`).
-
-| Criterion | `cnb` | `cnb-q2` |
+| Setting | `cnb` | `cnb-q2` |
 | --- | --- | --- |
-| AOSP base tag | `refs/tags/android-17.0.0_r1` | `refs/tags/android-17.0.0_r2` |
-| Lineage base branch | `refs/heads/lineage-24.0` | `refs/heads/lineage-24.2` (mixed pins to `lineage-24.0`) |
-| Release config (`lunch`) | `cp2a` (`lineage_p3s-cp2a-userdebug`) | QPR2 bringup |
-| Evolution X version | `12.5` (actively updated 2026-12-21) | Early bringup (last `vendor_evolution` commit 2026-12-16: initial rebrand) |
-| Feature completeness in `snippets/evolution.xml` | Complete (`art`, `external/FadingEdgeLayout`, `external/bouncycastle`, `external/libpng`, `external/pffft`, `external/piex`, `external/steam-audio`, `frameworks/opt/net/wifi`, `evolution/OTA`, `vendor/gms`, etc.) | Incomplete: multiple Evolution X forks reverted to AOSP/Lineage (`art`, `external/*`, `frameworks/opt/net/wifi`, `system/libhwbinder`, `system/memory/libmeminfo`, `evolution/OTA`) |
-| Samsung SLSI / `lineage24-p3s` compatibility | Exact match (`android-17.0.0_r1` / `lineage-24.0` / `cp2a`) | Unverified against `lineage-24.0` Samsung SLSI HALs (`hardware/samsung_slsi-linaro/*` only has `lineage-24.0`) |
+| Evolution-X manifest | [cnb](https://github.com/Evolution-X/manifest/tree/cnb), tracking the branch | [196dcc31](https://github.com/Evolution-X/manifest/tree/196dcc31c83f8d9e3cb4aa937efb2a5de03702f7), pinned |
+| Default AOSP tag | `android-17.0.0_r1` | `android-17.0.0_r2` |
+| Default Lineage branch | `lineage-24.0` | `lineage-24.2` with explicit 24.0 dependencies |
+| Release config | `cp2a` | `cp4a` |
+| Source directory under `BASE_DIR` | `evox-cnb` | `evox-cnb-q2` |
+| Artifact directory | `evox-p3s-artifacts` | `evox-p3s-artifacts-q2` |
+| Firmware workspace | `p3s-firmware` | `p3s-firmware-q2` |
+| Disk cache | `evox-ccache` | `evox-ccache-q2` |
 
-## Summary
+`BASE_DIR` defaults to `/mnt/disks/build` when present and `$HOME/builds` otherwise. Set `EVO_BRANCH` for every step, including optional blob extraction. Use separate directories when overriding `EVO_ROOT`, `ARTIFACTS_DIR`, `FW_DIR` or cache paths. The scripts check the existing manifest and vendor target before changing a tree. A previous QPR2 manifest revision needs an explicit update or a new source directory.
 
-`cnb-q2` is still in early bringup and lacks several core Evolution X repositories and matching `lineage-24.2` Samsung SLSI HAL branches. `cnb` is stable, complete, matches the requested `lunch lineage_p3s-cp2a-userdebug` target, and aligns directly with the `lineage-24.0` Exynos 2100 HAL stack.
+## Pinned QPR2 source
+
+The 2026-12-26 evaluation used [Evolution-X/build](https://github.com/Evolution-X/build/blob/53d4855eca6a70b7b807ec7d4159d96127d252f0/core/build_id.mk) (`CP4A.261205.010`), [vendor target](https://github.com/Evolution-X/vendor_evolution/blob/15000cc3411b2b84baa7f3c44b85dfd54bf487a1/vars/aosp_target_release) and [version](https://github.com/Evolution-X/vendor_evolution/blob/15000cc3411b2b84baa7f3c44b85dfd54bf487a1/config/version.mk) (12.6). Both the platform and vendor release definitions select `cp4a`. The lunch target is `lineage_p3s-cp4a-userdebug`.
+
+`scripts/sync.sh` initializes the upstream manifest at its commit, then installs two local manifests.
+
+- [cnb-q2-pins.xml](../manifests/cnb-q2-pins.xml) pins all 308 branch and review refs by name and path. The upstream manifest supplies the other fixed SHA and release tags. It also supplies the build links, project groups and remote definitions. In the default Linux checkout, `repo manifest` resolves 325 projects to SHAs including the device trees, 949 to the Android 17 r2 tag and one to the upstream Android 11 tag.
+- [roomservice-cnb-q2.xml](../manifests/roomservice-cnb-q2.xml) pins 16 additional projects. The [common](https://github.com/EvolutionXS21UE/device_samsung_universal2100-common/pull/1) and [device](https://github.com/EvolutionXS21UE/device_samsung_p3s/pull/1) PR heads are fetchable before merge. Their destination is `cnb-q2`. Branch-based roomservice needs the common change first. The other six Samsung forks start from their existing `cnb` SHA. Seven external SLSI projects use `lineage-24.0`, the available Android 17 HAL branch. PhhIms uses its pinned `main` commit and recursive submodules.
+
+When refreshing QPR2, update the manifest SHA and its project pins together. Resolve each moving project ref from the selected upstream manifest, preserving path overrides for projects with multiple checkouts. After merging the two device changes, move their pins to the accepted commits on `refs/heads/cnb-q2`. A full sync can produce a flattened all-SHA snapshot with `repo manifest -r -o /path/to/snapshot.xml`. Keep the physical SIM patch with that snapshot because `repo manifest` records commits only.
+
+## Compatibility checks and limits
+
+- The pinned [Evolution X snippet](https://github.com/Evolution-X/manifest/blob/196dcc31c83f8d9e3cb4aa937efb2a5de03702f7/snippets/evolution.xml) includes ART, Evolver, Wi-Fi, GMS, pixel-style, SettingsGoogle and SystemUIGoogle. OTA metadata uses upstream's explicit `cnb` and `cnb-vanilla` refs. The profile remains unofficial. Upstream provides libpng and pffft through AOSP.
+- [Gboard's null WindowManager guard](https://github.com/Evolution-X/frameworks_base/blob/56f67c54fe13a98d5e6622c149e43e0b9f8fff95/core/java/com/android/internal/policy/AxDialogBlurController.java) is present. The [telephony patch](../project-patches/frameworks_opt_telephony.patch) applies to both releases and keeps disabled physical SIMs visible when eUICC management is unavailable.
+- The device retains the stock firmware base, camera IDs 50 and 52, high-frame-rate video, fingerprint calibration and Direct Boot, AOD behavior, SamsungDAP and the global session-0 SoundBoosterPlus effect. The graphics HAL update [9238b4f](https://github.com/LineageOS/android_hardware_samsung_slsi-linaro_graphics/commit/9238b4f843904b537062d4bf756d80d3b0f3763b) retains the original `modeset_only` fallback.
+- QPR2 still defines the HIDL audio 7.0 implementations and the AIDL versions used for fingerprint, camera, composer and Lineage health. Its [level 7 matrix](https://github.com/Evolution-X/hardware_interfaces/blob/d8a358f49e2430bd0d95fb083c194a1b124a4da0/compatibility_matrices/Android.bp) retains the 5.4 kernel profile. The 5.4.305 kernel exceeds the 5.4.302 minimum. The static defconfig comparison accounts for `CONFIG_AS_IS_LLVM` being derived from `LLVM_IAS=1`.
+- A focused source sync and offline checks passed. A full ROM build, generated VINTF check and SM-G998B testing remain pending. Verify audio and notifications, fingerprint after reboot and from AOD, all camera IDs, the keyboard, SIM visibility and IMS calling before a release.

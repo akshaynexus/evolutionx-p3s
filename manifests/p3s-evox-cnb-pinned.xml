@@ -6,6 +6,7 @@
   <remote name="evo-devices-bka" fetch="https://github.com/Evolution-X-Devices" revision="refs/heads/bka"/>
   <remote name="evo-gt" fetch="https://gitea.com/Evolution-X" revision="refs/heads/cnb"/>
   <remote name="evo-tensor" fetch="https://git.evolution-x.org/Evolution-X-Tensor" revision="refs/heads/cnb"/>
+  <remote name="evox-p3s" fetch="https://github.com/EvolutionXS21UE/"/>
   <remote name="exy" fetch="https://github.com/"/>
   <remote name="gh" fetch="https://github.com/"/>
   <remote name="github" fetch=".." review="review.lineageos.org"/>
@@ -178,6 +179,7 @@
   <project name="LineageOS/android_packages_apps_LineageCustomizer" path="packages/apps/LineageCustomizer" revision="6102f87aabca712bd6886e11bd9a25b1132d40d9" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
   <project name="LineageOS/android_packages_apps_ManagedProvisioning" path="packages/apps/ManagedProvisioning" revision="12cd4e297e6fcdd6cd33b91e81a767506f786956" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0" groups="pdk-fs"/>
   <project name="LineageOS/android_packages_apps_Messaging" path="packages/apps/Messaging" revision="fdd09215cc9fde3d3d380c92797a9ab6895cc29f" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0" groups="pdk-fs"/>
+  <project name="krazey/ims" path="packages/apps/PhhIms" remote="gh" revision="a3fec01ebc4f51c39026565c4a451fef454637fa" upstream="refs/heads/main" groups="local::roomservice"/>
   <project name="LineageOS/android_packages_apps_Profiles" path="packages/apps/Profiles" revision="ccdf31e57ee92f0d482fd2e8e2fede8871ca32d1" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
   <project name="LineageOS/android_packages_apps_Recorder" path="packages/apps/Recorder" revision="28c19e7e57839cb28c924b2bea9f34846966e6ca" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
   <project name="LineageOS/android_packages_apps_Seedvault" path="packages/apps/Seedvault" revision="cd6ab3fa1631d8c230b16a66239faca1e370b27e" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
