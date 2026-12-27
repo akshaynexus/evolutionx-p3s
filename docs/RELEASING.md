@@ -1,0 +1,84 @@
+# Stable Android 17 releases
+
+The stable server at [evolutionx.appaiproxy.com](https://evolutionx.appaiproxy.com/) serves unofficial Evolution X 12.5 (`cnb`, Android 17, SDK 37). QPR2 development stays in the separate `cnb-q2` tree.
+
+| Phone | Build variant | Samsung product | Product directory | New SourceForge and R2 prefix |
+| --- | --- | --- | --- | --- |
+| SM-G998B or SM-G998B/DS | `p3s` | `p3sxxx` | `out/target/product/p3s` | `p3s/v12.5-YYYYMMDD-p3s/` |
+| SM-G998N, Korea | `p3sks` | `p3sksx` | `out-p3sks/target/product/p3s` | `p3sks/v12.5-YYYYMMDD-p3sks/` |
+
+Both products use `PRODUCT_DEVICE=p3s`. The [Korean device definition](https://github.com/EvolutionXS21UE/device_samsung_p3s/blob/f973d4b1befdf3d4712d2982400edbf70f23f44c/lineage_p3sks.mk) selects a different model, one SIM slot, Korean vendor files and stock DTBO. The Android Updater reads the system model to choose the feed. Check model assertions in recovery as well, including for manual installs.
+
+## Build
+
+From this repository select the stable source directory and sync once. Use a clean source tree for a new sync and keep any local Android tree changes backed up.
+
+```bash
+export EVO_BRANCH=cnb
+export EVO_ROOT=/mnt/seagate/builds/evox-cnb
+./scripts/sync.sh
+./scripts/release.sh build both
+```
+
+With an existing synced tree, skip sync. Use `build p3s` or `build p3sks` for a single target. The script applies the matching patches, builds sequentially and verifies each full ZIP. It leaves the outputs local. Set `BASE_DIR` to choose a parent for the firmware and artifact directories. For `both`, leave per-variant paths and lunch targets unset.
+
+The international build uses the existing SM-G998B vendor repositories. The Korean build stages private files under `vendor/samsung/p3sks` from Samsung KOO firmware with AP/BL `G998NKSSCHZA9` and CP `G998NKOSCHZA5`. Allow space for the stock download, extraction and a second Android output tree. See [Korean device preparation](https://github.com/EvolutionXS21UE/device_samsung_p3s/blob/f973d4b1befdf3d4712d2982400edbf70f23f44c/korea/README.md) for the stock file checks. Keep stock dumps, signing keys and build outputs private.
+
+## Phone checks
+
+1. Inspect the ZIP metadata and the beginning of `META-INF/com/google/android/updater-script`. Verify that model checks precede partition writes. In recovery confirm `ro.boot.em.model` and `ro.boot.bootloader` on each target. Check the Korean baseband separately. Verify DTBO compatibility, encrypted data access, cold boot, SELinux enforcing, SIM count, calls, SMS, IMS, data, NFC, fingerprint and cameras before distributing a Korean build.
+2. On the bundled kernel, forget the network and connect to a 5 GHz WPA3-Personal-only AP with protected management frames required. Confirm SAE, IP connectivity, reconnect after a reboot, and test WPA2/WPA3 transition and WPA2 on 2.4 and 5 GHz. Test a non-DFS channel first, then the reporter's original channel. Check `adb shell cmd wifi status`. If association fails, review a redacted Wi-Fi log for `nl80211`, `SAE` or `-22`. Keep passwords, SSIDs and MAC addresses private.
+3. On a test phone already running the new Updater, check for a newer build, read the notes, pause and resume the download, then verify installation through recovery and boot with data intact. A current build should show no update. The December 24 and 26 builds need [one manual upgrade](INSTALL.md#updating-later).
+
+## Publish
+
+The [December 26 release](https://evolutionx.appaiproxy.com/p3s) uses a public Android test key. Its signature can check compatibility but cannot establish who created an update. Plan a migration to privately controlled release keys and test the trust transition in both the running system and recovery. Never disable signature checks. See [Android build signing](https://source.android.com/docs/core/ota/sign_builds).
+
+1. Write release notes in `ota/changelogs/p3s.txt` or `ota/changelogs/p3sks.txt`. Put the ZIP's eight-digit date on the first line. The Korean channel stays empty until a tested release is explicitly published.
+2. Configure SourceForge SSH access for `SF_USER` (default `akshaynexus`). For OTA publication use Python 3.11+ with `boto3>=1.40` and export `CLOUDFLARE_ACCOUNT_ID`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` from a secret manager. Use an [R2 object read/write key](https://developers.cloudflare.com/r2/api/tokens/) scoped to `evolutionx-p3s-cnb`. Routine releases need no DNS or Workers credentials.
+3. Choose the tested variant. Use `both` only when both builds are ready. Each channel publishes independently.
+
+```bash
+./scripts/release.sh verify p3s
+./scripts/release.sh publish p3s
+```
+
+For SourceForge alone use `./scripts/release.sh sourceforge both`. To inspect staging without contacting SourceForge, pass the matching tag and product directory to `scripts/upload-sourceforge.sh` followed by `--stage` and a fresh directory. Staging links the existing files and builds the Odin tar and checksum list.
+
+Publication uploads each variant's bundle to SourceForge, verifies ranged reads, then uploads a single ZIP to R2 in four concurrent 32 MiB parts. The publisher checks the primary download before conditionally replacing that device's feed object. It rejects rollbacks, incremental packages, mismatched models and changed bytes under an existing filename. If SourceForge is still replicating, retry only the R2 step after it finishes.
+
+```bash
+EVO_VARIANT=p3s ./scripts/ota.py "$EVO_ROOT/out/target/product/p3s" --publish
+EVO_VARIANT=p3sks ./scripts/ota.py "$EVO_ROOT/out-p3sks/target/product/p3s" --publish
+```
+
+The original December 26 international ZIP keeps its pre-existing path and is pinned by SHA-256. New releases always have a variant prefix. Keep older ZIPs available for downloads already in progress. Remove unreferenced releases deliberately after checking retention and account usage.
+
+## Update service
+
+The read-only Worker maps a single private R2 record per device to the [Evolution X](https://github.com/Evolution-X/packages_apps_Updater/blob/cnb/README.md) and [LineageOS](https://github.com/LineageOS/android_packages_apps_Updater#server-requirements) response formats. These endpoints serve Evolution X packages only.
+
+| View | International | Korean |
+| --- | --- | --- |
+| Downloads | [p3s](https://evolutionx.appaiproxy.com/p3s) | [p3sks](https://evolutionx.appaiproxy.com/p3sks) |
+| Evolution X | [p3s.json](https://evolutionx.appaiproxy.com/builds/p3s.json) | [p3sks.json](https://evolutionx.appaiproxy.com/builds/p3sks.json) |
+| Release notes | [p3s.txt](https://evolutionx.appaiproxy.com/changelogs/p3s.txt) | [p3sks.txt](https://evolutionx.appaiproxy.com/changelogs/p3sks.txt) |
+| LineageOS format | [p3s builds](https://evolutionx.appaiproxy.com/api/v2/devices/p3s/builds) | [p3sks builds](https://evolutionx.appaiproxy.com/api/v2/devices/p3sks/builds) |
+
+The private [APAC bucket](https://developers.cloudflare.com/r2/reference/data-location/) and Worker are already deployed. Use Wrangler 4 with `wrangler deploy --config ota/wrangler.jsonc` only for service changes. Keep the bucket private, the Worker on the custom hostname and the preview URLs disabled.
+
+Browsers can fetch a complete file. The Updater runs four 8 MiB ranges in parallel, writes a contiguous prefix for resume and retries a failed range at the same path on SourceForge. Aligned blocks share the [local Cloudflare cache](https://developers.cloudflare.com/workers/runtime-apis/cache/). Check `X-OTA-Cache` on a repeated aligned range. Metadata always bypasses the cache.
+
+One 3.07 GB ZIP costs an estimated $0 while the account remains within [R2 Standard's free allowances](https://developers.cloudflare.com/r2/pricing/). Three such ZIPs take about 9.22 GB before any other objects. A complete update uses 367 Worker requests and up to 734 R2 reads before retries and feed checks. [Workers Free](https://developers.cloudflare.com/workers/platform/limits/) permits 100,000 requests per day across the account, about 272 downloads before other traffic. Check daily usage before a large release. A direct SourceForge link remains available if the Worker hits its daily quota.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+node tests/ota-worker.test.mjs
+python3 tests/sae-offload.py
+./tests/download.sh
+python3 -B "$EVO_ROOT/device/samsung/p3s/korea/test_variant.py"
+```
+
+The last three commands use a patched stable Android tree. The driver test exercises the actual kernel SAE feature test with and without offload. The downloader test uses a host JDK and simulated HTTPS responses.

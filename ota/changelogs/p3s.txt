@@ -1,0 +1,8 @@
+Evolution X 12.5 • Android 17 • 20261226
+Samsung Galaxy S21 Ultra Exynos (SM-G998B and SM-G998B/DS)
+
+This is the existing unofficial stable release. It includes the Gboard window fix.
+It predates the new update server and WPA3 fix. Install the first build with the new Updater manually through Evolution X Recovery.
+
+For SM-G998B and SM-G998B/DS only. Never flash this ZIP on SM-G998N.
+This release uses public Android test keys. Compare its SHA-256 with the original release checksum before installing.

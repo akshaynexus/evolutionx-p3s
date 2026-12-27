@@ -1,1 +1,4 @@
 frameworks/opt/telephony frameworks_opt_telephony.patch
+kernel/samsung/universal2100 bcmdhd-sae-offload.patch cnb
+device/samsung/universal2100-common p3s-model-assert.patch cnb
+packages/apps/Updater updater-cnb.patch cnb

@@ -1,0 +1,396 @@
+Use the unofficial stable p3s update server and validate downloads before
+passing them to Android's existing package signature verifier. Fetch four
+bounded ranges at a time and retry missing ranges on the other mirror.
+Keep the normal client for other hosts and the normal local install path.
+
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -22,7 +22,7 @@
+         Optional placeholders replaced at runtime:
+           {device} - Device name
+     -->
+-    <string name="updater_server_url" translatable="false">https://raw.githubusercontent.com/Evolution-X/OTA/cnb/builds/{device}.json</string>
++    <string name="updater_server_url" translatable="false">https://evolutionx.appaiproxy.com/builds/{device}.json</string>
+ 
+     <string name="verification_failed_notification">Verification failed</string>
+     <string name="verifying_download_notification">Verifying update</string>
+@@ -113,7 +113,7 @@
+     <string name="menu_stream_updates_summary">Install updates while downloading. Disable to save update packages for export.</string>
+     <string name="menu_delete_update">Delete</string>
+     <string name="menu_export_update">Export update</string>
+-    <string name="menu_changelog_url" translatable="false">https://raw.githubusercontent.com/Evolution-X/OTA/cnb/changelogs/<xliff:g id="device_name">%1$s</xliff:g>.txt</string>
++    <string name="menu_changelog_url" translatable="false">https://evolutionx.appaiproxy.com/changelogs/<xliff:g id="device_name">%1$s</xliff:g>.txt</string>
+     <string name="menu_view_downloads">View on <xliff:g id="brand_name" example="LineageOS">%1$s</xliff:g> Downloads</string>
+     <string name="menu_metered_network_warning">Metered network warning</string>
+     <string name="menu_metered_network_warning_summary">Warn before downloading over mobile data</string>
+@@ -139,9 +139,9 @@
+     <string name="build_date">Build date</string>
+     <string name="security_update">Security update</string>
+     <string name="report_issues">Report issues</string>
+-    <string name="report_issue_url" translatable="false">https://wiki.evolution-x.org/reporting-a-bug</string>
++    <string name="report_issue_url" translatable="false">https://github.com/akshaynexus/evolutionx-p3s/issues</string>
+     <string name="header_review_updates">Review updates and recent changes on</string>
+-    <string name="header_download_url" translatable="false">evolution-x.org</string>
++    <string name="header_download_url" translatable="false">evolutionx.appaiproxy.com</string>
+     <string name="found_bug">Found a bug? Report it with our bug report guide:</string>
+ 
+     <string name="updates_zero_state_title">No updates available</string>
+@@ -195,7 +195,7 @@
+ 
+     <string name="blocked_update_dialog_title">Update blocked</string>
+     <string name="blocked_update_dialog_message">This update cannot be installed using the updater app.  Please read <xliff:g id="info_url">%1$s</xliff:g> for more information.</string>
+-    <string name="blocked_update_info_url" translatable="false">https://evolution-x.org/devices/<xliff:g id="device_name">%1$s</xliff:g></string>
++    <string name="blocked_update_info_url" translatable="false">https://github.com/akshaynexus/evolutionx-p3s/blob/main/docs/INSTALL.md</string>
+ 
+     <string name="blocked_update_dialog_title_downgrade">Downgrade blocked</string>
+     <string name="blocked_update_dialog_message_downgrade">This update is older than the current system and cannot be installed.</string>
+diff --git a/app/src/main/res/values/config.xml b/app/src/main/res/values/config.xml
+--- a/app/src/main/res/values/config.xml
++++ b/app/src/main/res/values/config.xml
+@@ -5,5 +5,5 @@
+ -->
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+     <!-- URL template for opening the device-specific downloads page from the update menu. -->
+-    <string name="menu_downloads_url" translatable="false">https://evolution-x.org/devices/<xliff:g id="device_name">%1$s</xliff:g></string>
++    <string name="menu_downloads_url" translatable="false">https://evolutionx.appaiproxy.com/<xliff:g id="device_name">%1$s</xliff:g></string>
+ </resources>
+diff --git a/app/src/main/java/org/evolution/updater/deviceinfo/DeviceInfoUtils.kt b/app/src/main/java/org/evolution/updater/deviceinfo/DeviceInfoUtils.kt
+--- a/app/src/main/java/org/evolution/updater/deviceinfo/DeviceInfoUtils.kt
++++ b/app/src/main/java/org/evolution/updater/deviceinfo/DeviceInfoUtils.kt
+@@ -15,8 +15,6 @@
+     private const val PROP_ALLOW_MAJOR_UPGRADES = "evolution.updater.allow_major_upgrades"
+     private const val PROP_BUILD_DATE = "ro.build.date.utc"
+     private const val PROP_BUILD_VERSION = "ro.modversion"
+-    private const val PROP_DEVICE = "ro.evolution.device"
+-    private const val PROP_NEXT_DEVICE = "ro.updater.next_device"
+     private const val PROP_UPDATER_ALLOW_DOWNGRADING = "evolution.updater.allow_downgrading"
+     private const val PROP_UPDATER_URI = "evolution.updater.uri"
+     private const val PROP_UPDATE_RECOVERY = "persist.vendor.recovery_update"
+@@ -35,7 +33,11 @@
+     val buildVersion: String = SystemProperties.get(PROP_BUILD_VERSION, "")
+ 
+     @JvmStatic
+-    val device: String = SystemProperties.get(PROP_NEXT_DEVICE, SystemProperties.get(PROP_DEVICE))
++    val device: String = when (SystemProperties.get("ro.product.system.model", Build.MODEL)) {
++        "SM-G998N" -> "p3sks"
++        "SM-G998B", "SM-G998B/DS" -> "p3s"
++        else -> "unsupported"
++    }
+ 
+     @JvmStatic
+     val isABDevice: Boolean = SystemProperties.getBoolean(PROP_AB_DEVICE, false)
+diff --git a/app/src/main/java/org/evolution/updater/data/UpdatesRepository.kt b/app/src/main/java/org/evolution/updater/data/UpdatesRepository.kt
+--- a/app/src/main/java/org/evolution/updater/data/UpdatesRepository.kt
++++ b/app/src/main/java/org/evolution/updater/data/UpdatesRepository.kt
+@@ -72,7 +72,7 @@
+ 
+         val networkIds = networkUpdates.map { it.downloadId }.toSet()
+ 
+-        if (localUpdates.isNotEmpty() && networkUpdates.any { it.downloadId !in localUpdates }) {
++        if (networkUpdates.any { it.downloadId !in localUpdates }) {
+             notificationHelper.showNewUpdatesNotification()
+         }
+ 
+diff --git a/app/src/main/java/org/evolution/updater/data/ChangelogRepository.kt b/app/src/main/java/org/evolution/updater/data/ChangelogRepository.kt
+--- a/app/src/main/java/org/evolution/updater/data/ChangelogRepository.kt
++++ b/app/src/main/java/org/evolution/updater/data/ChangelogRepository.kt
+@@ -72,11 +72,11 @@
+             if (contentLength > MAX_RESPONSE_BYTES) {
+                 throw IOException("Changelog response is too large: $contentLength bytes")
+             }
+-            val bytes = body.source().readByteArray(MAX_RESPONSE_BYTES + 1)
+-            if (bytes.size > MAX_RESPONSE_BYTES) {
++            val source = body.source()
++            if (source.request(MAX_RESPONSE_BYTES + 1)) {
+                 throw IOException("Changelog response exceeds $MAX_RESPONSE_BYTES bytes")
+             }
+-            bytes.decodeToString()
++            source.readByteArray().decodeToString()
+         }
+     }
+ 
+diff --git a/app/src/main/java/org/evolution/updater/data/source/network/UpdatesNetworkDataSource.kt b/app/src/main/java/org/evolution/updater/data/source/network/UpdatesNetworkDataSource.kt
+--- a/app/src/main/java/org/evolution/updater/data/source/network/UpdatesNetworkDataSource.kt
++++ b/app/src/main/java/org/evolution/updater/data/source/network/UpdatesNetworkDataSource.kt
+@@ -43,6 +43,20 @@
+             response.body?.string() ?: throw IOException("Empty response body")
+         }
+ 
+-        return Json.decodeFromString<NetworkUpdates>(responseBody).response
++        return Json.decodeFromString<NetworkUpdates>(responseBody).response.onEach { update ->
++            val variant = DeviceInfoUtils.device
++            val pattern = Regex("EvolutionX-17[.]0-([0-9]{8})-${variant}-12[.]5-Unofficial[.]zip")
++            val date = pattern.matchEntire(update.filename)?.groupValues?.get(1)
++                ?: throw IOException("Wrong OTA model or version")
++            val target = "https://evolutionx.appaiproxy.com/$variant/v12.5-$date-$variant/${update.filename}"
++            val original = "https://evolutionx.appaiproxy.com/v12.5-20261226-p3s/" +
++                "EvolutionX-17.0-20261226-p3s-12.5-Unofficial.zip"
++            if ((update.download != target && !(variant == "p3s" && date == "20261226" && update.download == original)) ||
++                !update.sha256.matches(Regex("[0-9a-fA-F]{64}")) || update.size <= 0 ||
++                update.version != "12.5" || update.osSdkLevel != 37
++            ) {
++                throw IOException("Invalid stable p3s OTA metadata")
++            }
++        }
+     }
+ }
+diff --git a/app/src/main/java/org/evolution/updater/download/DownloadClient.java b/app/src/main/java/org/evolution/updater/download/DownloadClient.java
+--- a/app/src/main/java/org/evolution/updater/download/DownloadClient.java
++++ b/app/src/main/java/org/evolution/updater/download/DownloadClient.java
+@@ -6,6 +6,7 @@
+ 
+ import java.io.File;
+ import java.io.IOException;
++import java.net.URL;
+ 
+ public interface DownloadClient {
+ 
+@@ -45,6 +46,7 @@
+ 
+     final class Builder {
+         private String mUrl;
++        private long mSize;
+         private File mDestination;
+         private DownloadClient.DownloadCallback mCallback;
+         private DownloadClient.ProgressListener mProgressListener;
+@@ -58,8 +60,20 @@
+             } else if (mCallback == null) {
+                 throw new IllegalStateException("No download callback defined");
+             }
++            if (mSize > 0 && mUrl.startsWith("https://evolutionx.appaiproxy.com/")) {
++                URL primary = new URL(mUrl);
++                URL mirror = new URL("https://downloads.sourceforge.net/project/evolutionx-p3s"
++                        + primary.getPath());
++                return new ParallelDownloadClient(primary, mirror, mSize, mDestination,
++                        mProgressListener, mCallback);
++            }
+             return new HttpURLConnectionClient(mUrl, mDestination, mProgressListener, mCallback,
+                     mUseDuplicateLinks);
++        }
++
++        public Builder setSize(long size) {
++            mSize = size;
++            return this;
+         }
+ 
+         public Builder setUrl(String url) {
+diff --git a/app/src/main/java/org/evolution/updater/download/ParallelDownloadClient.java b/app/src/main/java/org/evolution/updater/download/ParallelDownloadClient.java
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/java/org/evolution/updater/download/ParallelDownloadClient.java
+@@ -0,0 +1,165 @@
++/* SPDX-License-Identifier: Apache-2.0 */
++package org.evolution.updater.download;
++
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.FileOutputStream;
++import java.io.IOException;
++import java.io.InputStream;
++import java.net.HttpURLConnection;
++import java.net.URL;
++import java.security.MessageDigest;
++import java.security.NoSuchAlgorithmException;
++import java.util.ArrayDeque;
++import java.util.concurrent.ExecutionException;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
++import java.util.concurrent.Future;
++
++/** Fetch independent ranges but only ever commit a contiguous prefix to disk. */
++public final class ParallelDownloadClient implements DownloadClient {
++    private static final int LANES = 4;
++    private static final int BLOCK = 8 * 1024 * 1024;
++    private final URL primary;
++    private final URL fallback;
++    private final long size;
++    private final File file;
++    private final ProgressListener progress;
++    private final DownloadCallback callback;
++    private volatile boolean preferFallback;
++    private volatile boolean cancelled;
++    private Thread coordinator;
++
++    ParallelDownloadClient(URL primary, URL fallback, long size, File file,
++            ProgressListener progress, DownloadCallback callback) {
++        this.primary = primary;
++        this.fallback = fallback;
++        this.size = size;
++        this.file = file;
++        this.progress = progress;
++        this.callback = callback;
++    }
++
++    public static void checkDigest(File file, long expectedSize, String sha256) throws IOException {
++        if (file.length() != expectedSize) throw new IOException("Incorrect OTA size");
++        try (InputStream input = new FileInputStream(file)) {
++            MessageDigest digest = MessageDigest.getInstance("SHA-256");
++            byte[] buffer = new byte[128 * 1024];
++            int n;
++            while ((n = input.read(buffer)) != -1) digest.update(buffer, 0, n);
++            StringBuilder hex = new StringBuilder();
++            for (byte b : digest.digest()) hex.append(String.format("%02x", b & 255));
++            if (!sha256.equalsIgnoreCase(hex.toString())) throw new IOException("Incorrect OTA hash");
++        } catch (NoSuchAlgorithmException e) {
++            throw new IOException(e);
++        }
++    }
++
++    @Override public void start() { launch(false); }
++    @Override public void resume() { launch(true); }
++
++    private synchronized void launch(boolean resume) {
++        if (coordinator != null || cancelled) return;
++        coordinator = new Thread(() -> download(resume), "OTA download");
++        coordinator.start();
++    }
++
++    @Override public synchronized void cancel() {
++        cancelled = true;
++        if (coordinator != null) coordinator.interrupt();
++    }
++
++    private byte[] readRange(URL source, long start, int count) throws IOException {
++        long end = start + count - 1;
++        HttpURLConnection http = (HttpURLConnection) source.openConnection();
++        try {
++            http.setConnectTimeout(10000);
++            http.setReadTimeout(30000);
++            http.setRequestProperty("Accept-Encoding", "identity");
++            http.setRequestProperty("Range", "bytes=" + start + "-" + end);
++            String expected = "bytes " + start + "-" + end + "/" + size;
++            if (http.getResponseCode() != 206 || !"https".equals(http.getURL().getProtocol())
++                    || !expected.equals(http.getHeaderField("Content-Range"))) {
++                throw new IOException("Invalid OTA range response");
++            }
++            try (InputStream in = http.getInputStream()) {
++                byte[] data = new byte[count];
++                for (int pos = 0; pos < count; ) {
++                    if (cancelled || Thread.currentThread().isInterrupted()) {
++                        throw new IOException("Cancelled");
++                    }
++                    int n = in.read(data, pos, count - pos);
++                    if (n < 0) throw new IOException("Truncated OTA range");
++                    pos += n;
++                }
++                if (in.read() != -1) throw new IOException("Oversized OTA range");
++                return data;
++            }
++        } finally {
++            http.disconnect();
++        }
++    }
++
++    private byte[] fetch(long start, int count) throws IOException {
++        boolean mirror = preferFallback;
++        try {
++            return readRange(mirror ? fallback : primary, start, count);
++        } catch (IOException failed) {
++            if (cancelled || Thread.currentThread().isInterrupted()) throw failed;
++            byte[] data = readRange(mirror ? primary : fallback, start, count);
++            preferFallback = !mirror;
++            return data;
++        }
++    }
++
++    private synchronized FileOutputStream open(boolean resume) throws IOException {
++        if (cancelled) throw new IOException("Cancelled");
++        return new FileOutputStream(file, resume);
++    }
++
++    private void download(boolean resume) {
++        ExecutorService pool = Executors.newFixedThreadPool(LANES);
++        try {
++            if (resume && !file.isFile()) throw new IOException("No partial OTA");
++            long initial = resume ? file.length() : 0;
++            if (initial > size) throw new IOException("OTA is larger than expected");
++            long written = initial;
++            long next = initial;
++            long started = System.nanoTime();
++            ArrayDeque<Future<byte[]>> pending = new ArrayDeque<>();
++            try (FileOutputStream output = open(resume)) {
++                synchronized (this) {
++                    if (cancelled) throw new InterruptedException();
++                    callback.onResponse(name -> "Content-Length".equalsIgnoreCase(name)
++                            ? Long.toString(size) : null);
++                }
++                while (written < size) {
++                    while (next < size && pending.size() < LANES) {
++                        long start = next;
++                        int count = (int) Math.min(BLOCK - start % BLOCK, size - start);
++                        pending.add(pool.submit(() -> fetch(start, count)));
++                        next += count;
++                    }
++                    byte[] data = pending.remove().get();
++                    synchronized (this) {
++                        if (cancelled) throw new InterruptedException();
++                        output.write(data);
++                    }
++                    written += data.length;
++                    if (progress != null) {
++                        long millis = Math.max(1, (System.nanoTime() - started) / 1000000);
++                        long speed = (written - initial) * 1000 / millis;
++                        progress.update(written, size, speed, (size - written) / Math.max(1, speed));
++                    }
++                }
++            }
++        } catch (IOException | InterruptedException | ExecutionException error) {
++            callback.onFailure(cancelled);
++            return;
++        } finally {
++            pool.shutdownNow();
++        }
++        if (cancelled) callback.onFailure(true);
++        else callback.onSuccess();
++    }
++}
+diff --git a/app/src/main/java/org/evolution/updater/controller/UpdaterController.java b/app/src/main/java/org/evolution/updater/controller/UpdaterController.java
+--- a/app/src/main/java/org/evolution/updater/controller/UpdaterController.java
++++ b/app/src/main/java/org/evolution/updater/controller/UpdaterController.java
+@@ -18,6 +18,7 @@
+ import org.evolution.updater.data.source.local.UpdatesLocalDataSource;
+ import org.evolution.updater.data.source.local.UpdatesDatabase;
+ import org.evolution.updater.download.DownloadClient;
++import org.evolution.updater.download.ParallelDownloadClient;
+ import org.evolution.updater.misc.Utils;
+ import org.evolution.updater.util.SystemUpdateInfoPublisher;
+ 
+@@ -271,7 +272,7 @@
+             if (entry != null) {
+                 Update update = entry.mUpdate;
+                 File file = update.getFile();
+-                if (file.exists() && verifyPackage(file)) {
++                if (file.exists() && verifyPackage(file, update)) {
+                     file.setReadable(true, false);
+                     synchronized (entry) {
+                         entry.mUpdate = entry.mUpdate.withStatus(UpdateStatus.VERIFIED);
+@@ -292,8 +293,11 @@
+         }).start();
+     }
+ 
+-    private boolean verifyPackage(File file) {
++    private boolean verifyPackage(File file, Update update) {
+         try {
++            if (!Update.LOCAL_ID.equals(update.getDownloadId())) {
++                ParallelDownloadClient.checkDigest(file, update.getFileSize(), update.getDownloadId());
++            }
+             android.os.RecoverySystem.verifyPackage(file, null, null);
+             Log.e(TAG, "Verification successful");
+             return true;
+@@ -422,6 +426,7 @@
+         try {
+             downloadClient = new DownloadClient.Builder()
+                     .setUrl(entry.mUpdate.getDownloadUrl())
++                    .setSize(entry.mUpdate.getFileSize())
+                     .setDestination(entry.mUpdate.getFile())
+                     .setDownloadCallback(getDownloadCallback(downloadId))
+                     .setProgressListener(getProgressListener(downloadId))
+@@ -470,6 +475,7 @@
+             try {
+                 downloadClient = new DownloadClient.Builder()
+                         .setUrl(update.getDownloadUrl())
++                        .setSize(update.getFileSize())
+                         .setDestination(update.getFile())
+                         .setDownloadCallback(getDownloadCallback(downloadId))
+                         .setProgressListener(getProgressListener(downloadId))

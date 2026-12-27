@@ -6,12 +6,23 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/branch-config.sh"
-DUMP_DIR="${1:-$FW_DIR/dump}"
+DUMP_DIR="$(realpath -m "${1:-$FW_DIR/dump}")"
 
 if [ ! -d "$DUMP_DIR/vendor" ]; then
   echo "ERROR: Expected stock vendor dump at $DUMP_DIR/vendor" >&2
   echo "Usage: $0 /path/to/p3s-firmware/dump" >&2
   exit 1
+fi
+
+if [[ "$EVO_VARIANT" == p3sks ]]; then
+  shopt -s nullglob
+  ap=("$(realpath -m "$FW_DIR")"/unpacked/AP_G998NKSSCHZA9_*.tar.md5)
+  if (( ${#ap[@]} != 1 )); then
+    echo "Expected one Korean AP archive in $FW_DIR/unpacked" >&2
+    exit 1
+  fi
+  cd "$EVO_ROOT"
+  exec python3 device/samsung/p3s/korea/prepare.py "$DUMP_DIR/vendor" "${ap[0]}"
 fi
 
 echo "=== Verifying stock G998BXXSJHZC2 audio & haptic firmware checksums ==="

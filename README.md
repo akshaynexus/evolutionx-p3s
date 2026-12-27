@@ -8,8 +8,8 @@ Reproducible manifests, forward-ported Android 17 / Evolution X patches, curated
 
 | `EVO_BRANCH` | Evolution X | Lunch target | Status |
 | --- | --- | --- | --- |
-| `cnb` (default) | 12.5 | `lineage_p3s-cp2a-userdebug` | Released and tested on SM-G998B |
-| `cnb-q2` | 12.6 QPR2 | `lineage_p3s-cp4a-userdebug` | Source and manifest checks passed. Full build and device validation pending |
+| `cnb` (default) | 12.5 | `lineage_p3s-cp2a-userdebug` | Stable for SM-G998B, experimental SM-G998N target |
+| `cnb-q2` | 12.6 QPR2 | `lineage_p3s-cp4a-userdebug` | Primary development branch. Full build and device validation pending |
 
 For QPR2, run the following in a fresh shell with no previous `EVO_ROOT`, `LUNCH_TARGET` or output overrides. The scripts use a separate `evox-cnb-q2` tree, cache, firmware workspace and artifact directory.
 
@@ -51,12 +51,14 @@ All device, common, kernel, hardware, sepolicy, and vendor trees are maintained 
 
 Both profiles sync the Samsung forks from their pinned local manifests. The framework already includes the Gboard null-window fix on each branch. [The disabled physical SIM fix](https://github.com/Evolution-X/frameworks_opt_telephony/pull/3) still applies via `scripts/apply-patches.sh`, which skips a patch when the change is already present.
 
-## Prebuilt Release Downloads (cnb only)
+## Stable downloads and updates
 
-- **Recommended (single unsplit 2.9 GiB ROM ZIP + Odin tar + images):** **[SourceForge (`evolutionx-p3s / v12.5-20261224-p3s`)](https://sourceforge.net/projects/evolutionx-p3s/files/v12.5-20261224-p3s/)**
-- **Mirror (split ROM ZIP `.part00`/`.part01`):** **[GitHub Releases (`v12.5-20261224-p3s`)](https://github.com/akshaynexus/evolutionx-p3s/releases/tag/v12.5-20261224-p3s)**
+[Download the international SM-G998B / DS ZIP](https://evolutionx.appaiproxy.com/p3s) or use the [December 26 SourceForge mirror and matching recovery images](https://sourceforge.net/projects/evolutionx-p3s/files/v12.5-20261226-p3s/). Each host supplies one complete ZIP. The December 26 release predates the new Updater and the WPA3 fix. Follow the [one-time upgrade instructions](docs/INSTALL.md#updating-later).
 
-See [`docs/INSTALL.md`](docs/INSTALL.md) for flashing instructions.
+The [Korean SM-G998N channel](https://evolutionx.appaiproxy.com/p3sks) uses `p3sks`. It has no verified release. Never install the international ZIP or firmware on this model.
+
+See the [stable release guide](docs/RELEASING.md) for the build, verification and publishing commands. The stable server accepts only Android 17 `cnb` builds.
+
 
 ## Fast Cloud Build on GCP (Recommended — ~30–45 min end-to-end)
 
@@ -105,7 +107,7 @@ Requires Linux, ~300+ GB free disk, and 64 GB RAM (or 32 GB RAM + 48 GB NVMe swa
 
 ```bash
 ./scripts/sync.sh           # repo init Evolution-X cnb + sync EvolutionXS21UE/* trees (branch cnb)
-./scripts/apply-patches.sh  # applies the 1 remaining pending upstream Evolution X PR (auto-skips once merged)
+./scripts/apply-patches.sh  # applies shared and stable-only patches, skipping changes already present
 ./scripts/build.sh all      # lunch lineage_p3s-cp2a-userdebug && m evolution + recovery + images
 ```
 *(To re-extract `vendor/samsung/p3s` fresh from Samsung FUS `G998BXXSJHZC2`, run `./scripts/fetch-and-extract-blobs.sh`.)*
@@ -117,7 +119,8 @@ Requires Linux, ~300+ GB free disk, and 64 GB RAM (or 32 GB RAM + 48 GB NVMe swa
 | `manifests/roomservice.xml`, `manifests/roomservice-cnb-q2.xml` | Branch-specific pins for Samsung, the SLSI HALs and PhhIms |
 | `manifests/cnb-q2-pins.xml` | QPR2 local manifest locking upstream branch and review refs alongside the upstream release tags |
 | `manifests/p3s-evox-cnb-pinned.xml` | Full `repo manifest -r` commit-pinned snapshot of the synced Evolution X `cnb` tree |
-| `project-patches/` | Pending upstream Evolution X ROM PR patch (`frameworks_opt_telephony.patch` for [`frameworks_opt_telephony#3`](https://github.com/Evolution-X/frameworks_opt_telephony/pull/3)); [`frameworks_base#130`](https://github.com/Evolution-X/frameworks_base/pull/130) is already merged upstream, and all device/common/kernel/hardware/sepolicy/vendor changes live in [`EvolutionXS21UE`](https://github.com/EvolutionXS21UE) |
+| `project-patches/` | Shared SIM patch, stable Broadcom SAE fix, recovery model guards and Updater changes |
+| `ota/` | Read-only Cloudflare Worker, R2 configuration and release notes |
 | `scripts/` | Shared `branch-config.sh` and turnkey `gcp-setup.sh`, `gcp-full-build.sh`, `sync.sh`, `apply-patches.sh`, `fetch-and-extract-blobs.sh`, `extract-blobs.sh`, `build.sh`, `samfirm.py` |
 | `tests/` | Offline profile and manifest tests. Run `python3 -m unittest discover -s tests -v` |
 | `docs/` | `BRANCH_EVALUATION.md`, `BUILD_REPORT.md`, `HARDWARE_STATUS.md`, `INSTALL.md` |

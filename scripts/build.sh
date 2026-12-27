@@ -37,13 +37,10 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/branch-config.sh"
-case "$LUNCH_TARGET" in
-  lineage_p3s-"$TARGET_CONFIG"-*) ;;
-  lineage_p3s-cp2a-*|lineage_p3s-cp4a-*)
-    echo "ERROR: $LUNCH_TARGET conflicts with $EVO_BRANCH ($TARGET_CONFIG)." >&2
-    exit 1
-    ;;
-esac
+if [[ $EVO_VARIANT == p3sks && ! -s "$EVO_ROOT/vendor/samsung/p3sks/variant.mk" ]]; then
+  echo "Prepare SM-G998N firmware with EVO_VARIANT=p3sks scripts/fetch-and-extract-blobs.sh first." >&2
+  exit 1
+fi
 
 TOTAL_CPUS="$(nproc --all)"
 JOBS="${JOBS:-$TOTAL_CPUS}"
@@ -137,7 +134,7 @@ if [ "$CCACHE_DIR" = "$CCACHE_RAM" ] && [ -d "$CCACHE_DISK" ]; then
 fi
 
 cd "$EVO_ROOT"
-LOGFILE="$EVO_ROOT/livelog"
+LOGFILE="$EVO_ROOT/livelog$VARIANT_SUFFIX"
 exec > >(tee -a "$LOGFILE") 2>&1
 
 echo "=== Evolution X p3s build ($(date -Iseconds)) ==="
@@ -176,6 +173,14 @@ case "${1:-evolution}" in
     m -j"$JOBS" "${M_ARGS[@]}" "$@"
     ;;
 esac
+
+# Replace the unofficial placeholder URL from createjson.py for the stable ROM.
+# This only stages metadata locally. Publishing is a separate release step.
+if [[ $EVO_BRANCH == cnb && ${1:-evolution} =~ ^(all|evolution)$ ]]; then
+  if [[ -f "$OUT_PROD/p3s.json" ]]; then
+    "$SCRIPT_DIR/ota.py" "$OUT_PROD" --output "$OUT_PROD/p3s.json"
+  fi
+fi
 
 echo "=== ccache summary ==="
 "$CCACHE_EXEC" -s | head -n 15

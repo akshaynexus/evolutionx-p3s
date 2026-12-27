@@ -7,7 +7,8 @@
 
 - **Model:** Samsung Galaxy S21 Ultra 5G Exynos — **`SM-G998B`** / **`SM-G998B/DS`**
 - **Codename:** **`p3s`** (Exynos 2100 / `universal2100`)
-- **Not supported:** `o1s` (S21), `t2s` (S21+), `r9s` (S21 FE), Snapdragon `p3q` (`SM-G998U/W/0/N`), or `p3sx`.
+- **Korean Galaxy S21 Ultra (`SM-G998N`)** — The separate [`p3sks` channel](https://evolutionx.appaiproxy.com/p3sks) has no verified release. The ZIP checks for `p3s`, which does not establish model compatibility. Do not flash this release or the SM-G998B firmware on an SM-G998N.
+- **Other unsupported devices** include `o1s` (S21), `t2s` (S21+), `r9s` (S21 FE), Snapdragon `p3q` models and `p3sx`.
 
 ## Prerequisites
 
@@ -26,48 +27,19 @@
 
 ## Step 1: Download the Release
 
-**Option A — SourceForge (Recommended — single unsplit ROM ZIP, no rejoining needed):**
+This example uses the December 26 international build. Download [the complete SM-G998B / DS ROM ZIP](https://evolutionx.appaiproxy.com/v12.5-20261226-p3s/EvolutionX-17.0-20261226-p3s-12.5-Unofficial.zip) and get the matching files from [SourceForge](https://sourceforge.net/projects/evolutionx-p3s/files/v12.5-20261226-p3s/). SourceForge also carries the same ZIP if you need a second host.
 
-Download from **[SourceForge (`v12.5-20261224-p3s`)](https://sourceforge.net/projects/evolutionx-p3s/files/v12.5-20261224-p3s/)**:
-- **Required for everyone:** `EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip` and `SHA256SUMS`
-- **For Windows (Odin):** `recovery-vbmeta-odin.tar` *(pre-packaged `recovery.img` + `vbmeta.img`)*
-- **For Linux (Heimdall):** `recovery.img` and `vbmeta.img`
+- Everyone needs `SHA256SUMS` and the ROM ZIP.
+- Windows users need `recovery-vbmeta-odin.tar`.
+- Linux users need `recovery.img` and `vbmeta.img`.
 
-Verify the SHA-256 of `EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip` matches `90118997140790b2e6378819c0fb828f0a4bd66fbd8cc73653477c929235c915` (`sha256sum -c --ignore-missing SHA256SUMS`), then skip straight to **Step 2**.
+On Linux run `sha256sum -c --ignore-missing SHA256SUMS`. On Windows run `certutil -hashfile EvolutionX-17.0-20261226-p3s-12.5-Unofficial.zip SHA256`. Check the ZIP against this SHA-256 from the original release.
 
-**Option B — GitHub Releases Mirror (split `.part00`/`.part01` ZIP):**
-
-Download from **[GitHub Releases (`v12.5-20261224-p3s`)](https://github.com/akshaynexus/evolutionx-p3s/releases/tag/v12.5-20261224-p3s)**:
-
-- **Required for everyone:**
-  - `EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip.part00`
-  - `EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip.part01`
-  - `SHA256SUMS`
-- **For Windows (Odin):** `recovery-vbmeta-odin.tar` *(pre-packaged `recovery.img` + `vbmeta.img`)*
-- **For Linux (Heimdall):** `recovery.img` and `vbmeta.img`
-- *(Optional rescue/modding images also attached: `boot.img`, `vendor_boot.img`, `dtbo.img` — all of these are already included inside the main ROM ZIP.)*
-
-### Rejoin the split ROM ZIP (GitHub Mirror only)
-
-GitHub Releases caps single files at 2 GiB, so the 2.9 GiB ROM ZIP is split into `.part00` and `.part01`. Reassemble it in the folder where you downloaded the files:
-
-**Linux / macOS:**
-```bash
-cat EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip.part00 \
-    EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip.part01 \
-    > EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip
-
-sha256sum -c --ignore-missing SHA256SUMS
-unzip -t EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip
+```text
+566d9a51ac47160010f144ed75d30577a2d3b2d6536272d0b35726f63540a578
 ```
 
-**Windows (Command Prompt — `cmd.exe`):**
-```cmd
-copy /b EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip.part00+EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip.part01 EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip
-certutil -hashfile EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip SHA256
-```
-
-Verify the SHA-256 of the rejoined ZIP matches `90118997140790b2e6378819c0fb828f0a4bd66fbd8cc73653477c929235c915` before continuing.
+This unofficial build uses public Android test keys. Verify the source and checksum of every download. Use files from the same model and release.
 
 ---
 
@@ -108,7 +80,7 @@ Samsung devices do **not** use standard Android `fastboot`; use **Download Mode*
    - In Recovery: **Apply update** → **Apply from ADB**.
    - On your PC:
      ```bash
-     adb sideload EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip
+     adb sideload EvolutionX-17.0-20261226-p3s-12.5-Unofficial.zip
      ```
    - Wait ~3–5 minutes. `adb` normally completes at **`47%`** with `Total xfer: 1.00x` — that is normal and indicates success.
    - **Do NOT flash GApps:** `WITH_GMS=true` (Google Play Services & Play Store) is already built into the ROM.
@@ -119,16 +91,15 @@ Samsung devices do **not** use standard Android `fastboot`; use **Download Mode*
 
 ---
 
-## Updating Later (OTA & Dirty Flashing)
+## Updating later
 
-Because this is an **Unofficial** build (`EVO_BUILD_TYPE=Unofficial`), updates do **not** come from Evolution X’s official OTA servers — **you** control updates:
+The December 24 and 26 builds still check the official Evolution X feed. Installing a build that includes the new Updater requires **one manual upgrade**. The December 26 mirror is the original ZIP. Downloading it again will leave the old Updater in place.
 
-- **Recommended (Dirty Flash via ADB Sideload):**
-  1. Reboot into Evolution X Recovery (**Power off** → hold **Volume Up + Power** with USB connected).
-  2. Choose **Apply update** → **Apply from ADB** → `adb sideload EvolutionX-17.0-YYYYMMDD-p3s-12.5-Unofficial.zip`.
-  3. **Do NOT format data** — your apps, accounts, and data stay intact.
-  4. Choose **Reboot system now**.
-- **Optional Self-Hosted In-App Updater:** To enable **Settings → System → System updates**, host the single unsplit ROM ZIP on a file host without a 2 GiB limit (such as SourceForge or Cloudflare R2), point the Updater overlay URL to a hosted `p3s.json` (generated automatically per build), and publish the updated `p3s.json` with each release.
+1. Back up your data. Check [the international release notes](https://evolutionx.appaiproxy.com/p3s) for the first build with the new Updater and verify its checksum.
+2. For a compatible upgrade from this same international ROM, boot Evolution X Recovery and select **Apply update → Apply from ADB**. Run `adb sideload` with the new ZIP filename. Skip the factory reset for a supported in-place upgrade. Follow any signing or firmware migration instructions for that release.
+3. After reboot, use **Settings → System → System updates** to check for newer builds. The Updater downloads one file, can resume interrupted downloads and checks its size, SHA-256 and Android package signature before installation.
+
+Keep the phone charged and retain the backup until you have verified that the new build boots. Stop if the model, firmware or signature check fails.
 
 ---
 

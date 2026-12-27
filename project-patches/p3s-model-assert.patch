@@ -1,0 +1,22 @@
+diff --git a/releasetools/releasetools.py b/releasetools/releasetools.py
+--- a/releasetools/releasetools.py
++++ b/releasetools/releasetools.py
+@@ -46,3 +46,18 @@
+ def FullOTA_InstallBegin(info):
+   AddImage(info, "super_empty.img", "/dev/block/by-name/super")
+   return
++
++
++# p3s and p3sks share PRODUCT_DEVICE. The p3sks preparation step appends its
++# own model and bootloader assertions, replacing these international hooks.
++def FullOTA_Assertions(info):
++  info.script.AppendExtra(
++      'getprop("ro.boot.em.model") == "SM-G998B" || '
++      'getprop("ro.boot.em.model") == "SM-G998B/DS" || '
++      '(getprop("ro.boot.em.model") == "" && '
++      'getprop("ro.boot.bootloader") == "G998BXXSJHZC2") || '
++      'abort("E3004: This package requires SM-G998B or SM-G998B/DS.");'
++  )
++
++
++IncrementalOTA_Assertions = FullOTA_Assertions

@@ -108,6 +108,45 @@ esac
         self.assertFalse((tree / "repo.calls").exists())
         self.assertFalse((tree / ".repo").exists())
 
+    def test_korean_product_has_its_own_output_and_firmware(self):
+        tree = self.base / "evox-cnb"
+        (tree / "build").mkdir(parents=True)
+        (tree / "build/envsetup.sh").write_text(
+            'lunch() { echo "$1 $OUT_DIR" > lunch.target; }\nm() { true; }\n')
+        result = self.script("build.sh", "all", EVO_VARIANT="p3sks")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((tree / "lunch.target").exists())
+        firmware = tree / "vendor/samsung/p3sks/variant.mk"
+        firmware.parent.mkdir(parents=True)
+        firmware.write_text("# Korean test fixture\n")
+        result = self.script("build.sh", "all", EVO_VARIANT="p3sks")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual((tree / "lunch.target").read_text().strip(),
+                         "lineage_p3sks-cp2a-userdebug out-p3sks")
+        self.assertTrue((self.base / "evox-p3s-artifacts-p3sks").is_dir())
+        for invalid in ({"OUT_DIR": "out"}, {"LUNCH_TARGET": "lineage_p3s-cp2a-userdebug"},
+                        {"EVO_BRANCH": "cnb-q2"}):
+            result = self.script("build.sh", "all", EVO_VARIANT="p3sks", **invalid)
+            self.assertNotEqual(result.returncode, 0)
+
+    def test_stable_patches_do_not_leak_into_qpr2(self):
+        git = self.base / "git"
+        git.write_text('#!/bin/sh\necho "$@" >> "$BASE_DIR/git.calls"\n')
+        git.chmod(0o755)
+        for branch in ("cnb", "cnb-q2"):
+            tree = self.base / f"evox-{branch}"
+            for project in (".repo", "frameworks/opt/telephony", "packages/apps/Updater",
+                            "kernel/samsung/universal2100", "device/samsung/universal2100-common"):
+                (tree / project).mkdir(parents=True)
+            calls = self.base / "git.calls"
+            calls.write_text("")
+            result = self.script("apply-patches.sh", EVO_BRANCH=branch,
+                                 PATH=f"{self.base}:{os.defpath}")
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertIn("frameworks_opt_telephony.patch", calls.read_text())
+            for name in ("bcmdhd-sae-offload", "updater-cnb", "p3s-model-assert"):
+                self.assertEqual(name in calls.read_text(), branch == "cnb")
+
 
 if __name__ == "__main__":
     unittest.main()

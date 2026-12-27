@@ -31,10 +31,12 @@ echo ">>> [1/5] Syncing Evolution X $EVO_BRANCH + $ROOMSERVICE"
 # On GCP (high bandwidth to android.googlesource.com), NET_JOBS=8 is fast and safe; override via NET_JOBS=...
 NET_JOBS="${NET_JOBS:-8}" "$SCRIPT_DIR/sync.sh"
 
-echo ">>> [2/5] Applying any pending upstream Evolution X PR patches"
+echo ">>> [2/5] Applying patches for $EVO_BRANCH"
 "$SCRIPT_DIR/apply-patches.sh"
 
-if [ -f "$EVO_ROOT/vendor/samsung/p3s/p3s-vendor.mk" ]; then
+if [[ $EVO_VARIANT == p3sks ]]; then
+  "$SCRIPT_DIR/fetch-and-extract-blobs.sh"
+elif [ -f "$EVO_ROOT/vendor/samsung/p3s/p3s-vendor.mk" ]; then
   echo ">>> [3/5] Skipping blob extraction (vendor/samsung/p3s already synced from EvolutionXS21UE/vendor_samsung_p3s)"
 else
   echo ">>> [3/5] Fetching stock G998BXXSJHZC2 firmware & extracting p3s blobs"
@@ -45,8 +47,14 @@ echo ">>> [4/5] Building Evolution X ROM + recovery + boot/vendor_boot/dtbo/vbme
 "$SCRIPT_DIR/build.sh" all
 
 echo ">>> [5/5] Collecting & verifying build artifacts"
-OUT_PROD="$EVO_ROOT/out/target/product/p3s"
-ROM_ZIP="$(ls -1t "$OUT_PROD"/EvolutionX-*.zip | head -n 1)"
+EXTRA_FILES=()
+if [[ $EVO_BRANCH == cnb ]]; then
+  ROM_ZIP="$OUT_PROD/$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["response"][0]["filename"])' "$OUT_PROD/p3s.json")"
+  EXTRA_FILES+=("$EVO_VARIANT.json")
+  cp -f "$OUT_PROD/p3s.json" "$ARTIFACTS_DIR/$EVO_VARIANT.json"
+else
+  ROM_ZIP="$(ls -1t "$OUT_PROD"/EvolutionX-*.zip | head -n 1)"
+fi
 
 if [ -z "$ROM_ZIP" ] || [ ! -f "$ROM_ZIP" ]; then
   echo "ERROR: EvolutionX-*.zip not found in $OUT_PROD" >&2
@@ -67,12 +75,12 @@ done
 
 (
   cd "$ARTIFACTS_DIR"
-  sha256sum "$(basename "$ROM_ZIP")" recovery.img boot.img vendor_boot.img dtbo.img vbmeta.img 2>/dev/null \
+  sha256sum "$(basename "$ROM_ZIP")" recovery.img boot.img vendor_boot.img dtbo.img vbmeta.img "${EXTRA_FILES[@]}" 2>/dev/null \
     > artifacts-SHA256SUMS
 )
 
 echo "=== Verification Summary ==="
-grep -E 'COMPATIBLE|Package Complete|build completed successfully' "$EVO_ROOT/livelog" | tail -n 10 || true
+grep -E 'COMPATIBLE|Package Complete|build completed successfully' "$EVO_ROOT/livelog$VARIANT_SUFFIX" | tail -n 10 || true
 echo "=== Final Artifacts in $ARTIFACTS_DIR ==="
 ls -lh "$ARTIFACTS_DIR"
 cat "$ARTIFACTS_DIR/artifacts-SHA256SUMS"

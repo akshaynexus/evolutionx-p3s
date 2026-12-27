@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Apply pending platform fixes to either branch. Samsung changes live in the forks.
+# The optional third column limits a patch to one build profile.
 #
 set -euo pipefail
 
@@ -14,9 +14,12 @@ if [ ! -d "$EVO_ROOT/.repo" ]; then
   exit 1
 fi
 
-echo "=== Applying pending upstream Evolution X PR patches to $EVO_ROOT ==="
-while read -r proj patch; do
+echo "=== Applying $EVO_BRANCH patches to $EVO_ROOT ==="
+while read -r proj patch branch; do
   [ -z "$proj" ] && continue
+  if [[ -n "$branch" && "$branch" != "$EVO_BRANCH" ]]; then
+    continue
+  fi
   patch_file="$REPO_ROOT/project-patches/$patch"
   target_dir="$EVO_ROOT/$proj"
   if [ ! -d "$target_dir" ]; then
