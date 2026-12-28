@@ -35,6 +35,8 @@ python3 -B tests/ultrafox-unmount.py "$FOX_WORK"
 
 The pinned recipe verifies 248 platform commits and replaces the TWRP recovery sources with the pinned OrangeFox sources. `prepare` applies the upstream and local changes once. `build` creates only the recovery target. The two profiles use the same recovery platform. Select `EVO_BRANCH=cnb-q2` for the international QPR2 environment. Set `SYNC_JOBS` and `BUILD_JOBS` to adjust the default three download jobs and four build jobs.
 
+AK Code reads interactive terminal output directly. For a build redirected to a log, `ultrafox.sh` uses the pinned [akcode-progress Rust crate](https://github.com/akshaynexus/akcode-progress/tree/a8babec77a5c29396f1700f6e38b37d87fa25e09) to report the model, branch and main Ninja counts to the current thread. Completion includes image and archive checks. Set `AKCODE_PROGRESS_DEBUG=1` to see HTTP status changes. See the [build progress guide](../AGENTS.md) for attaching to an existing job and reporting from another machine. Outside AK Code the build needs no reporter.
+
 For an experimental Korean build, first follow the [Korean device preparation guide](https://github.com/EvolutionXS21UE/device_samsung_p3s/blob/6d58534b3e806e874bd6636ed4b5c04e3cea5a8a/korea/README.md) using your own matching stock firmware. Set `EVO_ROOT` to that prepared stable Android checkout. Reuse the prepared recovery source, building one variant at a time. The outputs have separate `out-p3s` and `out-p3sks` directories.
 
 ```bash

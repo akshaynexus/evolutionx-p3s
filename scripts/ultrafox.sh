@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Optional recovery build. No Android source checkout, device or upload is modified.
+# Optional build in a separate recovery checkout. No flashing or uploads.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -14,6 +14,10 @@ workspace="$(realpath -m -- "$2")"
 [[ "$workspace" =~ ^/[a-zA-Z0-9_./+-]+$ && "$workspace" != / ]] || die "Use a dedicated Linux path without spaces."
 [[ $EUID != 0 ]] || die "Use an unprivileged account."
 source "$here/branch-config.sh"
+if [[ "$step" == build ]]; then
+    source "$here/ak-progress.sh"
+    evox_ak_build "Ultra Fox · $MODEL · $EVO_BRANCH" bash "$here/ultrafox.sh" "$@"
+fi
 recipe="$workspace/recipe"
 work="$workspace/work"
 src="$work/fox_12.1"

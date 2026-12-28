@@ -1,0 +1,19 @@
+# Build progress in AK Code
+
+When AK Code is running or hosting this session, use its progress system for long builds, syncs and downloads. Keep progress visible in the current thread even when output goes to a log. Use the official [akshaynexus/akcode-progress](https://github.com/akshaynexus/akcode-progress) Rust crate pinned in [Cargo.toml](tools/android-progress/Cargo.toml) and its lockfile. Do not implement a second sender, parser or progress protocol in a script.
+
+1. Keep the injected progress environment available to the reporter. Honor `AKCODE_PROGRESS=0`. Keep tokens out of command arguments, output, logs and source files. Never dump the environment.
+2. Use one reporter per job. Let AK Code read native Ninja, Git, download or OSC progress in an interactive terminal. Run `scripts/build.sh` and `scripts/ultrafox.sh build` normally. Both automatically use [scripts/ak-progress.sh](scripts/ak-progress.sh) for logged builds. Setup is indeterminate until the main Ninja phase. A 100% counter alone does not confirm success.
+3. Use a fresh log for each run. Set `AKCODE_PROGRESS_DEBUG=1` to confirm backend delivery. Check for `akcode-progress HTTP 200`, advancing counters and the command's exit status. If reporting fails, keep the build running and tell the user what could be verified. Use the model and branch that match the task.
+
+```bash
+mkdir -p out
+build_log="$(mktemp out/p3s-build.XXXXXX)"
+AKCODE_PROGRESS_DEBUG=1 bash scripts/build.sh all >"$build_log" 2>&1
+```
+
+For another logged Android command use `scripts/ak-progress.sh "$label" -- command args...`. For an existing job, confirm its PID and dedicated log and check whether a reporter is already attached. Use `scripts/ak-progress.sh "$label" --follow "$build_log" "$build_pid"` only when needed. It observes the Linux process without signaling it. An attached job needs a final success marker because its exit status is unavailable. Never restart or resume a build just to show progress.
+
+When viewing a session through Tailscale or T3 Connect, keep the injected local settings if the job runs on that session's host. For a separate worker, use the [crate's remote settings](https://github.com/akshaynexus/akcode-progress/tree/a8babec77a5c29396f1700f6e38b37d87fa25e09#reporting-from-another-build-machine) with an explicitly trusted destination and its own progress token and thread ID. Never forward credentials implicitly. Leave shell profiles and existing jobs alone.
+
+The helper uses Rust 1.87 or newer and tries the locked Cargo cache first. HTTPS support is enabled only for an HTTPS destination. For host checks, run `cargo test --locked --manifest-path tools/android-progress/Cargo.toml` and `python3 -B tests/ak-progress.py` after fetching the dependency. The integration tests use a temporary loopback receiver and mock jobs.

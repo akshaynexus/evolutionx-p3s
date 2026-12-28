@@ -1,0 +1,12 @@
+[package]
+name = "evox-android-progress"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.87"
+publish = false
+
+[features]
+https = ["akcode-progress/https"]
+
+[dependencies]
+akcode-progress = { git = "https://github.com/akshaynexus/akcode-progress", rev = "a8babec77a5c29396f1700f6e38b37d87fa25e09" }

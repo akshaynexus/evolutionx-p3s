@@ -37,6 +37,10 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/branch-config.sh"
+if [[ ${1:-} != env ]]; then
+  source "$SCRIPT_DIR/ak-progress.sh"
+  evox_ak_build "Evolution X · $MODEL · $EVO_BRANCH" bash "$SCRIPT_DIR/build.sh" "$@"
+fi
 if [[ $EVO_VARIANT == p3sks && ! -s "$EVO_ROOT/vendor/samsung/p3sks/variant.mk" ]]; then
   echo "Prepare SM-G998N firmware with EVO_VARIANT=p3sks scripts/fetch-and-extract-blobs.sh first." >&2
   exit 1
@@ -184,3 +188,4 @@ fi
 
 echo "=== ccache summary ==="
 "$CCACHE_EXEC" -s | head -n 15
+echo "=== Evolution X build complete ==="
