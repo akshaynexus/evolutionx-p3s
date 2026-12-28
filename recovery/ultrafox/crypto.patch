@@ -1,0 +1,26 @@
+diff --git a/p3s-crypto.hpp b/p3s-crypto.hpp
+index 74d2c02..eed2c71 100644
+--- a/p3s-crypto.hpp
++++ b/p3s-crypto.hpp
+@@ -122,7 +122,9 @@ inline bool ReleaseVendor() {
+ 	umount2((std::string(kVendorVintf) + "/manifest.xml").c_str(), 0);
+
+ 	bool released = true;
+-	for (const char* path : { "/odm", "/vendor" }) {
++	// A full p3s OTA recreates the logical partition group. OrangeFox handles
++	// the system mount separately. Release the remaining volumes before writes.
++	for (const char* path : { "/vendor_dlkm", "/system_ext", "/product", "/odm", "/vendor" }) {
+ 		int error = 0;
+ 		for (int attempt = 0; attempt < 25; attempt++) {
+ 			error = umount2(path, 0) == 0 ? 0 : errno;
+@@ -130,8 +132,8 @@ inline bool ReleaseVendor() {
+ 				break;
+ 			usleep(200000);
+ 		}
+-		if (error == EBUSY) {
+-			LOGERR("%s is still in use. Restart recovery and try again.\n", path);
++		if (error != 0 && error != EINVAL && error != ENOENT) {
++			LOGERR("Cannot unmount %s before installation: %s\n", path, strerror(error));
+ 			released = false;
+ 		}
+ 	}

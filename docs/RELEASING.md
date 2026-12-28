@@ -24,6 +24,8 @@ With an existing synced tree, skip sync. Use `build p3s` or `build p3sks` for a 
 
 The international build uses the existing SM-G998B vendor repositories. The Korean build stages private files under `vendor/samsung/p3sks` from Samsung KOO firmware with AP/BL `G998NKSSCHZA9` and CP `G998NKOSCHZA5`. Allow space for the stock download, extraction and a second Android output tree. See [Korean device preparation](https://github.com/EvolutionXS21UE/device_samsung_p3s/blob/f973d4b1befdf3d4712d2982400edbf70f23f44c/korea/README.md) for the stock file checks. Keep stock dumps, signing keys and build outputs private.
 
+The [optional Ultra Fox build](ULTRAFOX.md) uses its own checkout and output directories. Keep its files out of the release staging directory, OTA metadata and default recovery packages. Its recovery kernel and source record differ from the ROM's.
+
 ## Phone checks
 
 Include the [December 24 follow-up checks](HARDWARE_STATUS.md#december-24-follow-up) for adaptive brightness, hotspot joins, battery, call audio and wired and wireless projection. Record the variant and build date with the results.

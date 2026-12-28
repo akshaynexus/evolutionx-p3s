@@ -1,0 +1,11 @@
+# S21 Ultra Fox Recovery for Evolution X
+
+Experimental recovery port by the EvolutionXS21UE project. This is a separate local build. The original R13 Stable release is for SM-G998B only. The OrangeFox and TeamWin projects do not maintain this build.
+
+- [malick186](https://github.com/malick186/s21-ultra-fox-recovery) developed [S21 Ultra Fox Recovery R13 Stable](https://xdaforums.com/t/4810384/), its Android platform lock, Samsung decryption work and image checks. See the [original notices](https://github.com/malick186/s21-ultra-fox-recovery/blob/7ff3313dcfdd81cd3303bce78d609a151e64f9e2/NOTICE.md).
+- [Czekoloczek](https://github.com/Czekoloczek/orangefox-p3s-ci/tree/33f190d14b1563170402dedf9bc87eb7b656b333) adapted the R13 recipe for Lineage-based Android 17 systems, addressed the vendor manifest mismatch and traced the SSP executable reference leak.
+- [OrangeFox](https://gitlab.com/OrangeFox/bootable/Recovery), [TeamWin](https://github.com/TeamWin) and the Android Open Source Project provide the recovery and platform. [OrangeFox vendor sources](https://gitlab.com/OrangeFox/vendor/recovery) and [build guidance](https://wiki.orangefox.tech/dev/building#copyright) describe the upstream build.
+- [xfwdrev](https://github.com/xfwdrev/android_device_samsung_exynos2100_ofox) provides the Exynos 2100 tree, [recovery kernel and modules](https://github.com/xfwdrev/android_device_samsung_exynos2100_ofox/tree/7c020092214705138b7fb1331cf6474f24080a2e/p3s). The maintainer identifies [ChicletKernel](https://github.com/xfwdrev/android_kernel_samsung_ex2100) as the kernel source. The exact source commit for this prebuilt remains unconfirmed.
+- [Flopster101](https://github.com/Flopster101/recovery_device_samsung_exynos2100_ofox) contributed display, wake, USB and interface changes.
+
+The [Evolution X integration](https://github.com/akshaynexus/evolutionx-p3s/tree/main/recovery/ultrafox) selects one board family per image, describes the six logical partitions and checks unmount errors. Keep these credits, the original notices and the source record together. Upstream components retain their copyrights and licenses. OrangeFox documents GPL-3.0-or-later licensing for recovery and its vendor build tree. Verify corresponding source and distribution rights for every component before redistributing a binary.

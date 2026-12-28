@@ -1,0 +1,60 @@
+diff --git a/p3s/BoardConfig.mk b/p3s/BoardConfig.mk
+index a6599c4..5c42d92 100644
+--- a/p3s/BoardConfig.mk
++++ b/p3s/BoardConfig.mk
+@@ -14,16 +14,22 @@ BOARD_RECOVERYIMAGE_PARTITION_SIZE := 67108864
+
+ # Dynamic partitions
+ BOARD_SUPER_PARTITION_SIZE := 11429478400
+-BOARD_SUPER_PARTITION_GROUPS := group_basic
+-BOARD_GROUP_BASIC_SIZE := 11425284096
+-BOARD_GROUP_BASIC_PARTITION_LIST := system odm product vendor
++BOARD_SUPER_PARTITION_GROUPS := samsung_dynamic_partitions
++BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE := 11425284096
++BOARD_SAMSUNG_DYNAMIC_PARTITIONS_PARTITION_LIST := system system_ext vendor product odm vendor_dlkm
+
+-BOARD_PARTITION_LIST := $(call to-upper, $(BOARD_GROUP_BASIC_PARTITION_LIST))
+-$(foreach p, $(BOARD_PARTITION_LIST), $(eval BOARD_$(p)IMAGE_FILE_SYSTEM_TYPE := f2fs))
++BOARD_PARTITION_LIST := $(call to-upper, $(BOARD_SAMSUNG_DYNAMIC_PARTITIONS_PARTITION_LIST))
+ $(foreach p, $(BOARD_PARTITION_LIST), $(eval TARGET_COPY_OUT_$(p) := $(call to-lower, $(p))))
++BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := erofs
++BOARD_SYSTEM_EXTIMAGE_FILE_SYSTEM_TYPE := ext4
++BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := erofs
++BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := ext4
++BOARD_ODMIMAGE_FILE_SYSTEM_TYPE := ext4
++BOARD_VENDOR_DLKMIMAGE_FILE_SYSTEM_TYPE := erofs
+
+ # Display
+ TW_MAX_BRIGHTNESS := 561
+ TW_DEFAULT_BRIGHTNESS := 255
+
+-include $(DEVICE_PATH)/BoardConfig.mk
+\ No newline at end of file
++include $(DEVICE_PATH)/BoardConfig.mk
++include $(DEVICE_PATH)/p3s/ultrafox.mk
+diff --git a/recovery.fstab b/recovery.fstab
+index 5756f24..2dc297a 100644
+--- a/recovery.fstab
++++ b/recovery.fstab
+@@ -5,6 +5,8 @@
+
+ system					/system		erofs	ro			wait,logical,first_stage_mount
+ system					/system		ext4	ro			wait,logical,first_stage_mount
++system_ext   /system_ext   ext4    ro  wait,logical,first_stage_mount
++vendor_dlkm  /vendor_dlkm  erofs   ro  wait,logical,first_stage_mount
+ vendor					/vendor		erofs	ro			wait,logical,first_stage_mount
+ vendor					/vendor		ext4	ro			wait,logical,first_stage_mount
+ product					/product	erofs	ro			wait,logical,first_stage_mount
+diff --git a/recovery/root/system/etc/twrp.flags b/recovery/root/system/etc/twrp.flags
+index c313385..bac5fb2 100644
+--- a/recovery/root/system/etc/twrp.flags
++++ b/recovery/root/system/etc/twrp.flags
+@@ -3,6 +3,8 @@
+ system		/system		ext4						wait,logical,first_stage_mount
+ system		/system		f2fs						wait,logical,first_stage_mount
+ system		/system		erofs						wait,logical,first_stage_mount
++system_ext   /system_ext   ext4    wait,logical,first_stage_mount
++vendor_dlkm  /vendor_dlkm  erofs   wait,logical,first_stage_mount
+ vendor		/vendor		ext4						wait,logical,first_stage_mount
+ vendor		/vendor		f2fs						wait,logical,first_stage_mount
+ vendor		/vendor		erofs						wait,logical,first_stage_mount

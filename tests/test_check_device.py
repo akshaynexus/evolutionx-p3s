@@ -224,6 +224,52 @@ ExynosCamera: CAMERA3_MSG_ERROR_REQUEST secret-frame"""
         self.assertTrue(all(report["attestation_matches_vendor"].values()))
         self.assertNotIn("p3sksx", json.dumps(report))
 
+    def test_recovery_summary_is_read_only_and_model_specific(self):
+        raw = ("private Samsung Keymaster 4.0 registered in recovery\n"
+               "Recovery Keystore2 registered\n"
+               "Cannot unmount /vendor_dlkm before installation: private-error\n"
+               "Cannot unmount /product before installation: private-error\n")
+
+        def adb(*args):
+            if args[0].startswith("test -r "):
+                self.assertIn("grep -Eo", args[0])
+                cmd = args[0].replace("/tmp/recovery.log", "/dev/stdin")
+                filtered = subprocess.run(["sh", "-c", cmd], input=raw, text=True,
+                                          capture_output=True, check=True).stdout
+                self.assertNotIn("private", filtered)
+                return filtered.strip()
+            if args == ("head -n 1 /system/etc/ultrafox.txt",):
+                return "Experimental SM-G998N (p3sks) only. private"
+            self.assertEqual(args[0], "getprop")
+            return {"ro.boot.em.model": "SM-G998N", "ro.boot.bootloader": "G998NKSSCHZA9",
+                    "ro.product.device": "p3s", "ro.orangefox.boot": "1",
+                    "twrp.user.0.decrypt": "0"}[args[1]]
+
+        with patch.object(check, "shell", side_effect=adb), contextlib.redirect_stdout(io.StringIO()) as output:
+            check.main(["--recovery", "p3sks"])
+            wrong = check.recovery("p3s")
+        report = json.loads(output.getvalue())
+        for key in ("boot_model_matches", "bootloader_matches", "image_label_matches"):
+            self.assertTrue(report[key])
+            self.assertFalse(wrong[key])
+        self.assertFalse(report["primary_user_unlocked"])
+        self.assertTrue(report["product_is_p3s"])
+        self.assertEqual(report["recovery_markers"]["keymaster_ready"], 1)
+        self.assertEqual(report["recovery_markers"]["unmount_error"], 2)
+        self.assertNotIn("G998N", output.getvalue())
+        self.assertNotIn("private", output.getvalue())
+
+    def test_recovery_missing_data_and_dual_sim_model(self):
+        with patch.object(check, "shell", return_value=None), self.assertRaises(SystemExit):
+            check.main(["--recovery", "p3s"])
+        with patch.object(check, "shell", side_effect=["SM-G998B/DS", "", "p3s", "1",
+                                                        None, "1", None]):
+            report = check.recovery("p3s")
+        self.assertTrue(report["boot_model_matches"])
+        self.assertTrue(report["primary_user_unlocked"])
+        for key in ("bootloader_matches", "image_label_matches", "recovery_markers"):
+            self.assertIsNone(report[key])
+
     def test_crashes_are_grouped_by_fatal_exception(self):
         def fatal(package, reason):
             return f"FATAL EXCEPTION: main\nProcess: {package}, PID: 12\n{reason}\n"

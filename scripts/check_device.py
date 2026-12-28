@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read p3s diagnostic counters over ADB. Never print raw shell or log output."""
 
+import argparse
 import json
 import re
 import subprocess
@@ -330,7 +331,53 @@ def attestation(log):
     }
 
 
-def main():
+def recovery(variant):
+    """Compare bootloader input with the intended build. Never request a credential."""
+    model, firmware = {"p3s": ("SM-G998B", "G998BXXSJHZC2"),
+                       "p3sks": ("SM-G998N", "G998NKSSCHZA9")}[variant]
+    boot_model = shell("getprop", "ro.boot.em.model")
+    loader = shell("getprop", "ro.boot.bootloader")
+    device = shell("getprop", "ro.product.device")
+    fox = shell("getprop", "ro.orangefox.boot")
+    notice = shell("head -n 1 /system/etc/ultrafox.txt")
+    unlocked = shell("getprop", "twrp.user.0.decrypt")
+    # Keep log lines, serials and storage paths on the phone. Return only fixed phrases.
+    patterns = {
+        "tee_not_ready": "Samsung TEEGRIS did not become ready in recovery",
+        "keymaster_ready": "Samsung Keymaster 4[.]0 registered in recovery",
+        "keymaster_timeout": "Samsung Keymaster 4[.]0 did not register",
+        "keystore2_ready": "Recovery Keystore2 registered",
+        "keystore2_timeout": "Recovery Keystore2 did not register",
+        "unmount_error": "Cannot unmount /(vendor_dlkm|system_ext|product|odm|vendor) before installation",
+    }
+    phrases = "|".join(patterns.values())
+    log = shell(f"test -r /tmp/recovery.log && {{ grep -Eo '{phrases}' /tmp/recovery.log "
+                "|| test $? -eq 1; }")
+    models = (model, model + "/DS") if variant == "p3s" else (model,)
+    return {
+        "expected_variant": variant,
+        "boot_model_matches": boot_model in models if boot_model else None,
+        "bootloader_matches": loader == firmware if loader else None,
+        "product_is_p3s": device == "p3s" if device else None,
+        "orangefox_running": fox == "1" if fox is not None else None,
+        "image_label_matches": (notice.startswith(f"Experimental {model} ({variant}) only.")
+                                if notice else None),
+        "primary_user_unlocked": unlocked == "1" if unlocked in ("0", "1") else None,
+        "recovery_markers": markers(log, patterns),
+    }
+
+
+def main(argv=()):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--recovery", choices=("p3s", "p3sks"),
+                        help="Check an already booted Ultra Fox recovery for this variant")
+    args = parser.parse_args(argv)
+    if args.recovery:
+        report = recovery(args.recovery)
+        if report["orangefox_running"] is None:
+            sys.exit("Cannot read recovery properties. Select one authorized ADB device.")
+        print(json.dumps(report, indent=2))
+        return
     date = number(shell("getprop", "ro.build.date.utc"), r"^(\d{10})$")
     if date is None:
         sys.exit("Cannot read the build date. Select one authorized phone with ANDROID_SERIAL.")
@@ -368,4 +415,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

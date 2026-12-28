@@ -10,6 +10,10 @@
 - **Korean Galaxy S21 Ultra (`SM-G998N`)** — The separate [`p3sks` channel](https://evolutionx.appaiproxy.com/p3sks) has no verified release. The ZIP checks for `p3s`, which does not establish model compatibility. Do not flash this release or the SM-G998B firmware on an SM-G998N.
 - **Other unsupported devices** include `o1s` (S21), `t2s` (S21+), `r9s` (S21 FE), Snapdragon `p3q` models and `p3sx`.
 
+## Recovery choice
+
+Use Evolution X Recovery for the steps below. The [experimental Ultra Fox alternative](ULTRAFOX.md) has separate SM-G998B and SM-G998N builds with the original contributors credited. Neither has been verified on this ROM on a phone. Its recovery-only packages contain no `vbmeta` and cannot replace the first-install files below.
+
 ## Prerequisites
 
 1. **Unlocked bootloader:** Enable **OEM Unlocking** in Developer Options, then unlock the bootloader in Download Mode *(unlocking factory-resets the phone)*.
