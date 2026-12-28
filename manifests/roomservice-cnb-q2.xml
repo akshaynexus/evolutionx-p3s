@@ -8,17 +8,16 @@
        Galaxy S21 Ultra Exynos (p3s / Exynos 2100) — EvolutionXS21UE forks
        Standard AOSP / Evolution X repo layout (cnb-q2 / cp4a, pinned SHAs)
        ====================================================================== -->
-  <!-- Both device PRs target cnb-q2. Fetch their pinned commits even before merge. -->
   <project path="device/samsung/p3s"
            name="device_samsung_p3s"
            remote="evox-p3s"
-           revision="e9888d0439ec44c25ec8e061d05ef16c564fe40b"
-           upstream="refs/pull/1/head" dest-branch="refs/heads/cnb-q2" />
+           revision="8aee8625a6959ee61a2d3bbb1638a618579cf504"
+           upstream="refs/heads/cnb-q2" />
   <project path="device/samsung/universal2100-common"
            name="device_samsung_universal2100-common"
            remote="evox-p3s"
-           revision="24b5f652441d9418501b356c6a5fdf8687956646"
-           upstream="refs/pull/1/head" dest-branch="refs/heads/cnb-q2" />
+           revision="87584bd72857ab9692161ca42f81de952838832e"
+           upstream="refs/heads/cnb-q2" />
   <project path="device/samsung_slsi/sepolicy"
            name="device_samsung_slsi_sepolicy"
            remote="evox-p3s"
@@ -39,13 +38,13 @@
   <project path="kernel/samsung/universal2100"
            name="kernel_samsung_universal2100"
            remote="evox-p3s"
-           revision="aa8ded32307831c8e958159a8e643063918ebcd0"
+           revision="8b80adef1ffcbfbcf4d3e56205020fcca99bfa32"
            upstream="refs/heads/cnb-q2" />
 
   <project path="hardware/samsung"
            name="hardware_samsung"
            remote="evox-p3s"
-           revision="e06681aeb52a9ef252fce607029b2523e8c5326c"
+           revision="0e52db56468e5683f4a6e00be8623dcbf3156563"
            upstream="refs/heads/cnb-q2" />
   <project path="hardware/samsung_slsi-linaro/exynos"
            name="hardware_samsung_slsi-linaro_exynos"

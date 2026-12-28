@@ -59,8 +59,7 @@ esac
             self.assertEqual(project.get("name"), q2[path].get("name"))
             self.assertRegex(q2[path].get("revision"), "^[a-f0-9]{40}$")
             if project.get("remote") == "evox-p3s":
-                self.assertEqual(q2[path].get("dest-branch", q2[path].get("upstream")),
-                                 "refs/heads/cnb-q2", path)
+                self.assertEqual(q2[path].get("upstream"), "refs/heads/cnb-q2", path)
         self.assertEqual(remotes["evox-p3s"], "https://github.com/EvolutionXS21UE/")
         pins = projects("cnb-q2-pins.xml", "extend-project")
         self.assertTrue(pins.keys().isdisjoint(q2))
@@ -144,7 +143,8 @@ esac
                                  PATH=f"{self.base}:{os.defpath}")
             self.assertEqual(result.returncode, 0, result.stdout)
             self.assertIn("frameworks_opt_telephony.patch", calls.read_text())
-            for name in ("bcmdhd-sae-offload", "updater-cnb", "p3s-model-assert"):
+            self.assertNotIn("bcmdhd-sae-offload", calls.read_text())
+            for name in ("updater-cnb", "p3s-model-assert"):
                 self.assertEqual(name in calls.read_text(), branch == "cnb")
 
 

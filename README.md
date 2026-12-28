@@ -119,7 +119,8 @@ Requires Linux, ~300+ GB free disk, and 64 GB RAM (or 32 GB RAM + 48 GB NVMe swa
 | `manifests/roomservice.xml`, `manifests/roomservice-cnb-q2.xml` | Branch-specific pins for Samsung, the SLSI HALs and PhhIms |
 | `manifests/cnb-q2-pins.xml` | QPR2 local manifest locking upstream branch and review refs alongside the upstream release tags |
 | `manifests/p3s-evox-cnb-pinned.xml` | Full `repo manifest -r` commit-pinned snapshot of the synced Evolution X `cnb` tree |
-| `project-patches/` | Shared SIM patch, stable Broadcom SAE fix, recovery model guards and Updater changes |
+| `project-patches/` | Shared SIM patch, stable recovery model guards and Updater changes. Both kernel branches include the Broadcom SAE fix. |
+| [`scripts/check_device.py`](scripts/check_device.py) | Read-only ADB report for the [December 24 follow-up checks](docs/HARDWARE_STATUS.md#december-24-follow-up) |
 | `ota/` | Read-only Cloudflare Worker, R2 configuration and release notes |
 | `scripts/` | Shared `branch-config.sh` and turnkey `gcp-setup.sh`, `gcp-full-build.sh`, `sync.sh`, `apply-patches.sh`, `fetch-and-extract-blobs.sh`, `extract-blobs.sh`, `build.sh`, `samfirm.py` |
 | `tests/` | Offline profile and manifest tests. Run `python3 -m unittest discover -s tests -v` |

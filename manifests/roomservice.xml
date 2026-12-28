@@ -11,12 +11,12 @@
   <project path="device/samsung/p3s"
            name="device_samsung_p3s"
            remote="evox-p3s"
-           revision="f973d4b1befdf3d4712d2982400edbf70f23f44c"
+           revision="6887b6ebd69e54d1544c35dfddb9324c2919fcfd"
            upstream="refs/heads/cnb" />
   <project path="device/samsung/universal2100-common"
            name="device_samsung_universal2100-common"
            remote="evox-p3s"
-           revision="60a39c771d41489ee981f90f1f8a5a4ac46ad1c5"
+           revision="e0dcf1d35b68678a712fd3f62a7ef59b229f702a"
            upstream="refs/heads/cnb" />
   <project path="device/samsung_slsi/sepolicy"
            name="device_samsung_slsi_sepolicy"
@@ -38,13 +38,13 @@
   <project path="kernel/samsung/universal2100"
            name="kernel_samsung_universal2100"
            remote="evox-p3s"
-           revision="aa8ded32307831c8e958159a8e643063918ebcd0"
+           revision="8b80adef1ffcbfbcf4d3e56205020fcca99bfa32"
            upstream="refs/heads/cnb" />
 
   <project path="hardware/samsung"
            name="hardware_samsung"
            remote="evox-p3s"
-           revision="e06681aeb52a9ef252fce607029b2523e8c5326c"
+           revision="0e52db56468e5683f4a6e00be8623dcbf3156563"
            upstream="refs/heads/cnb" />
   <project path="hardware/samsung_slsi-linaro/exynos"
            name="hardware_samsung_slsi-linaro_exynos"

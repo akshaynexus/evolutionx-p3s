@@ -26,6 +26,8 @@ The international build uses the existing SM-G998B vendor repositories. The Kore
 
 ## Phone checks
 
+Include the [December 24 follow-up checks](HARDWARE_STATUS.md#december-24-follow-up) for adaptive brightness, hotspot joins, battery, call audio and wired and wireless projection. Record the variant and build date with the results.
+
 1. Inspect the ZIP metadata and the beginning of `META-INF/com/google/android/updater-script`. Verify that model checks precede partition writes. In recovery confirm `ro.boot.em.model` and `ro.boot.bootloader` on each target. Check the Korean baseband separately. Verify DTBO compatibility, encrypted data access, cold boot, SELinux enforcing, SIM count, calls, SMS, IMS, data, NFC, fingerprint and cameras before distributing a Korean build.
 2. On the bundled kernel, forget the network and connect to a 5 GHz WPA3-Personal-only AP with protected management frames required. Confirm SAE, IP connectivity, reconnect after a reboot, and test WPA2/WPA3 transition and WPA2 on 2.4 and 5 GHz. Test a non-DFS channel first, then the reporter's original channel. Check `adb shell cmd wifi status`. If association fails, review a redacted Wi-Fi log for `nl80211`, `SAE` or `-22`. Keep passwords, SSIDs and MAC addresses private.
 3. On a test phone already running the new Updater, check for a newer build, read the notes, pause and resume the download, then verify installation through recovery and boot with data intact. A current build should show no update. The December 24 and 26 builds need [one manual upgrade](INSTALL.md#updating-later).
@@ -76,9 +78,10 @@ One 3.07 GB ZIP costs an estimated $0 while the account remains within [R2 Stand
 ```bash
 python3 -m unittest discover -s tests -v
 node tests/ota-worker.test.mjs
+python3 tests/p3s-config.py
 python3 tests/sae-offload.py
 ./tests/download.sh
 python3 -B "$EVO_ROOT/device/samsung/p3s/korea/test_variant.py"
 ```
 
-The last three commands use a patched stable Android tree. The driver test exercises the actual kernel SAE feature test with and without offload. The downloader test uses a host JDK and simulated HTTPS responses.
+Set `EVO_ROOT` to the synced Android source directory for the last four commands. The configuration and SAE tests work on both profiles. They check panel calibration, the framework's brightness interpolation, mixer routes, power hints and the kernel SAE attribute gate with and without firmware offload. Run the downloader and Korean staging tests on the patched stable tree. The brightness and downloader tests need a host JDK. The downloader test uses simulated HTTPS responses.

@@ -6,7 +6,33 @@ This document explicitly distinguishes **build-verified / packaged** status from
 >
 > **Physical-device verification on Evolution X 12.5 (`cnb`):** **Full Android 17 OS boots cleanly under Enforcing SELinux on physical `SM-G998B` (HW rev 22, `G998BXXSJHZC2`)** — core display, Vulkan GPU, Codec2 AIDL, audio crackle + speaker EQ, sensors, Wi-Fi, BT, NFC, haptics, **QBT2608 ultrasonic fingerprint (enrollment, lockscreen unlock, AoD FoD, cold-reboot template persistence, and Direct Boot post-reboot unlock)**, **all 6 cameras including 3× (`50`) & 10× periscope (`52`) telephoto**, disabled physical SIM visibility, and RIL/IMS stack verified live. Upstream `exy2100` improvements (60 fps video, NFC eSE battery-drain fix, Wi-Fi regdomain fix, AoD wake brightness & `displayconfig.xml` fast ramp, charging control trim, recovery USB settle, built-in mic descriptors) are integrated and packaged into `v12.5-20261224-p3s`.
 
+## December 24 follow-up
+
+The following source changes are in the `cnb` and `cnb-q2` manifests. The December 24 GApps ZIP predates them. The checks below ran on a build host. Phone and car tests are still pending.
+
+| Report | Change and evidence | What to check on the next build |
+| --- | --- | --- |
+| Adaptive brightness stays fixed | Android 17 reads only density from the old `displayconfig/default.xml`. Both framework fallback arrays were empty. The new panel files cover the Exynos primary port (129) and the legacy primary port (0). The framework fallback also has a nits-to-backlight map. | Enable adaptive brightness. With the screen awake, wait at least 10 seconds in each lighting condition. Confirm that ambient lux and the automatic level change between a dim room and daylight. Check wake from AOD. Sunlight mode starts at 8,700 lux, subject to temperature and a five-minute budget in 30 minutes. |
+| Phone hotspots reject the password | Both Broadcom drivers now advertise station SAE offload when firmware handles it. This addresses an `nl80211` rejection on WPA3 and transition networks. The compiled BCM4389 driver uses a different path for pure WPA2. | Test a fresh SSID for each of WPA2, WPA2/WPA3 and WPA3 on 2.4 and 5 GHz. Record the security mode, band and whether the phone received an IP address. Retest after switching modes on the same SSID. Pure WPA2 remains unconfirmed. |
+| Pixel Launcher and Google app battery use | Removed persistent foreground and top-app CPU minimums and the SurfaceFlinger utilization floor. Touch and launch boosts expire. Background app activity still needs measurement. | Leave both apps enabled. Compare two reports across an unplugged screen-off interval and again during normal launcher use. Check elapsed time on battery, CPU time, background partial wake time and estimated mAh. The battery settings percentage alone cannot identify a cause. |
+| Quiet receiver during calls | Restored the stock eight call-volume steps and raised the receiver amplifier one step on 11 voice and communication routes. Digital volume, media, microphone and speakerphone gains are unchanged. | Start at low volume. Check several volume steps on a cellular call and an IMS or app call. Verify intelligibility and distortion, then switch to speakerphone, Bluetooth and back to the receiver. |
+| Android Auto connects with a blank car screen | The USB service now stops the previous FunctionFS monitor before switching modes. Host tests covered accessory enumeration, timeouts and reconnects. Wireless projection and video output still need a car or [Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu). | With the car parked, confirm that Android Auto has updated beyond the bundled stub. Test a USB data connection with debugging off and on, then test wireless separately. Check for an actual projected image and working input after reconnecting. |
+
+Google [requires hardware-backed evidence of a locked bootloader and a certified manufacturer image](https://developer.android.com/google/play/integrity/verdicts) for `MEETS_DEVICE_INTEGRITY` on Android 13 and later. A TrickyStore expiry warning does not establish why a verdict changed. These builds make no promise of a particular Play Integrity verdict.
+
+### Collect a diagnostic
+
+Run `python3 scripts/check_device.py` from this repository with one authorized ADB device. Run it during the symptom or immediately after a failed join. For a wired projection test, an existing wireless ADB connection lets the car use the USB port. If multiple devices are connected, set `ANDROID_SERIAL` locally.
+
+The command reads system state, recent Wi-Fi log markers and current battery counters for the primary user. It prints selected JSON values locally, leaves battery history and logs intact, and sends nothing. Review the result before sharing. Keep raw logs, network names, addresses, phone numbers and credentials private.
+
+- `null` means the value was unavailable. A Wi-Fi security type of 2 means PSK and 4 means SAE. The last three completed WPA2 or WPA3 attempts appear oldest first. They and the log markers can include other networks.
+- `usb_accessory` describes the requested USB functions. Check `usb_functions_applied` and `usb_configured` as well. Wireless projection does not require accessory mode.
+- `virtual_display` means Android Auto owns a virtual display. It cannot confirm that video reached the head unit. `dec24_stub` identifies the Android Auto placeholder shipped on December 24.
+
 ## Subsystem Status Matrix
+
+The following matrix describes the released build. The follow-up changes above require a new build.
 
 | Subsystem | Configuration in This Port | Build Status | Physical-Device Status (EvoX on `SM-G998B`) | Known Limitations / Verification Notes |
 | --- | --- | --- | --- | --- |

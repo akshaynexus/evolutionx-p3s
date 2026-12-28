@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the stable kernel's actual SAE attribute gate with and without each driver fix."""
+"""Exercise the pinned kernel's SAE attribute gate for both Broadcom drivers."""
 import os
 from pathlib import Path
 import subprocess
