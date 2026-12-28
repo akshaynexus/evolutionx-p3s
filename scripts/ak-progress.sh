@@ -45,6 +45,9 @@ if evox_ak_requested; then
         cargo "${args[@]}" --offline 2>/dev/null ||
             CARGO_NET_RETRY=1 CARGO_HTTP_TIMEOUT=15 cargo "${args[@]}"
     ); then
+        # Launches and --follow may run from different directories. Keep the
+        # same workspace identity on a retry, even with a new log and PID.
+        export EVOX_PROGRESS_WORKSPACE="$root"
         exec "$target/debug/evox-android-progress" "$@"
     fi
     echo "AK Code progress unavailable. Check Cargo and the pinned dependency." >&2

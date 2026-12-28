@@ -8,7 +8,7 @@ use std::fs::{self, File};
 use std::io::{self, BufRead, BufReader, Write};
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::process::{Command, ExitCode};
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 #[derive(Default)]
 struct AndroidLog {
@@ -83,18 +83,19 @@ struct Job {
 
 impl Job {
     fn new(label: &str, pid: u32) -> Self {
-        // Separate workers can have identical PIDs. Preserve explicit IDs for
-        // callers intentionally grouping a job across machines.
-        let config = EnvConfig::from_env();
-        let id = config.build_id.unwrap_or_else(|| {
-            let stamp = SystemTime::now()
-                .duration_since(SystemTime::UNIX_EPOCH)
-                .unwrap_or_default();
-            format!("evox-{}", stamp.as_nanos())
-        });
+        // A retry updates its previous row. ROM and recovery labels include
+        // the model and branch so unrelated builds keep separate rows.
+        let mut config = EnvConfig::from_env();
+        let group = config
+            .group_id
+            .get_or_insert_with(|| "evolutionx-p3s".into())
+            .clone();
+        let workspace = env::var("EVOX_PROGRESS_WORKSPACE")
+            .unwrap_or_else(|_| env!("CARGO_MANIFEST_DIR").into());
+        let id = config.build_id_for(&workspace, label);
         let build = BuildReporter::new(id, label)
             .with_transport(TransportMode::HttpOnly)
-            .group_id(config.group_id.unwrap_or_else(|| "evolutionx-p3s".into()))
+            .group_id(group)
             .pid(pid)
             .with_resource_sampling(Duration::from_secs(3));
         let lane = build.lane("android", "Android");
@@ -129,6 +130,7 @@ fn command(args: &[OsString]) -> Command {
     child
         .args(&args[1..])
         .env("AKCODE_PROGRESS", "0")
+        .env_remove("EVOX_PROGRESS_WORKSPACE")
         .env_remove("T3CODE_PROGRESS_TOKEN")
         .env_remove("AKCODE_PROGRESS_TOKEN")
         .env_remove("AKCODE_PROGRESS_REMOTE_TOKEN");

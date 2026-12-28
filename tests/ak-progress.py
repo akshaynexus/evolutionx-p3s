@@ -108,6 +108,59 @@ class ProgressTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.assert_delivery("error")["label"], "Ultra Fox · SM-G998N · cnb")
 
+    def test_retry_replaces_failed_job_and_preserves_other_builds(self):
+        label = "Ultra Fox · SM-G998B · cnb"
+        failed = self.script(WRAPPER, label, "--", "bash", "-c",
+                             r"printf 'Starting ninja...\n[9/10] failed\n'; exit 17")
+        self.assertEqual(failed.returncode, 17, failed.stderr)
+        previous = self.assert_delivery("error")
+        self.assertEqual(previous["current"], 9)
+        siblings = {}
+        for other in ("Ultra Fox · SM-G998N · cnb", "Evolution X · SM-G998B · cnb",
+                      "Ultra Fox · SM-G998B · cnb-q2"):
+            result = self.script(WRAPPER, other, "--", "true")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            siblings[other] = self.server.rows[-1][2]["id"]
+        self.assertEqual(len(set(siblings.values())), 3)
+        self.assertNotIn(previous["id"], siblings.values())
+
+        # Change terminal, PID and working directory, then inspect the start
+        # snapshot before letting the retry finish.
+        self.env["T3CODE_TERMINAL_ID"] = "new-terminal"
+        with subprocess.Popen([WRAPPER, label, "--", "cat"], cwd=ROOT, env=self.env,
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE) as retry:
+            try:
+                self.wait_for(lambda row: row.get("terminalId") == "new-terminal"
+                              and row.get("detail") == "Preparing build")
+                current = {row["id"]: row for _, _, row in self.server.rows}
+                self.assertEqual(set(current), {previous["id"], *siblings.values()})
+                restarted = current[previous["id"]]
+                self.assertEqual(restarted["state"], "indeterminate")
+                self.assertNotEqual(restarted["pid"], previous["pid"])
+                for item in [restarted, *restarted["lanes"]]:
+                    for field in ("current", "total", "percent", "etaSeconds"):
+                        self.assertIsNone(item.get(field))
+                _, stderr = retry.communicate(timeout=8)
+                self.assertEqual(retry.returncode, 0, stderr)
+            finally:
+                if retry.poll() is None:
+                    retry.kill()
+        self.assertEqual(self.server.rows[-1][2]["id"], previous["id"])
+        self.assertEqual(self.server.rows[-1][2]["state"], "completed")
+
+    def test_retry_id_is_thread_scoped_and_allows_an_explicit_override(self):
+        def run_job():
+            result = self.script(WRAPPER, "Same label", "--", "true")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return self.server.rows[-1][2]["id"]
+
+        original = run_job()
+        self.env["T3CODE_THREAD_ID"] = "unrelated"
+        self.assertNotEqual(run_job(), original)
+        self.env["AKCODE_PROGRESS_BUILD_ID"] = "my-parallel-worker"
+        self.assertEqual(run_job(), "my-parallel-worker")
+
     def test_unavailable_reporter_runs_the_command_once(self):
         self.env.update(AKCODE_PROGRESS_REMOTE_URL="http://192.0.2.1:3773/api/progress")
         result = self.script(WRAPPER, "Test", "--", "bash", "-c", "echo run >> log; exit 23")
