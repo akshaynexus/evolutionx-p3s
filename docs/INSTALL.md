@@ -103,14 +103,14 @@ Keep the phone charged and retain the backup until you have verified that the ne
 
 ---
 
-## Optional: Improved Camera Quality with GCam (BigKaka AGC)
+## Optional camera apps
 
-AOSP's built-in Aperture app performs basic single-frame capture. Because this ROM runs stock `G998BXXSJHZC2` `libexynoscamera3.so` with `RAW`, `OIS`, VL53L5 laser AF, and all 5 hardware lenses exposed (`0` main, `1` front, `2` ultrawide, `50` 10× telephoto, `52` 3× telephoto), installing **BigKaka AGC** as a normal user app gives much better HDR+ / Night Sight / telephoto quality while keeping the ROM itself 100% Evolution X Code of Conduct compliant.
+Use the bundled **Aperture** camera first. Google's [Pixel Camera](https://play.google.com/store/apps/details?id=com.google.android.GoogleCamera) targets Pixel phones. Version `11.3.038.1034874806.21` rejected this S21 Ultra at startup and triggered Google Photos restarts. It was absent from the December 24 GApps package. If Android restores this app and the crash returns, remove that version and choose Aperture or a compatible port. Keep working camera apps and your Photos data.
 
-An optional ADB helper script is included in [`scripts/install-gcam.sh`](../scripts/install-gcam.sh):
+The optional [ADB helper](../scripts/install-gcam.sh) installs BigKaka AGC as a user app. It requires Android SDK Platform Tools, Build Tools (`aapt2` or `aapt`) and `unzip`. Automatic downloads also require `curl`. It checks the APK manifest for the known failing package and version before installing. That check cannot guarantee compatibility or authenticate a third-party download. Use a source you trust. The auxiliary camera IDs are 50 and 52.
 
 ```bash
-# Recommended for Android 17 (BigKaka AGC 9.6 _scan3d)
+# BigKaka AGC 9.6 _scan3d
 ./scripts/install-gcam.sh
 
 # Or AGC 8.4 (_scan3d) + S21 Ultra Exynos config (S21U-Exynos-Coffee-Conf-V2.agc)
@@ -123,6 +123,8 @@ An optional ADB helper script is included in [`scripts/install-gcam.sh`](../scri
 ---
 
 ## Post-Flash Diagnostics (Non-Destructive)
+
+Start with `python3 scripts/check_device.py` for a [redacted diagnostic summary](HARDWARE_STATUS.md#collect-a-diagnostic). Keep raw logs from the commands below private.
 
 On `userdebug` builds with USB debugging enabled:
 ```bash

@@ -9,9 +9,10 @@
 #   ./scripts/install-gcam.sh [-s SERIAL] [--variant agc96|agc84] [--apk FILE] [--config FILE]
 #
 # Examples:
-#   ./scripts/install-gcam.sh -s R5CR11J9LZJ                  # BigKaka AGC 9.6 (_scan3d) for Android 17
-#   ./scripts/install-gcam.sh -s R5CR11J9LZJ --variant agc84  # BigKaka AGC 8.4 (_scan3d) + S21U Exynos config
-#   ./scripts/install-gcam.sh -s R5CR11J9LZJ --apk ~/my.apk --config ~/s21u.agc
+#   ./scripts/install-gcam.sh                             # BigKaka AGC 9.6 (_scan3d)
+#   ./scripts/install-gcam.sh --variant agc84             # BigKaka AGC 8.4 + S21U config
+#   ./scripts/install-gcam.sh -s SERIAL --apk ~/my.apk --config ~/s21u.agc
+# Requires Android SDK Build Tools (aapt2 or aapt) to check the APK manifest.
 #
 set -euo pipefail
 
@@ -42,9 +43,47 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-for cmd in adb curl unzip; do
+for cmd in adb unzip; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "ERROR: '$cmd' is required." >&2; exit 1; }
 done
+
+find_apk_inspector() {
+  local sdk tool
+  for tool in aapt2 aapt; do
+    if command -v "$tool"; then return 0; fi
+  done
+  for sdk in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" "$HOME/Android/Sdk"; do
+    [[ -n "$sdk" ]] || continue
+    tool="$(printf '%s\n' "$sdk"/build-tools/*/aapt2 | sort -V | tail -n 1)"
+    if [[ -x "$tool" ]]; then printf '%s\n' "$tool"; return 0; fi
+  done
+  return 1
+}
+
+INSPECTOR="$(find_apk_inspector)" || {
+  echo "ERROR: Install Android SDK Build Tools and put aapt2 on PATH or set ANDROID_HOME." >&2
+  exit 1
+}
+
+check_camera_apk() {
+  local badging package version
+  badging="$("$INSPECTOR" dump badging "$1")" || {
+    echo "ERROR: Unable to inspect the APK manifest." >&2
+    return 1
+  }
+  package="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$badging")"
+  version="$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" <<< "$badging")"
+  if [[ -z "$package" || -z "$version" ]]; then
+    echo "ERROR: Cannot determine the camera package and version." >&2
+    return 1
+  fi
+  # A port may share the package name. Only the observed pair is known to crash.
+  if [[ "$package" == com.google.android.GoogleCamera && "$version" == 11.3.038.1034874806.21 ]]; then
+    echo "ERROR: Pixel Camera $version crashes in CameraContentProvider on p3s." >&2
+    echo "Use Aperture or a compatible S21 Ultra port. No apps were changed." >&2
+    return 1
+  fi
+}
 
 ADB=(adb)
 if [[ -n "$SERIAL" ]]; then
@@ -55,14 +94,14 @@ else
     echo "ERROR: No ADB device connected." >&2
     exit 1
   elif [[ ${#devs[@]} -gt 1 ]]; then
-    echo "ERROR: Multiple ADB devices detected (${devs[*]}). Pass -s <SERIAL>." >&2
+    echo "ERROR: Multiple ADB devices detected. Pass -s <SERIAL>." >&2
     exit 1
   fi
   ADB=(adb -s "${devs[0]}")
 fi
 
 MODEL="$("${ADB[@]}" shell getprop ro.product.device 2>/dev/null | tr -d '\r')"
-echo "Target device: ${ADB[*]} (device=${MODEL:-unknown})"
+echo "Target device: ${MODEL:-unknown}"
 
 mkdir -p "$CACHE_DIR"
 
@@ -116,6 +155,7 @@ fi
 
 echo "Verifying APK archive integrity..."
 unzip -tq "$APK_PATH" >/dev/null
+check_camera_apk "$APK_PATH"
 
 echo "Installing $(basename "$APK_PATH") via ADB..."
 "${ADB[@]}" install -r -g "$APK_PATH"
@@ -133,8 +173,7 @@ Done! Quick setup notes for Samsung Galaxy S21 Ultra Exynos (p3s):
       0  = Main 108 MP (12 MP binned, LEVEL_FULL, RAW, OIS, 1080p60)
       1  = Front 40 MP (10 MP binned, 1080p60)
       2  = Ultrawide 12 MP (RAW)
-      50 = 10x Periscope Telephoto
-      52 = 3x Telephoto
+      50 / 52 = Auxiliary telephoto cameras
   - If a config was pushed, open AGC -> top-right profile/config icon -> Load Configs
     and select $(basename "${CONFIG_PATH:-your .agc file}") from $CONFIG_DEST/.
 EOF

@@ -1,3 +1,7 @@
 frameworks/opt/telephony frameworks_opt_telephony.patch
+frameworks/opt/telephony phoneswitcher-no-sim-retry.patch
+vendor/pixel-style pixel-camera-targets.patch
+frameworks/base keystore-id-error-cnb.patch cnb
+frameworks/base keystore-id-error-cnb-q2.patch cnb-q2
 device/samsung/universal2100-common p3s-model-assert.patch cnb
 packages/apps/Updater updater-cnb.patch cnb

@@ -16,15 +16,14 @@ export PATH="$HOME/.local/bin:$PATH"
 mkdir -p "$EVO_ROOT"
 cd "$EVO_ROOT"
 
-init_args=()
 sync_args=()
 if [ "$EVO_BRANCH" = cnb-q2 ]; then
-  init_args+=(--manifest-upstream-branch refs/heads/cnb-q2)
+  # The upstream QPR2 branch was retired. Fetch its pinned commit directly.
   sync_args+=(--no-manifest-update)
 fi
 if [ ! -d .repo/manifests ]; then
   repo init -u https://github.com/Evolution-X/manifest -b "$MANIFEST_REVISION" \
-    "${init_args[@]}" --git-lfs --depth=1 --no-repo-verify
+    --git-lfs --depth=1 --no-repo-verify
 fi
 
 mkdir -p .repo/local_manifests

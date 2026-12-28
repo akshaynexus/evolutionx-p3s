@@ -1,0 +1,104 @@
+diff --git a/rro_overlays/Pixelframework-res/res/values/arrays.xml b/rro_overlays/Pixelframework-res/res/values/arrays.xml
+index a0def4f..b86f527 100644
+--- a/rro_overlays/Pixelframework-res/res/values/arrays.xml
++++ b/rro_overlays/Pixelframework-res/res/values/arrays.xml
+@@ -1,8 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string-array name="config_keep_warming_services">
+-        <item>com.google.android.GoogleCamera/com.google.android.apps.camera.prewarm.NoOpPrewarmService</item>
+-    </string-array>
+     <string-array name="config_notificationVibrationPatternToMetricIdMapping">
+         <item>Classic_notification.xml,201</item>
+         <item>Taps.xml,202</item>
+diff --git a/rro_overlays/SystemUIGXOverlay/res/values-ar-rXB-feminine/strings.xml b/rro_overlays/SystemUIGXOverlay/res/values-ar-rXB-feminine/strings.xml
+deleted file mode 100644
+index 441a4b5..0000000
+--- a/rro_overlays/SystemUIGXOverlay/res/values-ar-rXB-feminine/strings.xml
++++ /dev/null
+@@ -1,4 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<resources>
+-    <string name="config_cameraGesturePackage">(F)‏‮com.google.android.GoogleCamera‬‏</string>
+-</resources>
+diff --git a/rro_overlays/SystemUIGXOverlay/res/values-ar-rXB-masculine/strings.xml b/rro_overlays/SystemUIGXOverlay/res/values-ar-rXB-masculine/strings.xml
+deleted file mode 100644
+index 28f49e4..0000000
+--- a/rro_overlays/SystemUIGXOverlay/res/values-ar-rXB-masculine/strings.xml
++++ /dev/null
+@@ -1,4 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<resources>
+-    <string name="config_cameraGesturePackage">(M)‏‮com.google.android.GoogleCamera‬‏</string>
+-</resources>
+diff --git a/rro_overlays/SystemUIGXOverlay/res/values-ar-rXB-neuter/strings.xml b/rro_overlays/SystemUIGXOverlay/res/values-ar-rXB-neuter/strings.xml
+deleted file mode 100644
+index fdcdd21..0000000
+--- a/rro_overlays/SystemUIGXOverlay/res/values-ar-rXB-neuter/strings.xml
++++ /dev/null
+@@ -1,4 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<resources>
+-    <string name="config_cameraGesturePackage">(N)‏‮com.google.android.GoogleCamera‬‏</string>
+-</resources>
+diff --git a/rro_overlays/SystemUIGXOverlay/res/values-ar-rXB/strings.xml b/rro_overlays/SystemUIGXOverlay/res/values-ar-rXB/strings.xml
+deleted file mode 100644
+index a429d00..0000000
+--- a/rro_overlays/SystemUIGXOverlay/res/values-ar-rXB/strings.xml
++++ /dev/null
+@@ -1,4 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<resources>
+-    <string name="config_cameraGesturePackage">‏‮com.google.android.GoogleCamera‬‏</string>
+-</resources>
+diff --git a/rro_overlays/SystemUIGXOverlay/res/values-en-rXA-feminine/strings.xml b/rro_overlays/SystemUIGXOverlay/res/values-en-rXA-feminine/strings.xml
+deleted file mode 100644
+index 9e601d6..0000000
+--- a/rro_overlays/SystemUIGXOverlay/res/values-en-rXA-feminine/strings.xml
++++ /dev/null
+@@ -1,4 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<resources>
+-    <string name="config_cameraGesturePackage">(F)[çöḿ.ĝööĝļé.åñðŕöîð.ĜööĝļéÇåḿéŕå one two three four]</string>
+-</resources>
+diff --git a/rro_overlays/SystemUIGXOverlay/res/values-en-rXA-masculine/strings.xml b/rro_overlays/SystemUIGXOverlay/res/values-en-rXA-masculine/strings.xml
+deleted file mode 100644
+index 23aad5e..0000000
+--- a/rro_overlays/SystemUIGXOverlay/res/values-en-rXA-masculine/strings.xml
++++ /dev/null
+@@ -1,4 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<resources>
+-    <string name="config_cameraGesturePackage">(M)[çöḿ.ĝööĝļé.åñðŕöîð.ĜööĝļéÇåḿéŕå one two three four]</string>
+-</resources>
+diff --git a/rro_overlays/SystemUIGXOverlay/res/values-en-rXA-neuter/strings.xml b/rro_overlays/SystemUIGXOverlay/res/values-en-rXA-neuter/strings.xml
+deleted file mode 100644
+index b6493e2..0000000
+--- a/rro_overlays/SystemUIGXOverlay/res/values-en-rXA-neuter/strings.xml
++++ /dev/null
+@@ -1,4 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<resources>
+-    <string name="config_cameraGesturePackage">(N)[çöḿ.ĝööĝļé.åñðŕöîð.ĜööĝļéÇåḿéŕå one two three four]</string>
+-</resources>
+diff --git a/rro_overlays/SystemUIGXOverlay/res/values-en-rXA/strings.xml b/rro_overlays/SystemUIGXOverlay/res/values-en-rXA/strings.xml
+deleted file mode 100644
+index b71ce05..0000000
+--- a/rro_overlays/SystemUIGXOverlay/res/values-en-rXA/strings.xml
++++ /dev/null
+@@ -1,4 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<resources>
+-    <string name="config_cameraGesturePackage">[çöḿ.ĝööĝļé.åñðŕöîð.ĜööĝļéÇåḿéŕå one two three four]</string>
+-</resources>
+diff --git a/rro_overlays/SystemUIGXOverlay/res/values/strings.xml b/rro_overlays/SystemUIGXOverlay/res/values/strings.xml
+index 34a0b7c..baff397 100644
+--- a/rro_overlays/SystemUIGXOverlay/res/values/strings.xml
++++ b/rro_overlays/SystemUIGXOverlay/res/values/strings.xml
+@@ -1,4 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="config_cameraGesturePackage">com.google.android.GoogleCamera</string>
++    <!-- Use the user-selected camera for both normal and secure gestures. -->
++    <string name="config_cameraGesturePackage" translatable="false"></string>
+ </resources>

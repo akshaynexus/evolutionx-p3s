@@ -9,6 +9,11 @@ import sys
 GEARHEAD = "com.google.android.projection.gearhead"
 PACKAGES = {"launcher": "com.google.android.apps.nexuslauncher",
             "google": "com.google.android.googlequicksearchbox"}
+APERTURE = "org.lineageos.aperture"
+PIXEL_CAMERA = "com.google.android.GoogleCamera"
+PHOTOS = "com.google.android.apps.photos"
+GBOARD = "com.google.android.inputmethod.latin"
+CAMERA_CRASH_VERSION = "11.3.038.1034874806.21"
 
 
 def shell(*command):
@@ -154,13 +159,198 @@ def projection(display, usb, package, holders):
     }
 
 
+def markers(log, patterns):
+    # Count matching lines in the sampled buffer. Several markers can describe one event.
+    if log is None:
+        return None
+    return {name: len(re.findall(pattern, log, re.I | re.M))
+            for name, pattern in patterns.items()}
+
+
+def modem(sim, airplane, radio, mapping=None):
+    states = {"UNKNOWN", "ABSENT", "PIN_REQUIRED", "PUK_REQUIRED", "NETWORK_LOCKED",
+              "READY", "NOT_READY", "PERM_DISABLED", "CARD_IO_ERROR", "CARD_RESTRICTED",
+              "LOADED", "PRESENT"}
+    mapped = None
+    if mapping and "Logical SIM slot sub id mapping:" in mapping:
+        mapped = len({slot for slot, sub in re.findall(
+            r"^\s*Logical SIM slot ([01]): subId=(\d{1,10})$", mapping, re.M)
+                      if int(sub) < 2147483647})
+    return {
+        "sim_states": [s if s in states else None for s in sim.split(",")[:2]] if sim else None,
+        "mapped_slots": mapped,
+        "airplane_mode": number(airplane, r"^([01])$"),
+        # RadioConfig logs the numeric response once. RILRequest also logs the same
+        # failure as a CommandException, so don't add that second line to the count.
+        "recent_markers": markers(radio, {
+            "preferred_data_error_38": r"\bSET_PREFERRED_DATA_MODEM error 38\b",
+            "dds_retries_scheduled": r"onDdsSwitchResponse: Scheduling DDS switch retry",
+            "dds_retries_sent": r"EVENT_MODEM_COMMAND_RETRY: resend modem command",
+            "dds_idle_skips": r"onDdsSwitchResponse: skip DDS retry without active subscriptions",
+            "dds_successes": r"onDdsSwitchResponse: DDS switch success",
+        }),
+    }
+
+
+def crash_buffer(log):
+    if log is None:
+        return None
+    counts = {"pixel_camera": 0, "unsupported_camera_provider": 0, "gboard": 0}
+    # AndroidRuntime with -v raw. Attribute the cause only within its own fatal report.
+    for block in re.split(r"(?m)^FATAL EXCEPTION:[^\n]*", log)[1:]:
+        process = re.search(r"^Process: ([\w.]+)(?::[\w.]+)?, PID: \d+", block, re.M)
+        if not process:
+            continue
+        if process[1] == PIXEL_CAMERA:
+            counts["pixel_camera"] += 1
+            if ("CameraContentProvider" in block
+                    and "UnsupportedOperationException: Device is not recognized or not supported"
+                    in block):
+                counts["unsupported_camera_provider"] += 1
+        elif process[1] == GBOARD:
+            counts["gboard"] += 1
+    return counts
+
+
+def camera_package(value):
+    if value is None:
+        return None
+    return {APERTURE: "aperture", PIXEL_CAMERA: "pixel_camera"}.get(value, "other")
+
+
+def camera_handler(action):
+    result = shell("cmd", "package", "resolve-activity", "--brief", "--user", "0",
+                   "-a", "android.media.action." + action)
+    if result == "No activity found":
+        return "none"
+    component = re.search(r"^([\w.]+)/([\w.$]+)$", result or "", re.M)
+    if not component:
+        return None
+    if component[1] == "android" and component[2].endswith("ResolverActivity"):
+        return "chooser"
+    return camera_package(component[1])
+
+
+def apps(packages, camera, gesture, crashes, log):
+    versions = {key: number(packages, rf"^package:{re.escape(package)} versionCode:(\d{{1,10}})$")
+                for key, package in (("aperture", APERTURE), ("pixel_camera", PIXEL_CAMERA),
+                                     ("photos", PHOTOS), ("gboard", GBOARD))}
+    bad_version = None
+    if versions["pixel_camera"] is not None:
+        info = (shell("dumpsys", "package", PIXEL_CAMERA) or "").split("Hidden system packages:")[0]
+        version = re.search(r"^\s*versionName=(\S+)", info, re.M)
+        if version:
+            bad_version = version[1] == CAMERA_CRASH_VERSION
+    return {
+        "version_codes": versions,
+        "reported_pixel_camera_version": bad_version,
+        "camera_devices": number(camera, r"^Number of camera devices: (\d{1,3})$"),
+        "camera_handler": camera_handler("STILL_IMAGE_CAMERA"),
+        "secure_camera_handler": camera_handler("STILL_IMAGE_CAMERA_SECURE"),
+        "gesture_override": "none" if gesture == "" else camera_package(gesture),
+        "crash_buffer": crash_buffer(crashes),
+        "recent_markers": markers(log, {
+            "photos_camera_dependency_deaths": (
+                r"Killing \d+:com\.google\.android\.apps\.photos[:/].*depends on provider "
+                r"com\.google\.android\.GoogleCamera/"),
+            "x_cached_binder_kills": (
+                r"Killing \d+:com\.twitter\.android[:/].*excessive binder traffic during cached"),
+            "protonvpn_cached_binder_kills": (
+                r"Killing \d+:ch\.protonvpn\.android[:/].*excessive binder traffic during cached"),
+            "camera_request_errors": (
+                r"^.*(?:ExynosCamera|Camera3-Device).*\b(?:CAMERA3_MSG_)?ERROR_REQUEST\b"),
+        }),
+    }
+
+
+def features(text):
+    names = set(re.findall(r"^feature:([\w.]+)(?:=\d+)?$", text or "", re.M))
+    if not names:
+        return None
+    return {key: name in names for key, name in {
+        "camera_full": "android.hardware.camera.level.full",
+        "camera_raw": "android.hardware.camera.capability.raw",
+        "camera_concurrent": "android.hardware.camera.concurrent",
+        "pixel_experience": "com.google.android.feature.PIXEL_EXPERIENCE",
+        "hardware_keystore": "android.hardware.hardware_keystore",
+        "strongbox": "android.hardware.strongbox_keystore",
+        "device_id_attestation": "android.software.device_id_attestation",
+        "device_unique_attestation": "android.hardware.device_unique_attestation",
+        "app_attest_key": "android.hardware.keystore.app_attest_key",
+    }.items()}
+
+
+def attestation(log):
+    # Build.*_FOR_ATTESTATION reads the explicit override, then the vendor field.
+    # Check only non-unique product properties and return comparisons, never values.
+    expected = {"brand": "samsung", "manufacturer": "samsung", "device": "p3s",
+                "name": "p3sxxx", "model": "SM-G998B"}
+    korean = dict(expected, name="p3sksx", model="SM-G998N")
+    stock, stock_korean, consistent = {}, {}, {}
+    for field, value in expected.items():
+        vendor = shell("getprop", f"ro.product.vendor.{field}")
+        override = shell("getprop", f"ro.product.{field}_for_attestation")
+        stock[field] = vendor == value if vendor else None
+        stock_korean[field] = vendor == korean[field] if vendor else None
+        consistent[field] = (override in ("", "unknown", vendor)
+                             if vendor and override is not None else None)
+
+    def service(name):
+        state = shell("getprop", "init.svc.vendor.keymaster-4-0" + name)
+        return state if state in ("running", "stopped", "stopping", "restarting") else None
+
+    def override_enabled(name):
+        setting = shell("settings", "get", "system", f"spoof_{name}_enabled")
+        if setting in ("0", "1"):
+            return setting == "1"
+        if setting == "null":
+            default = shell("getprop", "ro.evolution.spoof." + name)
+            if default in ("true", "false", "0", "1"):
+                return default in ("true", "1")
+            if default == "":
+                return True  # Evolution X 17 framework default on the December release.
+        return None
+
+    return {
+        "vendor_matches_sm_g998b": stock,
+        "vendor_matches_sm_g998n": stock_korean,
+        "attestation_matches_vendor": consistent,
+        "keymaster_service": service(""),
+        "strongbox_service": service("_strongbox"),
+        "pif_enabled": override_enabled("pif"),
+        "trickystore_enabled": override_enabled("trickystore"),
+        "recent_markers": markers(log, {
+            "tee_integrity_warning": r"Device is compromi[sz]ed: status=0, value=1\b",
+            "swd_error_66": r"swd_key_attest\(\).*?-66\b",
+            "cannot_attest_ids": r"\bCANNOT_ATTEST_IDS\b",
+            "attestation_fallback": r"Hardware attestation unavailable, falling back to keybox",
+            "replaced_certificates": r"Post processing successful\. Replacing certificates",
+            "play_record_generated": r"Integrity key attestation record generated successfully",
+        }),
+    }
+
+
 def main():
     date = number(shell("getprop", "ro.build.date.utc"), r"^(\d{10})$")
     if date is None:
         sys.exit("Cannot read the build date. Select one authorized phone with ANDROID_SERIAL.")
     display = shell("dumpsys", "display")
+    log = shell("logcat", "-b", "main", "-b", "system", "-d", "-t", "6000")
     report = {
         "build_date_utc_seconds": date,
+        "apps": apps(shell("cmd", "package", "list", "packages", "--show-versioncode",
+                           "--user", "0"), shell("dumpsys", "media.camera"),
+                     shell("cmd", "overlay", "lookup", "--user", "0", "com.android.systemui",
+                           "com.android.systemui:string/config_cameraGesturePackage"),
+                     shell("logcat", "-b", "crash", "-v", "raw", "-d", "-s", "AndroidRuntime:E"),
+                     log),
+        "features": features(shell("pm", "list", "features")),
+        "attestation": attestation(log),
+        "modem": modem(shell("getprop", "gsm.sim.state"),
+                       shell("settings", "get", "global", "airplane_mode_on"),
+                       shell("logcat", "-b", "radio", "-d", "-t", "6000"),
+                       # Filter on the phone so ICCIDs and other isub details stay there.
+                       shell("dumpsys isub | grep -E '^ *Logical SIM slot '")),
         "brightness": brightness(display),
         "call": call(shell("dumpsys", "audio")),
         "projection": projection(display, shell("dumpsys", "usb"),

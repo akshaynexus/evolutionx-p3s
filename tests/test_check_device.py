@@ -13,6 +13,30 @@ class DeviceReport(unittest.TestCase):
     def test_report_contains_only_selected_values(self, run):
         data = {
             "getprop ro.build.date.utc": "1798070400",
+            "getprop gsm.sim.state": "ABSENT,NOT_READY",
+            "settings get global airplane_mode_on": "0",
+            "dumpsys isub | grep -E '^ *Logical SIM slot '": "Logical SIM slot sub id mapping:",
+            "settings get system spoof_pif_enabled": "null",
+            "getprop ro.evolution.spoof.pif": "false",
+            "settings get system spoof_trickystore_enabled": "1",
+            "getprop init.svc.vendor.keymaster-4-0": "running",
+            "getprop init.svc.vendor.keymaster-4-0_strongbox": "secret-service",
+            "cmd package list packages --show-versioncode --user 0":
+                f"package:{check.APERTURE} versionCode:37\n"
+                f"package:{check.GBOARD} versionCode:123\n"
+                f"package:{check.PHOTOS} versionCode:456\n"
+                "package:secret.app versionCode:999999",
+            "cmd package resolve-activity --brief --user 0 -a android.media.action.STILL_IMAGE_CAMERA":
+                "priority=0\norg.lineageos.aperture/.CameraActivity",
+            "cmd package resolve-activity --brief --user 0 -a android.media.action.STILL_IMAGE_CAMERA_SECURE":
+                "secret.app/.SecretActivity",
+            "cmd overlay lookup --user 0 com.android.systemui com.android.systemui:string/config_cameraGesturePackage":
+                check.PIXEL_CAMERA,
+            "pm list features": """feature:android.hardware.camera.capability.raw
+feature:android.hardware.hardware_keystore=40
+feature:android.hardware.device_unique_attestation.fake
+feature:secret""",
+            "dumpsys media.camera": "Number of camera devices: 6\nuser=secret",
             "settings get system screen_brightness_mode": "1",
             "dumpsys display": f"""Display Devices: size=2
   DisplayDeviceInfo{{type VIRTUAL, owner {check.GEARHEAD} (uid 10040)}}
@@ -63,15 +87,48 @@ Hidden system packages:
 9,10333,l,wl,secret-tag,100,10
 9,10001,l,cpu,999999,999999,0""",
         }
+        for name, value in {"brand": "samsung", "device": "p3s", "model": "SM-G998B",
+                            "manufacturer": "samsung", "name": "p3sxxx"}.items():
+            data[f"getprop ro.product.vendor.{name}"] = value
+            data[f"getprop ro.product.{name}_for_attestation"] = "secret-id" if name == "name" else ""
 
         def adb(args, **kwargs):
             self.assertEqual(args[:2], ["adb", "shell"])
             if args[2] == "logcat":
                 self.assertIn("-d", args)
                 self.assertNotIn("-c", args)
-                result = ("nl80211: connect failed -22 secret-password\n"
-                          "CTRL-EVENT-ASSOC-REJECT ssid=secret-network\n"
-                          "CTRL-EVENT-CONNECTED aa:bb:cc:dd:ee:ff")
+                if "radio" in args:
+                    result = """RadioConfigResponse: [123] SET_PREFERRED_DATA_MODEM error 38
+RILJ: [123]< SET_PREFERRED_DATA_MODEM error: CommandException: INTERNAL_ERR
+RadioConfigResponse: [122] SET_PREFERRED_DATA_MODEM error 380
+RadioConfigResponse: [121] OTHER_COMMAND error 38
+PhoneSwitcher: onDdsSwitchResponse: Scheduling DDS switch retry
+PhoneSwitcher: EVENT_MODEM_COMMAND_RETRY: resend modem command on phone 0
+PhoneSwitcher: onDdsSwitchResponse: skip DDS retry without active subscriptions
+PhoneSwitcher: onDdsSwitchResponse: DDS switch success on phoneId = 1
+secret-IMSI 999999"""
+                elif "crash" in args:
+                    self.assertIn("raw", args)
+                    result = f"""FATAL EXCEPTION: main
+Process: {check.PIXEL_CAMERA}, PID: 999999
+Unable to get provider CameraContentProvider
+Caused by: java.lang.UnsupportedOperationException: Device is not recognized or not supported
+secret-stack"""
+                elif "WifiMonitor:D" in args:
+                    result = ("nl80211: connect failed -22 secret-password\n"
+                              "CTRL-EVENT-ASSOC-REJECT ssid=secret-network\n"
+                              "CTRL-EVENT-CONNECTED aa:bb:cc:dd:ee:ff")
+                else:
+                    result = """Device is compromized: status=0, value=1
+swd_key_attest() returns -66
+CANNOT_ATTEST_IDS secret-key
+Hardware attestation unavailable, falling back to keybox
+Post processing successful. Replacing certificates.
+Finsky: Integrity key attestation record generated successfully.
+Killing 321:com.google.android.apps.photos/u0a222 (adj 900): depends on provider com.google.android.GoogleCamera/.CameraContentProvider
+Killing 322:com.twitter.android/u0a333 (adj 900): excessive binder traffic during cached
+Killing 323:ch.protonvpn.android:service/u0a321 (adj 900): excessive binder traffic during cached
+ExynosCamera: CAMERA3_MSG_ERROR_REQUEST secret-frame"""
             else:
                 result = data[" ".join(args[2:])]
             return subprocess.CompletedProcess(args, 0, stdout=result)
@@ -80,9 +137,36 @@ Hidden system packages:
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             check.main()
-        for sensitive in ("secret", "aa:bb", "10222", "10333", "999999", check.GEARHEAD):
+        for sensitive in ("secret", "aa:bb", "10222", "10333", "999999", check.GEARHEAD,
+                          check.PIXEL_CAMERA, check.PHOTOS, "SM-G998B", "u0a"):
             self.assertNotIn(sensitive, out.getvalue())
         report = json.loads(out.getvalue())
+        self.assertEqual(report["modem"]["sim_states"], ["ABSENT", "NOT_READY"])
+        self.assertEqual(report["modem"]["mapped_slots"], 0)
+        self.assertEqual(report["modem"]["airplane_mode"], 0)
+        self.assertEqual(set(report["modem"]["recent_markers"].values()), {1})
+        self.assertEqual(report["apps"]["camera_devices"], 6)
+        self.assertEqual(report["apps"]["camera_handler"], "aperture")
+        self.assertEqual(report["apps"]["secure_camera_handler"], "other")
+        self.assertEqual(report["apps"]["gesture_override"], "pixel_camera")
+        self.assertEqual(report["apps"]["version_codes"],
+                         {"aperture": 37, "gboard": 123, "pixel_camera": None, "photos": 456})
+        self.assertIsNone(report["apps"]["reported_pixel_camera_version"])
+        self.assertEqual(report["apps"]["crash_buffer"]["unsupported_camera_provider"], 1)
+        self.assertEqual(set(report["apps"]["recent_markers"].values()), {1})
+        self.assertTrue(report["features"]["hardware_keystore"])
+        self.assertFalse(report["features"]["device_unique_attestation"])
+        self.assertTrue(report["features"]["camera_raw"])
+        attestation = report["attestation"]
+        self.assertEqual(attestation["keymaster_service"], "running")
+        self.assertTrue(attestation["trickystore_enabled"])
+        self.assertFalse(attestation["pif_enabled"])
+        self.assertIsNone(attestation["strongbox_service"])
+        self.assertTrue(all(attestation["vendor_matches_sm_g998b"].values()))
+        self.assertFalse(attestation["vendor_matches_sm_g998n"]["name"])
+        self.assertTrue(attestation["attestation_matches_vendor"]["model"])
+        self.assertFalse(attestation["attestation_matches_vendor"]["name"])
+        self.assertEqual(set(attestation["recent_markers"].values()), {1})
         self.assertEqual(report["brightness"]["lux"], 1.5)
         self.assertEqual(report["brightness"]["panel_port"], 129)
         self.assertEqual(report["brightness"]["high_brightness_mode"], "off")
@@ -107,6 +191,14 @@ Hidden system packages:
         self.assertFalse(report["projection"]["dec24_stub"])
 
     def test_failed_or_unavailable_services(self):
+        self.assertIsNone(check.features("Permission denied"))
+        self.assertIsNone(check.modem(None, "", None)["recent_markers"])
+        self.assertIsNone(check.crash_buffer(None))
+        with patch.object(check, "shell", return_value=None):
+            apps = check.apps(None, None, None, None, None)
+            self.assertIsNone(apps["camera_handler"])
+            self.assertIsNone(apps["gesture_override"])
+            self.assertIsNone(check.attestation(None)["attestation_matches_vendor"]["model"])
         self.assertIsNone(check.call(None)["receiver_active"])
         self.assertIsNone(check.wifi(None, None)["recent_markers"])
         self.assertFalse(check.wifi("Wifi is not connected", "")["connected"])
@@ -115,6 +207,55 @@ Hidden system packages:
         with patch("scripts.check_device.subprocess.run", side_effect=FileNotFoundError):
             with self.assertRaisesRegex(SystemExit, "authorized phone"):
                 check.main()
+
+    def test_korean_vendor_comparison_does_not_print_identifiers(self):
+        vendor = {"brand": "samsung", "device": "p3s", "model": "SM-G998N",
+                  "name": "p3sksx", "manufacturer": "samsung"}
+
+        def prop(*args):
+            if args[0] == "getprop" and args[1].startswith("ro.product.vendor."):
+                return vendor[args[1].split(".")[-1]]
+            return ""
+
+        with patch.object(check, "shell", side_effect=prop):
+            report = check.attestation(None)
+        self.assertTrue(all(report["vendor_matches_sm_g998n"].values()))
+        self.assertFalse(report["vendor_matches_sm_g998b"]["model"])
+        self.assertTrue(all(report["attestation_matches_vendor"].values()))
+        self.assertNotIn("p3sksx", json.dumps(report))
+
+    def test_crashes_are_grouped_by_fatal_exception(self):
+        def fatal(package, reason):
+            return f"FATAL EXCEPTION: main\nProcess: {package}, PID: 12\n{reason}\n"
+
+        unsupported = "UnsupportedOperationException: Device is not recognized or not supported"
+        crash = fatal(check.PIXEL_CAMERA, "CameraContentProvider\n" + unsupported)
+        data = (crash * 19 + fatal(check.PIXEL_CAMERA, "CameraContentProvider")
+                + fatal(check.GBOARD + ":service", unsupported) * 15
+                + fatal(check.PIXEL_CAMERA + "Port", "CameraContentProvider\n" + unsupported))
+        self.assertEqual(check.crash_buffer(data), {
+            "pixel_camera": 20, "unsupported_camera_provider": 19, "gboard": 15})
+        self.assertEqual(check.crash_buffer("")["gboard"], 0)
+
+    def test_active_camera_version_and_default_chooser(self):
+        info = f"versionName={check.CAMERA_CRASH_VERSION}\nHidden system packages:\nversionName=9.6"
+        with patch.object(check, "shell", side_effect=[
+                info, "android/com.android.internal.app.ResolverActivity", "No activity found"]):
+            apps = check.apps(f"package:{check.PIXEL_CAMERA} versionCode:123", "", "", "", "")
+        self.assertTrue(apps["reported_pixel_camera_version"])
+        self.assertEqual(apps["gesture_override"], "none")
+        self.assertEqual(apps["camera_handler"], "chooser")
+        self.assertEqual(apps["secure_camera_handler"], "none")
+
+    def test_radio_counts_and_redaction(self):
+        lines = "RadioConfigResponse: SET_PREFERRED_DATA_MODEM error 38 (INTERNAL_ERR)\n" * 352
+        mapping = "Logical SIM slot sub id mapping:\n  Logical SIM slot 0: subId=2345"
+        result = check.modem("READY,secret,extra", "secret", lines, mapping)
+        self.assertEqual(result["recent_markers"]["preferred_data_error_38"], 352)
+        self.assertEqual(result["sim_states"], ["READY", None])
+        self.assertEqual(result["mapped_slots"], 1)
+        self.assertNotIn("2345", json.dumps(result))
+        self.assertNotIn("secret", json.dumps(result))
 
     def test_stub_and_disconnected_accessory(self):
         projection = check.projection("Display Devices: size=1\n  DisplayDeviceInfo{type INTERNAL}",

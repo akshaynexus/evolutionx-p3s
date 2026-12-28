@@ -11,9 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFESTS = ROOT / "manifests"
 
 
-def projects(name, tag="project"):
+def projects(name, *tags):
     manifest = ET.parse(MANIFESTS / name)
-    entries = manifest.findall(tag)
+    entries = [p for tag in tags or ("project",) for p in manifest.findall(tag)]
     result = {p.get("path", p.get("name")): p for p in entries}
     if len(result) != len(entries):
         raise AssertionError(f"Duplicate project path in {name}")
@@ -61,13 +61,26 @@ esac
             if project.get("remote") == "evox-p3s":
                 self.assertEqual(q2[path].get("upstream"), "refs/heads/cnb-q2", path)
         self.assertEqual(remotes["evox-p3s"], "https://github.com/EvolutionXS21UE/")
-        pins = projects("cnb-q2-pins.xml", "extend-project")
+        pins = projects("cnb-q2-pins.xml", "extend-project", "project")
+        self.assertEqual(len(pins), 308)
         self.assertTrue(pins.keys().isdisjoint(q2))
         for pin in pins.values():
             self.assertRegex(pin.get("revision"), "^[a-f0-9]{40}$")
+            self.assertFalse(pin.get("upstream", "").startswith("refs/heads/cnb-q2"))
+        removed = projects("cnb-q2-pins.xml", "remove-project")
+        replacements = projects("cnb-q2-pins.xml")
+        self.assertEqual(removed.keys(), replacements.keys())
+        for path, drop in removed.items():
+            self.assertEqual(replacements[path].get("name"),
+                             "LineageOS/android_" + drop.get("name"), path)
+            self.assertEqual(replacements[path].get("remote"), "github", path)
+        self.assertEqual(pins["build/blueprint"].get("remote"), "q2-synkaeon")
+        self.assertEqual(pins["hardware/qcom-caf/sm8450-6.6/data-ipa-cfg-mgr"].get("remote"),
+                         "q2-legacy")
         for path in ("build/make", "build/soong", "vendor/lineage", "vendor/gms",
-                     "frameworks/base", "frameworks/opt/telephony", "hardware/interfaces"):
-            self.assertEqual(pins[path].get("upstream"), "refs/heads/cnb-q2", path)
+                     "frameworks/base", "frameworks/opt/telephony", "hardware/interfaces",
+                     "vendor/pixel-style", "evolution/manifest"):
+            self.assertIsNone(pins[path].get("upstream"), path)
 
     def test_default_and_qpr2(self):
         pins = projects("cnb-q2-pins.xml", "extend-project")
@@ -81,7 +94,7 @@ esac
             revision = pins["evolution/manifest"].get("revision") if suffix else "cnb"
             self.assertIn(f"-b {revision} ", calls)
             self.assertEqual("--no-manifest-update" in calls, bool(suffix))
-            self.assertEqual("--manifest-upstream-branch refs/heads/cnb-q2" in calls, bool(suffix))
+            self.assertNotIn("--manifest-upstream-branch", calls)
             self.assertEqual((local / "cnb-q2-pins.xml").exists(), bool(suffix))
             room = "roomservice-cnb-q2.xml" if suffix else "roomservice.xml"
             self.assertEqual((local / "roomservice.xml").read_bytes(), (MANIFESTS / room).read_bytes())
@@ -134,7 +147,8 @@ esac
         git.chmod(0o755)
         for branch in ("cnb", "cnb-q2"):
             tree = self.base / f"evox-{branch}"
-            for project in (".repo", "frameworks/opt/telephony", "packages/apps/Updater",
+            for project in (".repo", "frameworks/base", "frameworks/opt/telephony", "vendor/pixel-style",
+                            "packages/apps/Updater",
                             "kernel/samsung/universal2100", "device/samsung/universal2100-common"):
                 (tree / project).mkdir(parents=True)
             calls = self.base / "git.calls"
@@ -142,7 +156,12 @@ esac
             result = self.script("apply-patches.sh", EVO_BRANCH=branch,
                                  PATH=f"{self.base}:{os.defpath}")
             self.assertEqual(result.returncode, 0, result.stdout)
-            self.assertIn("frameworks_opt_telephony.patch", calls.read_text())
+            for name in ("frameworks_opt_telephony", "phoneswitcher-no-sim-retry",
+                         "pixel-camera-targets"):
+                self.assertIn(f"{name}.patch", calls.read_text())
+            for profile in ("cnb", "cnb-q2"):
+                self.assertEqual(f"keystore-id-error-{profile}.patch" in calls.read_text(),
+                                 branch == profile)
             self.assertNotIn("bcmdhd-sae-offload", calls.read_text())
             for name in ("updater-cnb", "p3s-model-assert"):
                 self.assertEqual(name in calls.read_text(), branch == "cnb")

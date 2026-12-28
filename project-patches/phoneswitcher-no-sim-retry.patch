@@ -1,0 +1,146 @@
+diff --git a/src/java/com/android/internal/telephony/data/PhoneSwitcher.java b/src/java/com/android/internal/telephony/data/PhoneSwitcher.java
+index 6d2e77d..6660829 100644
+--- a/src/java/com/android/internal/telephony/data/PhoneSwitcher.java
++++ b/src/java/com/android/internal/telephony/data/PhoneSwitcher.java
+@@ -765,11 +765,11 @@ public class PhoneSwitcher extends Handler {
+                 if (mActiveModemCount <= phoneId) {
+                     break;
+                 }
+-                if (isPhoneIdValidForRetry(phoneId)) {
++                if (!shouldSkipIdleDdsRetry() && isPhoneIdValidForRetry(phoneId)) {
+                     logl("EVENT_MODEM_COMMAND_RETRY: resend modem command on phone " + phoneId);
+                     sendRilCommands(phoneId);
+                 } else {
+-                    logl("EVENT_MODEM_COMMAND_RETRY: skip retry as DDS sub changed");
++                    logl("EVENT_MODEM_COMMAND_RETRY: skip retry, no longer needed");
+                     mCurrentDdsSwitchFailure.get(phoneId).clear();
+                 }
+                 break;
+@@ -1921,6 +1921,11 @@ public class PhoneSwitcher extends Handler {
+                     return;
+                 }
+             }
++            if (shouldSkipIdleDdsRetry()) {
++                logl("onDdsSwitchResponse: skip DDS retry without active subscriptions");
++                mCurrentDdsSwitchFailure.get(phoneId).clear();
++                return;
++            }
+             logl("onDdsSwitchResponse: Scheduling DDS switch retry");
+             sendMessageDelayed(Message.obtain(this, EVENT_MODEM_COMMAND_RETRY,
+                         phoneId), MODEM_COMMAND_RETRY_PERIOD_MS);
+@@ -1939,6 +1944,26 @@ public class PhoneSwitcher extends Handler {
+                 () -> callback.onPreferredDataPhoneIdChanged(phoneId)));
+     }
+
++    // Without a SIM, the emergency fallback still maps ordinary default requests to
++    // phone 0. Don't let those requests keep a failed preferred-data command alive.
++    // Check the live mapping both when scheduling and when a queued retry fires.
++    // A new subscription triggers onEvaluate(), even when it also uses phone 0.
++    private boolean shouldSkipIdleDdsRetry() {
++        if (mHalCommandToUse != HAL_COMMAND_PREFERRED_DATA || mEmergencyOverride != null
++                || isAnyVoiceCallActiveOnDevice()) {
++            return false;
++        }
++        for (int i = 0; i < mActiveModemCount; i++) {
++            if (SubscriptionManager.isUsableSubIdValue(mSubscriptionManagerService.getSubId(i))) {
++                return false;
++            }
++            Phone phone = findPhoneById(i);
++            if (phone != null && phone.isInEmergencyCall()) return false;
++        }
++        return !isInEmergencyCallbackMode()
++                && mNetworkRequestList.stream().noneMatch(this::isEmergencyNetworkRequest);
++    }
++
+     private boolean isPhoneIdValidForRetry(int phoneId) {
+         int ddsPhoneId = mSubscriptionManagerService.getPhoneId(
+                 mSubscriptionManagerService.getDefaultDataSubId());
+diff --git a/tests/telephonytests/src/com/android/internal/telephony/data/PhoneSwitcherTest.java b/tests/telephonytests/src/com/android/internal/telephony/data/PhoneSwitcherTest.java
+index 0ebb1f3..992cd24 100644
+--- a/tests/telephonytests/src/com/android/internal/telephony/data/PhoneSwitcherTest.java
++++ b/tests/telephonytests/src/com/android/internal/telephony/data/PhoneSwitcherTest.java
+@@ -104,6 +104,7 @@ import java.util.concurrent.LinkedBlockingQueue;
+ public class PhoneSwitcherTest extends TelephonyTest {
+     private static final int EVENT_RADIO_ON = 108;
+     private static final int EVENT_MODEM_COMMAND_DONE = 112;
++    private static final int EVENT_MODEM_COMMAND_RETRY = 113;
+     private static final int EVENT_EVALUATE_AUTO_SWITCH = 111;
+     private static final int EVENT_IMS_RADIO_TECH_CHANGED = 120;
+     private static final int EVENT_MULTI_SIM_CONFIG_CHANGED = 117;
+@@ -1479,6 +1480,76 @@ public class PhoneSwitcherTest extends TelephonyTest {
+         verify(mMockRadioConfig).setPreferredDataModem(eq(1), any());
+     }
+
++    private void failPreferredDataModem(int phoneId) {
++        AsyncResult result = new AsyncResult(phoneId, null,
++                new CommandException(CommandException.Error.INTERNAL_ERR));
++        Message.obtain(mPhoneSwitcherUT, EVENT_MODEM_COMMAND_DONE, result).sendToTarget();
++        processAllMessages();
++    }
++
++    @Test
++    public void testNoSimStopsDdsRetryUntilInsertion() throws Exception {
++        doReturn(true).when(mMockRadioConfig).isSetPreferredDataCommandSupported();
++        initialize();
++        addInternetNetworkRequest(null, 50);
++        assertEquals(0, mPhoneSwitcherUT.getPreferredDataPhoneId());
++        clearInvocations(mMockRadioConfig);
++        failPreferredDataModem(0);
++        assertFalse(mPhoneSwitcherUT.hasMessages(EVENT_MODEM_COMMAND_RETRY));
++        moveTimeForward(15000);
++        processAllMessages();
++        verify(mMockRadioConfig, never()).setPreferredDataModem(anyInt(), any());
++
++        // Inserting into the fallback slot must still send a fresh command.
++        setSlotIndexToSubId(0, 1);
++        setDefaultDataSubId(1);
++        verify(mMockRadioConfig).setPreferredDataModem(eq(0), any());
++        setSlotIndexToSubId(1, 2);
++        setDefaultDataSubId(2);
++        verify(mMockRadioConfig).setPreferredDataModem(eq(1), any());
++        failPreferredDataModem(1);
++        assertTrue(mPhoneSwitcherUT.hasMessages(EVENT_MODEM_COMMAND_RETRY));
++        moveTimeForward(5000);
++        processAllMessages();
++        verify(mMockRadioConfig, times(2)).setPreferredDataModem(eq(1), any());
++    }
++
++    @Test
++    public void testQueuedDdsRetryChecksForRemovedSim() throws Exception {
++        doReturn(true).when(mMockRadioConfig).isSetPreferredDataCommandSupported();
++        initialize();
++        setSlotIndexToSubId(0, 1);
++        setDefaultDataSubId(1);
++        addInternetNetworkRequest(null, 50);
++        failPreferredDataModem(0);
++        assertTrue(mPhoneSwitcherUT.hasMessages(EVENT_MODEM_COMMAND_RETRY));
++        // The mapping can change before the default data callback arrives.
++        setSlotIndexToSubId(0, SubscriptionManager.INVALID_SUBSCRIPTION_ID);
++        clearInvocations(mMockRadioConfig);
++        moveTimeForward(5000);
++        processAllMessages();
++        verify(mMockRadioConfig, never()).setPreferredDataModem(anyInt(), any());
++    }
++
++    @Test
++    public void testNoSimEmergencyRequestKeepsDdsRetry() throws Exception {
++        doReturn(true).when(mMockRadioConfig).isSetPreferredDataCommandSupported();
++        initialize();
++        NetworkCapabilities caps = new NetworkCapabilities()
++                .addCapability(NetworkCapabilities.NET_CAPABILITY_EIMS)
++                .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR);
++        NetworkRequest request = new NetworkRequest(caps, ConnectivityManager.TYPE_NONE,
++                0, NetworkRequest.Type.REQUEST);
++        mPhoneSwitcherUT.onRequestNetwork(new TelephonyNetworkRequest(
++                request, mPhone, mFeatureFlags));
++        clearInvocations(mMockRadioConfig);
++        failPreferredDataModem(0);
++        assertTrue(mPhoneSwitcherUT.hasMessages(EVENT_MODEM_COMMAND_RETRY));
++        moveTimeForward(5000);
++        processAllMessages();
++        verify(mMockRadioConfig).setPreferredDataModem(eq(0), any());
++    }
++
+     @Test
+     public void testRetry_DDS_switch_Failure() throws Exception {
+         doReturn(true).when(mMockRadioConfig).isSetPreferredDataCommandSupported();

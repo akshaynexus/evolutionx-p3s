@@ -23,6 +23,54 @@ def props(directory):
 
 
 class P3sConfig(unittest.TestCase):
+    def test_camera_targets(self):
+        overlays = ROOT / "vendor/pixel-style/rro_overlays"
+        camera = "com.google.android.GoogleCamera"
+        warming = ET.parse(overlays / "Pixelframework-res/res/values/arrays.xml")
+        for item in warming.findall("string-array[@name='config_keep_warming_services']/item"):
+            self.assertFalse(item.text.startswith(camera + "/"))
+        gesture = overlays / "SystemUIGXOverlay/res"
+        values = [node.text or "" for path in gesture.glob("values*/strings.xml")
+                  for node in ET.parse(path).findall("string[@name='config_cameraGesturePackage']")]
+        self.assertEqual(values, [""], "let the system resolve the user's camera in every locale")
+        mobile = (ROOT / "vendor/lineage/config/common_mobile_full.mk").read_text()
+        self.assertRegex(mobile, r"(?m)^\s*Aperture\s*$")
+        self.assertNotRegex(mobile, r"\bGoogleCamera\b")
+        aperture = ET.parse(COMMON / "overlay/packages/apps/Aperture/app/src/main/res/values/config.xml")
+        self.assertEqual(aperture.findtext("bool[@name='config_enableAuxCameras']"), "true")
+        self.assertIn("P3S_CAMERA_EXTRA_IDS := 50,52", (DEVICE / "device.mk").read_text())
+        common = (COMMON / "common.mk").read_text()
+        for feature in ("raw", "full", "concurrent"):
+            self.assertIn(f"android.hardware.camera.{feature}.prebuilt.xml", common)
+
+    def test_keymaster_contract(self):
+        manifest = ET.parse(COMMON / "manifest.xml")
+        hal = manifest.find("hal[name='android.hardware.keymaster']")
+        self.assertEqual(hal.findtext("version"), "4.0")
+        instances = hal.findall("interface[name='IKeymasterDevice']/instance")
+        self.assertEqual({x.text for x in instances}, {"default", "strongbox"})
+        service = "android.hardware.keymaster@4.0-service.samsung"
+        self.assertIn(service, (COMMON / "common.mk").read_text())
+        rc = (ROOT / f"hardware/samsung/hidl/keymaster/{service}.rc").read_text()
+        self.assertIn("interface android.hardware.keymaster@4.0::IKeymasterDevice default", rc)
+        blobs = (COMMON / "proprietary-files.txt").read_text()
+        for blob in ("lib64/libskeymaster4device.so",
+                     "bin/hw/android.hardware.keymaster@4.0_strongbox-service",
+                     "etc/init/android.hardware.keymaster@4.0_strongbox-service.rc"):
+            self.assertIn("vendor/" + blob, blobs)
+        self.assertIn("$(TARGET_COPY_OUT_VENDOR)/etc/permissions/p3s-keystore.xml",
+                      (DEVICE / "device.mk").read_text())
+        capabilities = ET.parse(DEVICE / "configs/permissions/p3s-keystore.xml")
+        self.assertEqual({item.get("name"): item.get("version")
+                          for item in capabilities.findall("feature")},
+                         {"android.hardware.hardware_keystore": None,
+                          "android.hardware.strongbox_keystore": None})
+        product = (DEVICE / "lineage_p3s.mk").read_text()
+        self.assertIn("PRODUCT_MODEL := SM-G998B", product)
+        self.assertIn("ro.evolution.spoof.pif=false", product)
+        self.assertIn("ro.evolution.spoof.trickystore=false", product)
+        self.assertNotIn("_FOR_ATTESTATION", product)
+
     def test_brightness(self):
         # default.xml is only a secondary config on Android 17.
         for port in (0, 129):
