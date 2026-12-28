@@ -138,6 +138,8 @@ class ProgressTest(unittest.TestCase):
                 restarted = current[previous["id"]]
                 self.assertEqual(restarted["state"], "indeterminate")
                 self.assertNotEqual(restarted["pid"], previous["pid"])
+                self.assertEqual(len(restarted["lanes"]), 1)
+                self.assertNotEqual(restarted["lanes"][0]["id"], previous["lanes"][0]["id"])
                 for item in [restarted, *restarted["lanes"]]:
                     for field in ("current", "total", "percent", "etaSeconds"):
                         self.assertIsNone(item.get(field))
@@ -178,6 +180,40 @@ class ProgressTest(unittest.TestCase):
         with self.server.changed:
             self.assertTrue(self.server.changed.wait_for(
                 lambda: any(predicate(row) for _, _, row in self.server.rows), timeout=8))
+
+    def test_reattaching_to_the_same_worker_keeps_its_lane(self):
+        log = self.work / "build.log"
+        with log.open("wb") as out, subprocess.Popen(["cat"], stdin=subprocess.PIPE, stdout=out) as child:
+            args = [WRAPPER, "Test reattach", "--follow", log, str(child.pid)]
+            try:
+                child.stdin.write(b"Starting ninja...\n[1/2] one\n")
+                child.stdin.flush()
+                for terminal in ("first", "second"):
+                    self.env["T3CODE_TERMINAL_ID"] = terminal
+                    with subprocess.Popen(args, env=self.env, stderr=subprocess.PIPE) as watcher:
+                        try:
+                            self.wait_for(lambda row: row.get("terminalId") == terminal
+                                          and row.get("current") == 1)
+                            if terminal == "first":
+                                watcher.terminate()
+                                watcher.wait(timeout=3)
+                            else:
+                                child.stdin.write(b"[2/2] two\n#### build completed successfully ####\n")
+                                child.stdin.close()
+                                child.wait(timeout=3)
+                                _, stderr = watcher.communicate(timeout=8)
+                                self.assertEqual(watcher.returncode, 0, stderr)
+                        finally:
+                            if watcher.poll() is None:
+                                watcher.kill()
+            finally:
+                if child.poll() is None:
+                    child.kill()
+        rows = [row for _, _, row in self.server.rows]
+        self.assertEqual(rows[-1]["state"], "completed")
+        self.assertEqual({row["pid"] for row in rows}, {child.pid})
+        attempts = {(row["id"], lane["id"]) for row in rows for lane in row.get("lanes", [])}
+        self.assertEqual(len(attempts), 1)
 
     def test_follow_live_counts_pause_resume_and_final_verification(self):
         log = self.work / "build.log"

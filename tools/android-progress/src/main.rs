@@ -82,7 +82,7 @@ struct Job {
 }
 
 impl Job {
-    fn new(label: &str, pid: u32) -> Self {
+    fn new(label: &str, pid: u32, start: u64) -> Self {
         // A retry updates its previous row. ROM and recovery labels include
         // the model and branch so unrelated builds keep separate rows.
         let mut config = EnvConfig::from_env();
@@ -98,7 +98,10 @@ impl Job {
             .group_id(group)
             .pid(pid)
             .with_resource_sampling(Duration::from_secs(3));
-        let lane = build.lane("android", "Android");
+        // Reusing a failed lane means resuming the old attempt in AK Code.
+        // A new worker gets a fresh timer and resource peak under the same
+        // build ID. Reattaching to a running worker keeps its original lane.
+        let lane = build.lane(format!("android-{pid}-{start}"), "Android");
         lane.set_state(BuildState::Indeterminate);
         build.set_detail("Preparing build");
         Self { build, lane }
@@ -151,7 +154,9 @@ fn run(label: &str, args: &[OsString], enabled: bool) -> io::Result<i32> {
         .stdout(writer.try_clone()?)
         .stderr(writer)
         .spawn()?;
-    let job = Job::new(label, child.id());
+    let pid = child.id();
+    let start = process(pid).map_or(0, |(start, _)| start);
+    let job = Job::new(label, pid, start);
     let mut log = AndroidLog::default();
     let mut input = BufReader::new(reader);
     let mut output = io::stdout().lock();
@@ -215,7 +220,7 @@ fn process(pid: u32) -> Option<(u64, bool)> {
 fn follow(label: &str, pid: u32, file: File) -> io::Result<i32> {
     let (start, _) = process(pid)
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "No live build at this PID"))?;
-    let job = Job::new(label, pid);
+    let job = Job::new(label, pid, start);
     let mut log = AndroidLog::default();
     let mut input = BufReader::new(file);
     let mut buf = Vec::new();
