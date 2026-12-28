@@ -339,6 +339,7 @@ def recovery(variant):
     loader = shell("getprop", "ro.boot.bootloader")
     device = shell("getprop", "ro.product.device")
     fox = shell("getprop", "ro.orangefox.boot")
+    fox_variant = shell("getprop", "ro.orangefox.variant")
     notice = shell("head -n 1 /system/etc/ultrafox.txt")
     unlocked = shell("getprop", "twrp.user.0.decrypt")
     # Keep log lines, serials and storage paths on the phone. Return only fixed phrases.
@@ -360,6 +361,7 @@ def recovery(variant):
         "bootloader_matches": loader == firmware if loader else None,
         "product_is_p3s": device == "p3s" if device else None,
         "orangefox_running": fox == "1" if fox is not None else None,
+        "orangefox_variant_matches": fox_variant == f"EvoX-{model}" if fox_variant else None,
         "image_label_matches": (notice.startswith(f"Experimental {model} ({variant}) only.")
                                 if notice else None),
         "primary_user_unlocked": unlocked == "1" if unlocked in ("0", "1") else None,

@@ -243,13 +243,15 @@ ExynosCamera: CAMERA3_MSG_ERROR_REQUEST secret-frame"""
             self.assertEqual(args[0], "getprop")
             return {"ro.boot.em.model": "SM-G998N", "ro.boot.bootloader": "G998NKSSCHZA9",
                     "ro.product.device": "p3s", "ro.orangefox.boot": "1",
+                    "ro.orangefox.variant": "EvoX-SM-G998N",
                     "twrp.user.0.decrypt": "0"}[args[1]]
 
         with patch.object(check, "shell", side_effect=adb), contextlib.redirect_stdout(io.StringIO()) as output:
             check.main(["--recovery", "p3sks"])
             wrong = check.recovery("p3s")
         report = json.loads(output.getvalue())
-        for key in ("boot_model_matches", "bootloader_matches", "image_label_matches"):
+        for key in ("boot_model_matches", "bootloader_matches", "image_label_matches",
+                    "orangefox_variant_matches"):
             self.assertTrue(report[key])
             self.assertFalse(wrong[key])
         self.assertFalse(report["primary_user_unlocked"])
@@ -263,11 +265,12 @@ ExynosCamera: CAMERA3_MSG_ERROR_REQUEST secret-frame"""
         with patch.object(check, "shell", return_value=None), self.assertRaises(SystemExit):
             check.main(["--recovery", "p3s"])
         with patch.object(check, "shell", side_effect=["SM-G998B/DS", "", "p3s", "1",
-                                                        None, "1", None]):
+                                                        "", None, "1", None]):
             report = check.recovery("p3s")
         self.assertTrue(report["boot_model_matches"])
         self.assertTrue(report["primary_user_unlocked"])
-        for key in ("bootloader_matches", "image_label_matches", "recovery_markers"):
+        for key in ("bootloader_matches", "image_label_matches", "orangefox_variant_matches",
+                    "recovery_markers"):
             self.assertIsNone(report[key])
 
     def test_crashes_are_grouped_by_fatal_exception(self):

@@ -13,6 +13,7 @@ from scripts import ultrafox as fox
 
 
 ROOT = Path(__file__).resolve().parents[1]
+RECOVERY_MARKERS = b"Cannot unmount %s before installation /tmp/p3s-vintf\0"
 
 
 def align(data, size=4):
@@ -67,7 +68,7 @@ class UltraFoxTest(unittest.TestCase):
         self.addCleanup(replacements.stop)
         self.files = {
             "system/etc/ultrafox.txt": fox.credits("p3s"),
-            "system/bin/recovery": b"Cannot unmount %s before installation /tmp/p3s-vintf",
+            "system/bin/recovery": RECOVERY_MARKERS + b"EvoX-SM-G998B\0",
             "system/etc/init/p3s-recovery-crypto.rc": (
                 b"service p3s-keymaster /vendor/bin/hw/android.hardware.keymaster@4.0-service.samsung"),
             "system/etc/recovery.fstab": b"".join(
@@ -79,9 +80,31 @@ class UltraFoxTest(unittest.TestCase):
             actual = fox.regional_dtbo(self.mixed, variant)
             self.assertEqual(actual, expected)
             self.files["system/etc/ultrafox.txt"] = fox.credits(variant)
+            label = f"EvoX-{fox.MODELS[variant]}".encode()
+            self.files["system/bin/recovery"] = RECOVERY_MARKERS + label + b"\0"
             fox.verify(image(actual, self.files), variant)
         with self.assertRaisesRegex(ValueError, "multi-model"):
             fox.regional_dtbo(self.mixed[:-1], "p3s")
+
+    def test_orangefox_variant_follows_board_on_workspace_reuse(self):
+        prebuilt = self.root / "p3s/prebuilt"
+        prebuilt.mkdir(parents=True)
+        (self.root / "recovery/root/system/etc").mkdir(parents=True)
+        for name, data in (("Image", b"k"), ("dtb", b"base"), ("dtbo.img", self.mixed)):
+            (prebuilt / name).write_bytes(data)
+        for variant, model in (("p3s", "SM-G998B"), ("p3sks", "SM-G998N"), ("p3s", "SM-G998B")):
+            fox.configure(self.root, variant)
+            config = (self.root / "p3s/ultrafox.mk").read_text().splitlines()
+            self.assertIn(f"FOX_VARIANT := EvoX-{model}", config)
+            self.assertEqual((prebuilt / f"ultrafox-{variant}.img").read_bytes(), self.tables[variant])
+            self.assertEqual((self.root / "recovery/root/system/etc/ultrafox.txt").read_bytes(),
+                             fox.credits(variant))
+
+    def test_reject_default_mixed_or_wrong_compiled_variant(self):
+        for label in (b"default", b"EvoX-SM-G998N", b"EvoX-SM-G998B\0EvoX-SM-G998N"):
+            bad = RECOVERY_MARKERS + label + b"\0"
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, "OrangeFox variant"):
+                fox.verify(image(self.tables["p3s"], {**self.files, "system/bin/recovery": bad}), "p3s")
 
     def test_reject_wrong_model_incomplete_or_foreign_image(self):
         valid = image(self.tables["p3s"], self.files)

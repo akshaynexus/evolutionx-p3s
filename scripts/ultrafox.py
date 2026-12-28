@@ -64,6 +64,10 @@ def credits(variant):
     return title.encode() + (ASSETS / "NOTICE.md").read_bytes()
 
 
+def fox_variant(variant):
+    return f"EvoX-{MODELS[variant]}"
+
+
 def write_changed(path, data):
     if not path.exists() or path.read_bytes() != data:
         path.write_bytes(data)
@@ -77,7 +81,7 @@ def configure(dev, variant):
     name = f"ultrafox-{variant}.img"
     write_changed(prebuilt / name, table)
     makefile = (
-        f"TW_DEVICE_VERSION := EvoX-{MODELS[variant]}\n"
+        f"FOX_VARIANT := {fox_variant(variant)}\n"
         f"BOARD_PREBUILT_RECOVERY_DTBOIMAGE := $(DEVICE_PATH)/p3s/prebuilt/{name}\n"
         "RECOVERYIMAGE_EXTRA_DEPS += $(BOARD_PREBUILT_RECOVERY_DTBOIMAGE)\n")
     write_changed(dev / "p3s/ultrafox.mk", makefile.encode())
@@ -116,6 +120,9 @@ def check_ramdisk(files, variant):
     require(b"service p3s-keymaster /vendor/bin/hw/android.hardware.keymaster@4.0-service.samsung"
             in rc.splitlines(), "Missing Samsung Keymaster service")
     recovery = files["system/bin/recovery"]
+    # Both products use p3s. OrangeFox uses this label for its UI and ro.orangefox.variant.
+    labels = [key for key in MODELS if fox_variant(key).encode() + b"\0" in recovery]
+    require(labels == [variant], "Wrong or missing OrangeFox variant in recovery executable")
     for marker in (b"Cannot unmount %s before installation", b"/tmp/p3s-vintf"):
         require(marker in recovery, "Missing Android 17 vendor compatibility changes")
     lines = [line.split() for line in files["system/etc/recovery.fstab"].decode().splitlines()]

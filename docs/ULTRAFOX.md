@@ -7,7 +7,7 @@
 | SM-G998B or SM-G998B/DS | `p3s`, both profiles | `G998BXXSJHZC2` | 8 × `P3S_EUR_OPENX` |
 | SM-G998N | `p3sks`, stable `cnb` only | KOO/OKR `G998NKSSCHZA9`, modem `G998NKOSCHZA5` | 9 × `P3S_KOR_SINGLEX` |
 
-Both products report `ro.product.device=p3s`. Check the full model in Download Mode. Never cross-flash these files. Odin cannot enforce the model printed on the archive. Other S21 variants, including Snapdragon devices, are excluded.
+Both products report `ro.product.device=p3s`. Check the full hardware model in Download Mode. OrangeFox identifies the image as `EvoX-SM-G998B` or `EvoX-SM-G998N` in its variant field and `ro.orangefox.variant`. Never cross-flash these files. Odin cannot enforce the model printed on the archive. Other S21 variants, including Snapdragon devices, are excluded.
 
 ## Origin and limits
 
@@ -17,7 +17,7 @@ The December 24 Evolution X vendor image ships `android.hardware.keymaster@4.0-s
 
 The p3s changes describe the December OTA's six logical partitions and stop the installer on unmount errors. Each output embeds just one family of the recovery kernel's original board overlays. The Korean build also checks the DTBO table from the matching Korean AP prepared locally. It does not package the stock AP, BL, CP or CSC. See the [complete attribution and licensing notes](../recovery/ultrafox/NOTICE.md), including OrangeFox, TeamWin, xfwdrev and Flopster101.
 
-**Encrypted storage may stay locked.** The bootloader can report different OS and patch metadata to Samsung's TEE for the version 2 recovery header and the ROM's version 3 boot header. An otherwise working PIN may be rejected. This build leaves the original recovery header convention intact. It never rewrites `vbmeta`, changes verification flags or migrates storage keys to obtain access. Preserve encryption and do not format data to troubleshoot a failed unlock. The recovery runs in an engineering environment with permissive SELinux and early ADB. Use a trusted computer and cable.
+**Encrypted storage may stay locked.** The bootloader can report different OS and patch metadata to Samsung's TEE for the version 2 recovery header and the ROM's version 3 boot header. The December 24 Evolution X images record Android 17 and December 2026. R13's header records Android 14 and a December 2099 placeholder. The placeholder does not describe installed security fixes. An otherwise working PIN may be rejected. This build keeps the upstream header convention. It never rewrites `vbmeta`, changes verification flags or migrates storage keys to obtain access. Preserve encryption and do not format data to troubleshoot a failed unlock. The recovery runs in an engineering environment with permissive SELinux and early ADB. Use a trusted computer and cable.
 
 ## Build locally
 
@@ -61,6 +61,6 @@ The unmount test compiles the installer guard with simulated failures on all fiv
 
 1. Use an already unlocked test phone, a complete off-device backup, the exact original firmware and a known-working recovery for that model. Confirm that Download Mode and the rollback route are available before testing. Keep the shipped Evolution X recovery available separately.
 2. Check display colours, brightness, physical buttons, touch across the panel, screen sleep and wake, USB ADB and MTP reconnects. If ADB is missing, test toggling MTP once. Check that the boot properties and the embedded build label agree.
-3. With recovery already booted, run `python3 scripts/check_device.py --recovery p3s` or `python3 scripts/check_device.py --recovery p3sks`. This only reads properties, the label and selected log markers. Unknown values appear as `null`. Stop on a model or firmware mismatch. Check the Korean modem version independently before testing a Korean OTA.
+3. With recovery already booted, run `python3 scripts/check_device.py --recovery p3s` or `python3 scripts/check_device.py --recovery p3sks`. This only reads properties, the label and selected log markers. Unknown values appear as `null`. Check the reported boot model, firmware, OrangeFox variant and embedded label separately. Stop on any mismatch. Check the Korean modem version independently before testing a Korean OTA.
 4. Enter an existing PIN locally, never over ADB. Confirm the primary user unlocks and a known file is readable without changing it. A mounted data partition alone does not prove credential access. If it fails, reboot to the working recovery or Android and preserve all data.
 5. Check sideload transport first with a purpose-built, non-writing test ZIP. Confirm vendor and other logical mounts release, and check return to Android. Use a separate test session for a signed, model-appropriate OTA. Check the package assertions before any write. Verify the resulting recovery, Android boot, encryption, SIM and data afterward. A successful no-write test cannot validate an OTA.
