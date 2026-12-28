@@ -181,6 +181,32 @@ class ProgressTest(unittest.TestCase):
             self.assertTrue(self.server.changed.wait_for(
                 lambda: any(predicate(row) for _, _, row in self.server.rows), timeout=8))
 
+    def test_logged_setup_reports_phases_but_no_target_counts(self):
+        with subprocess.Popen([WRAPPER, "Test setup", "--", "cat"], env=self.env,
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE) as worker:
+            try:
+                for output, detail in (
+                    (b"Running product configuration...\n", "Configuring Android"),
+                    (b"[100% 1/1] bootstrap blueprint\nRunning globs...\n", "Generating build graph"),
+                    (b"[100% 3/3] initializing Make module parser\n"
+                     b"[ 99% 133/134] including private-build-path/Android.mk\n",
+                     "Reading Android makefiles"),
+                ):
+                    worker.stdin.write(output)
+                    worker.stdin.flush()
+                    self.wait_for(lambda row: row.get("detail") == detail
+                                  and row["state"] == "indeterminate")
+                self.assertTrue(all(row.get("current") is None and row.get("total") is None
+                                    for _, _, row in self.server.rows))
+                _, stderr = worker.communicate(b"Starting ninja...\n[4/4] done\n", timeout=8)
+                self.assertEqual(worker.returncode, 0, stderr)
+                last = self.assert_delivery("completed")
+                self.assertEqual((last["current"], last["total"]), (4, 4))
+            finally:
+                if worker.poll() is None:
+                    worker.kill()
+
     def test_reattaching_to_the_same_worker_keeps_its_lane(self):
         log = self.work / "build.log"
         with log.open("wb") as out, subprocess.Popen(["cat"], stdin=subprocess.PIPE, stdout=out) as child:

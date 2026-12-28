@@ -12,6 +12,7 @@ use std::time::Duration;
 
 #[derive(Default)]
 struct AndroidLog {
+    setup: Option<&'static str>,
     ninja: bool,
     rom: bool,
     recovery: bool,
@@ -20,6 +21,36 @@ struct AndroidLog {
 }
 
 impl AndroidLog {
+    // Setup can last longer than an incremental build. Only send fixed
+    // descriptions, never the device paths or arguments from Make and Soong.
+    fn setup_detail(line: &str) -> Option<&'static str> {
+        match line {
+            "Running product configuration..." => Some("Configuring Android"),
+            "TARGET_PRODUCT=twrp_p3s" => Some("Configuring recovery"),
+            "Running globs..." | "Globs changed, rerunning soong..." => {
+                Some("Generating build graph")
+            }
+            _ => {
+                let (_, action) = line.strip_prefix('[')?.split_once("] ")?;
+                match action {
+                    "bootstrap blueprint" => Some("Generating build graph"),
+                    action if action.starts_with("regenerate globs shard ") => {
+                        Some("Generating build graph")
+                    }
+                    "initializing Make module parser" | "initializing build system ..." => {
+                        Some("Reading Android makefiles")
+                    }
+                    "finishing Make module rules" => Some("Resolving module dependencies"),
+                    "finishing Make packaging rules" => Some("Preparing packaging rules"),
+                    "writing make module actions" | "writing build rules ..." => {
+                        Some("Writing Ninja rules")
+                    }
+                    _ => None,
+                }
+            }
+        }
+    }
+
     // The Android setup steps print several independent 100% counters. Only
     // accept target counts after Soong hands the actual build to Ninja.
     fn observe(&mut self, raw: &[u8]) -> bool {
@@ -30,9 +61,11 @@ impl AndroidLog {
         }
         if line.starts_with("=== Evolution X p3s build (") {
             *self = Self {
+                setup: Some("Configuring Android"),
                 rom: true,
                 ..Self::default()
             };
+            return true;
         }
         self.recovery |= line == "TARGET_PRODUCT=twrp_p3s";
         self.verified = if self.recovery {
@@ -46,11 +79,20 @@ impl AndroidLog {
             line.starts_with("#### build completed successfully") && line.ends_with("####")
         };
         if line == "Starting ninja..." {
+            self.setup = None;
             self.ninja = true;
             self.counts = None;
             return true;
         }
-        if !self.ninja || !line.starts_with('[') {
+        if !self.ninja {
+            let detail = Self::setup_detail(line);
+            if detail.is_none() || detail == self.setup {
+                return false;
+            }
+            self.setup = detail;
+            return true;
+        }
+        if !line.starts_with('[') {
             return false;
         }
         // Never copy compiler arguments, paths or raw log lines to the session.
@@ -115,6 +157,8 @@ impl Job {
             }
         } else if log.ninja {
             self.build.set_detail("Building with Ninja");
+        } else if let Some(detail) = log.setup {
+            self.build.set_detail(detail);
         }
     }
 
@@ -313,6 +357,41 @@ mod tests {
     use super::*;
 
     #[test]
+    fn reports_setup_stages_without_counting_their_targets() {
+        let mut log = AndroidLog::default();
+        for (line, expected) in [
+            ("Running product configuration...", "Configuring Android"),
+            ("[100% 1/1] bootstrap blueprint", "Generating build graph"),
+            (
+                "[100% 3/3] initializing Make module parser",
+                "Reading Android makefiles",
+            ),
+            (
+                "[100% 135/135] finishing Make module rules",
+                "Resolving module dependencies",
+            ),
+            (
+                "[100% 137/137] finishing Make packaging rules",
+                "Preparing packaging rules",
+            ),
+            (
+                "[100% 161/161] writing make module actions",
+                "Writing Ninja rules",
+            ),
+        ] {
+            assert!(log.observe(line.as_bytes()));
+            assert!(!log.observe(line.as_bytes()));
+            assert!(!log.observe(b"[100% 1/1] unrelated setup step"));
+            assert_eq!(log.setup, Some(expected));
+            assert_eq!(log.counts, None);
+            assert!(!log.ninja && !log.verified);
+        }
+        assert!(log.observe(b"Starting ninja..."));
+        assert_eq!(log.setup, None);
+        assert!(!log.observe(b"Running globs..."));
+    }
+
+    #[test]
     fn ignores_setup_and_reports_main_ninja_counts() {
         let mut log = AndroidLog::default();
         assert!(!log.observe(b"[100% 316/316] writing packaging rules ..."));
@@ -333,7 +412,15 @@ mod tests {
     fn recovery_needs_the_final_package_check() {
         for model in ["SM-G998B", "SM-G998N"] {
             let mut log = AndroidLog::default();
-            log.observe(b"TARGET_PRODUCT=twrp_p3s");
+            assert!(log.observe(b"TARGET_PRODUCT=twrp_p3s"));
+            assert_eq!(log.setup, Some("Configuring recovery"));
+            assert!(log.observe(b"[ 0% 1/1025] regenerate globs shard 0 of 1024"));
+            assert_eq!(log.setup, Some("Generating build graph"));
+            assert!(log.observe(b"[100% 1026/1026] initializing build system ..."));
+            assert_eq!(log.setup, Some("Reading Android makefiles"));
+            assert!(log.observe(b"[100% 1097/1097] writing build rules ..."));
+            assert_eq!(log.setup, Some("Writing Ninja rules"));
+            assert_eq!(log.counts, None);
             log.observe(b"Starting ninja...");
             log.observe(b"[2/2] build recoveryimage");
             log.observe(b"#### build completed successfully (01:28) ####");
@@ -355,7 +442,8 @@ mod tests {
         assert!(log.verified);
         log.observe(b"scripts/build.sh: unexpected EOF");
         assert!(!log.verified);
-        log.observe(b"=== Evolution X p3s build (later) ===");
+        assert!(log.observe(b"=== Evolution X p3s build (later) ==="));
+        assert_eq!(log.setup, Some("Configuring Android"));
         assert!(!log.ninja && log.counts.is_none());
         log.observe(b"Starting ninja...");
         log.observe(b"#### build completed successfully (02:17:41 (hh:mm:ss)) ####");
