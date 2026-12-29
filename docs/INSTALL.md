@@ -1,13 +1,13 @@
 # Installing Evolution X Android 17 (`cnb`) on Samsung Galaxy S21 Ultra Exynos (`p3s`)
 
 > **WARNING — Do not flash automatically or without verified backups.**
-> Full Android 17 OS boot under Enforcing SELinux has been verified on a physical `SM-G998B` (HW rev 22, `G998BXXSJHZC2`), while several `v12.5-20261224-p3s` fixes and subsystems remain pending full soak testing. See [`HARDWARE_STATUS.md`](HARDWARE_STATUS.md) before flashing.
+> An earlier build booted with SELinux enforcing on an `SM-G998B` (HW rev 22, `G998BXXSJHZC2`). The December 28 build has passed host checks. Boot, upgrade and hardware testing are still pending. Read the [verification status](HARDWARE_STATUS.md) before flashing.
 
 ## Supported Hardware
 
 - **Model:** Samsung Galaxy S21 Ultra 5G Exynos — **`SM-G998B`** / **`SM-G998B/DS`**
 - **Codename:** **`p3s`** (Exynos 2100 / `universal2100`)
-- **Korean Galaxy S21 Ultra (`SM-G998N`)** — The separate [`p3sks` channel](https://evolutionx.appaiproxy.com/p3sks) has no verified release. The ZIP checks for `p3s`, which does not establish model compatibility. Do not flash this release or the SM-G998B firmware on an SM-G998N.
+- **Korean Galaxy S21 Ultra (`SM-G998N`)** — The separate [`p3sks` channel](https://evolutionx.appaiproxy.com/p3sks) has no verified release. Both phones share the codename `p3s`. The December 28 international ZIP checks the model before writing partitions. Do not flash this release or the SM-G998B firmware on an SM-G998N.
 - **Other unsupported devices** include `o1s` (S21), `t2s` (S21+), `r9s` (S21 FE), Snapdragon `p3q` models and `p3sx`.
 
 ## Recovery choice
@@ -31,16 +31,16 @@ Use Evolution X Recovery for the steps below. The [experimental Ultra Fox altern
 
 ## Step 1: Download the Release
 
-This example uses the December 26 international build. Download [the complete SM-G998B / DS ROM ZIP](https://evolutionx.appaiproxy.com/v12.5-20261226-p3s/EvolutionX-17.0-20261226-p3s-12.5-Unofficial.zip) and get the matching files from [SourceForge](https://sourceforge.net/projects/evolutionx-p3s/files/v12.5-20261226-p3s/). SourceForge also carries the same ZIP if you need a second host.
+Download the [December 28 SM-G998B / DS ROM ZIP](https://downloads.sourceforge.net/project/evolutionx-p3s/p3s/v12.5-20261228-p3s/EvolutionX-17.0-20261228-p3s-12.5-Unofficial.zip) and the [matching recovery files and checksums](https://sourceforge.net/projects/evolutionx-p3s/files/p3s/v12.5-20261228-p3s/). Check the [release notes](../ota/changelogs/p3s.txt) before upgrading.
 
 - Everyone needs `SHA256SUMS` and the ROM ZIP.
 - Windows users need `recovery-vbmeta-odin.tar`.
 - Linux users need `recovery.img` and `vbmeta.img`.
 
-On Linux run `sha256sum -c --ignore-missing SHA256SUMS`. On Windows run `certutil -hashfile EvolutionX-17.0-20261226-p3s-12.5-Unofficial.zip SHA256`. Check the ZIP against this SHA-256 from the original release.
+On Linux run `sha256sum -c --ignore-missing SHA256SUMS`. On Windows run `certutil -hashfile EvolutionX-17.0-20261228-p3s-12.5-Unofficial.zip SHA256`. Check the ZIP against the December 28 SHA-256 below.
 
 ```text
-566d9a51ac47160010f144ed75d30577a2d3b2d6536272d0b35726f63540a578
+732eef56e3cc5ee171b6cf8f366cf50b4018ea4274bdc9bb3917cb764f4f0325
 ```
 
 This unofficial build uses public Android test keys. Verify the source and checksum of every download. Use files from the same model and release.
@@ -84,7 +84,7 @@ Samsung devices do **not** use standard Android `fastboot`; use **Download Mode*
    - In Recovery: **Apply update** → **Apply from ADB**.
    - On your PC:
      ```bash
-     adb sideload EvolutionX-17.0-20261226-p3s-12.5-Unofficial.zip
+     adb sideload EvolutionX-17.0-20261228-p3s-12.5-Unofficial.zip
      ```
    - Wait ~3–5 minutes. `adb` normally completes at **`47%`** with `Total xfer: 1.00x` — that is normal and indicates success.
    - **Do NOT flash GApps:** `WITH_GMS=true` (Google Play Services & Play Store) is already built into the ROM.
@@ -97,9 +97,9 @@ Samsung devices do **not** use standard Android `fastboot`; use **Download Mode*
 
 ## Updating later
 
-The December 24 and 26 builds still check the official Evolution X feed. Installing a build that includes the new Updater requires **one manual upgrade**. The December 26 mirror is the original ZIP. Downloading it again will leave the old Updater in place.
+The December 24 and 26 builds still check the official Evolution X feed. They require **one manual upgrade** to the December 28 build to use the device-specific Updater.
 
-1. Back up your data. Check [the international release notes](https://evolutionx.appaiproxy.com/p3s) for the first build with the new Updater and verify its checksum.
+1. Back up your data. Verify the December 28 ZIP using the checksum above.
 2. For a compatible upgrade from this same international ROM, boot Evolution X Recovery and select **Apply update → Apply from ADB**. Run `adb sideload` with the new ZIP filename. Skip the factory reset for a supported in-place upgrade. Follow any signing or firmware migration instructions for that release.
 3. After reboot, use **Settings → System → System updates** to check for newer builds. The Updater downloads one file, can resume interrupted downloads and checks its size, SHA-256 and Android package signature before installation.
 

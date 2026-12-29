@@ -38,7 +38,7 @@ Include the [December 24 follow-up checks](HARDWARE_STATUS.md#december-24-follow
 
 ## Publish
 
-The [December 26 release](https://evolutionx.appaiproxy.com/p3s) uses a public Android test key. Its signature can check compatibility but cannot establish who created an update. Plan a migration to privately controlled release keys and test the trust transition in both the running system and recovery. Never disable signature checks. See [Android build signing](https://source.android.com/docs/core/ota/sign_builds).
+The December 26 and [December 28 releases](https://sourceforge.net/projects/evolutionx-p3s/files/p3s/v12.5-20261228-p3s/) use the same public Android test key. Its signature can check compatibility but cannot establish who created an update. Plan a migration to privately controlled release keys and test the trust transition in both the running system and recovery. Never disable signature checks. See [Android build signing](https://source.android.com/docs/core/ota/sign_builds).
 
 1. Write release notes in `ota/changelogs/p3s.txt` or `ota/changelogs/p3sks.txt`. Put the ZIP's eight-digit date on the first line. The Korean channel stays empty until a tested release is explicitly published.
 2. Configure SourceForge SSH access for `SF_USER` (default `akshaynexus`). For OTA publication use Python 3.11+ with `boto3>=1.40` and export `CLOUDFLARE_ACCOUNT_ID`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` from a secret manager. Use an [R2 object read/write key](https://developers.cloudflare.com/r2/api/tokens/) scoped to `evolutionx-p3s-cnb`. Routine releases need no DNS or Workers credentials.

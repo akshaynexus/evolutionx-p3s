@@ -6,6 +6,12 @@ This document explicitly distinguishes **build-verified / packaged** status from
 >
 > **Physical-device verification on Evolution X 12.5 (`cnb`):** **Full Android 17 OS boots cleanly under Enforcing SELinux on physical `SM-G998B` (HW rev 22, `G998BXXSJHZC2`)** — core display, Vulkan GPU, Codec2 AIDL, audio crackle + speaker EQ, sensors, Wi-Fi, BT, NFC, haptics, **QBT2608 ultrasonic fingerprint (enrollment, lockscreen unlock, AoD FoD, cold-reboot template persistence, and Direct Boot post-reboot unlock)**, **all 6 cameras including 3× (`50`) & 10× periscope (`52`) telephoto**, disabled physical SIM visibility, and RIL/IMS stack verified live. Upstream `exy2100` improvements (60 fps video, NFC eSE battery-drain fix, Wi-Fi regdomain fix, AoD wake brightness & `displayconfig.xml` fast ramp, charging control trim, recovery USB settle, built-in mic descriptors) are integrated and packaged into `v12.5-20261224-p3s`.
 
+## December 28 international build
+
+The [SM-G998B / DS release](https://sourceforge.net/projects/evolutionx-p3s/files/p3s/v12.5-20261228-p3s/) passed the build, VINTF, SELinux policy, OTA signature and image checks. Host inspection reconstructed all five filesystems from the ZIP, checked the model in system, product and vendor, and confirmed the international NFC firmware. The Updater contains the device-specific feed URL. The ZIP includes Aperture and Google Photos and omits the incompatible Pixel Camera package.
+
+Phone and car testing remains pending for this build. The earlier boot results apply only to the builds tested on hardware. See [installation and checksums](INSTALL.md) and the [release notes](../ota/changelogs/p3s.txt).
+
 ## December 24 follow-up
 
 The following source changes are in the `cnb` and `cnb-q2` manifests. The December 24 GApps ZIP predates them. The checks below ran on a build host. Phone and car tests are still pending.
@@ -20,7 +26,7 @@ The following source changes are in the `cnb` and `cnb-q2` manifests. The Decemb
 
 ### December 24 GApps logs on SM-G998B
 
-These results describe the installed build. The source fixes below still need a new build and phone tests.
+These results describe the December 24 installation. The December 28 international build includes the source changes below and still needs phone testing.
 
 - **Camera.** Pixel Camera `11.3.038.1034874806.21` rejected the device during `CameraContentProvider` startup, before opening a camera. The 19 fatal exceptions in the crash buffer overlap the 45 retained reports. Photos lost the provider 13 times. The package was absent during inspection and from the December 24 ZIP. Its installation source is unknown. The camera service listed six devices and Aperture opened IDs 0 and 2. The new overlay lets Android resolve ordinary and secure camera intents and removes the Pixel Camera service from the list kept warm. Aperture, Photos, Lens, camera features and user-installed apps are preserved. Check the lock-screen shortcut, power gesture, shutter, video, gallery and Photos after reboot. If a failing Pixel Camera install returns, select a working app and remove only the incompatible version.
 - **Mobile data.** With airplane mode off and SIM states `ABSENT,NOT_READY`, the logs showed 352 preferred-modem errors (38). A default network request could keep retrying the emergency fallback phone. PhoneSwitcher now checks for a live slot mapping before scheduling and sending a timed preferred-data retry. Initial commands, calls, emergency requests and configured data switches retain their normal handling. Compare an idle period with no active subscription, insert a SIM in each supported slot, confirm data attaches and switch the default data SIM both ways. Check SIM removal during a pending retry and recovery from airplane mode. Use a telephony test environment for emergency scenarios. The logs alone cannot quantify battery savings.

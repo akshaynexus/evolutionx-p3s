@@ -1,8 +1,20 @@
-Evolution X 12.5 • Android 17 • 20261226
-Samsung Galaxy S21 Ultra Exynos (SM-G998B and SM-G998B/DS)
+Evolution X 12.5 • Android 17 • 20261228
+Galaxy S21 Ultra Exynos • SM-G998B and SM-G998B/DS only
+Unofficial • GApps included • December 1, 2026 security patch
 
-This is the existing unofficial stable release. It includes the Gboard window fix.
-It predates the new update server and WPA3 fix. Install the first build with the new Updater manually through Evolution X Recovery.
+Do not install this ZIP on the Korean SM-G998N. This update checks the model in recovery before writing any partitions.
 
-For SM-G998B and SM-G998B/DS only. Never flash this ZIP on SM-G998N.
-This release uses public Android test keys. Compare its SHA-256 with the original release checksum before installing.
+If you are on the December 24 or 26 build, back up your data and install this update manually through Evolution X Recovery. The new Updater supports resumable downloads and a SourceForge mirror for future releases.
+
+Changes
+• Added panel calibration for adaptive brightness and restored the eight call-volume steps. Start at low volume when testing the earpiece.
+• Enabled firmware-assisted SAE for WPA3 hotspots. Reports of failed WPA2 connections still need device testing.
+• Removed persistent CPU boosts and stopped repeated data-modem retries when there is no active SIM.
+• Let Android choose the camera for shortcuts. Aperture is included. The incompatible Pixel Camera version 11.3.038.1034874806.21 is not bundled.
+• Updated USB accessory switching for Android Auto. Car display and wireless projection still need testing.
+• Corrected hardware ID attestation error handling. This does not guarantee a Play Integrity verdict.
+
+Host checks passed. Phone and car testing is pending. This release uses the same public Android test key as the December 26 build. Verify the ZIP against the published SHA-256 before installing.
+
+SHA-256
+732eef56e3cc5ee171b6cf8f366cf50b4018ea4274bdc9bb3917cb764f4f0325
