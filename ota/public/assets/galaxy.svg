@@ -1,0 +1,155 @@
+<!-- Original illustration for the Galaxy S21 Ultra Exynos downloads.
+     The white emblem is adapted from Evolution X Settings, cropped and recolored.
+     SPDX-FileCopyrightText: Evolution X
+     SPDX-License-Identifier: Apache-2.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 520 320" fill="none">
+  <defs>
+    <linearGradient id="edge">
+      <stop stop-color="#515466"/>
+      <stop offset=".013" stop-color="#edf2ff"/>
+      <stop offset=".055" stop-color="#a5aac1"/>
+      <stop offset=".12" stop-color="#fcfdff"/>
+      <stop offset=".48" stop-color="#a8abc5"/>
+      <stop offset=".87" stop-color="#f2f3fd"/>
+      <stop offset=".98" stop-color="#8f91a3"/>
+      <stop offset="1" stop-color="#434250"/>
+    </linearGradient>
+    <linearGradient id="back" x2="1" y2=".6">
+      <stop stop-color="#c3cee6"/>
+      <stop offset=".25" stop-color="#eef4ff"/>
+      <stop offset=".56" stop-color="#d4d6eb"/>
+      <stop offset=".88" stop-color="#b8c5e8"/>
+      <stop offset="1" stop-color="#eee4f6"/>
+    </linearGradient>
+    <linearGradient id="island" x1="0" y1=".18" x2=".72" y2=".9">
+      <stop stop-color="#f2f3fc"/>
+      <stop offset=".32" stop-color="#c0c2d3"/>
+      <stop offset=".6" stop-color="#d9dcea"/>
+      <stop offset="1" stop-color="#9c9fb3"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".52" y2="1">
+      <stop stop-color="#545468"/>
+      <stop offset=".36" stop-color="#999eb9"/>
+      <stop offset="1" stop-color="#fafbff"/>
+    </linearGradient>
+    <radialGradient id="lens" cx=".48" cy=".46" r=".6">
+      <stop stop-color="#17223e"/>
+      <stop offset=".32" stop-color="#0c101e"/>
+      <stop offset=".46" stop-color="#384050"/>
+      <stop offset=".51" stop-color="#141724"/>
+      <stop offset=".74" stop-color="#0c0e18"/>
+      <stop offset=".83" stop-color="#282d38"/>
+      <stop offset="1" stop-color="#0c0e18"/>
+    </radialGradient>
+    <radialGradient id="flash">
+      <stop stop-color="#fbe4af"/>
+      <stop offset=".63" stop-color="#fff8dc"/>
+      <stop offset=".9" stop-color="#fff"/>
+      <stop offset="1" stop-color="#9ca0b1"/>
+    </radialGradient>
+    <linearGradient id="metal">
+      <stop stop-color="#141622"/>
+      <stop offset=".1" stop-color="#9195a4"/>
+      <stop offset=".3" stop-color="#181623"/>
+      <stop offset=".76" stop-color="#70738a"/>
+      <stop offset=".94" stop-color="#262531"/>
+      <stop offset="1" stop-color="#a7abb6"/>
+    </linearGradient>
+    <linearGradient id="wall" x2=".62" y2=".96">
+      <stop stop-color="#b9aeff"/>
+      <stop offset=".51" stop-color="#6254f0"/>
+      <stop offset=".99" stop-color="#15133d"/>
+    </linearGradient>
+    <linearGradient id="iris" x1=".3" y1="0" x2=".67" y2="1">
+      <stop stop-color="#724ffc"/>
+      <stop offset=".87" stop-color="#23208f"/>
+      <stop offset="1" stop-color="#24166b"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1=".2" y1=".12" x2=".64" y2=".96">
+      <stop stop-color="#e0ddff"/>
+      <stop offset=".41" stop-color="#939fff"/>
+      <stop offset=".72" stop-color="#5354ed"/>
+      <stop offset="1" stop-color="#3824bd"/>
+    </linearGradient>
+    <linearGradient id="apricot" x1="0" x2=".9" y2=".92">
+      <stop stop-color="#ffe0ae"/>
+      <stop offset=".45" stop-color="#ffac9f"/>
+      <stop offset="1" stop-color="#e979c3"/>
+    </linearGradient>
+    <linearGradient id="glass">
+      <stop stop-color="#fff" stop-opacity=".46"/>
+      <stop offset=".027" stop-color="#fff" stop-opacity=".06"/>
+      <stop offset=".09" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".92" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".98" stop-color="#fff" stop-opacity=".07"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".35"/>
+    </linearGradient>
+    <filter id="depth" x="-.35" y="-.25" width="1.7" height="1.7">
+      <feDropShadow dx="-7" dy="10" stdDeviation="9" flood-color="#272162" flood-opacity=".19"/>
+    </filter>
+    <g id="camera">
+      <circle r="20" fill="url(#rim)"/>
+      <circle r="18.7" fill="#131523" stroke="#050511" stroke-width=".7"/>
+      <circle r="16.5" fill="url(#lens)"/>
+      <circle r="6.5" fill="#090915" stroke="#242444"/>
+      <circle r="3.8" fill="#16182b"/>
+      <circle cx="-2" cy="-3" r="1.9" fill="#5371a3" opacity=".77"/>
+      <circle cx="4.6" cy="4" r="1" fill="#8774c4"/>
+      <path d="M-12 -4A13 13 0 0 1 -6 -11" stroke="#8795bb" stroke-linecap="round" opacity=".46"/>
+    </g>
+    <clipPath id="screen"><rect x="6" y="5" width="184" height="409" rx="22"/></clipPath>
+    <path id="star" d="M0-24C3-8 8-3 24 0 8 3 3 8 0 24-3 8-8 3-24 0-8-3-3-8 0-24Z"/>
+  </defs>
+  <!-- A cut-paper rosette behind the two devices. -->
+  <path fill="#bbb9ff" d="M268 48C285-8 346-3 353 48 392 8 448 49 421 92 478 80 499 142 449 166 505 184 491 248 437 246 472 290 421 340 380 306 380 362 314 372 300 319 274 367 210 337 229 286 178 310 147 250 188 219 132 206 140 141 195 136 151 102 190 48 236 72 224 42 248 25 268 48Z"/>
+  <circle cx="156" cy="289" r="130" fill="#a7dce8"/>
+  <g transform="translate(64 84)" fill="#6860e5">
+    <use xlink:href="#star"/>
+    <use xlink:href="#star" transform="translate(23 -27) scale(.39)"/>
+  </g>
+  <use xlink:href="#star" transform="translate(476 255) scale(1.23)" fill="#fff5ae"/>
+  <circle cx="457" cy="63" r="8" fill="#fff"/>
+  <!-- Phantom Silver rear with the contour-cut camera housing. -->
+  <g transform="translate(99 78) rotate(-11)" filter="url(#depth)">
+    <rect x="-1" y="-1" width="199" height="421" rx="27" fill="url(#edge)" stroke="#73778d"/>
+    <rect x="2" y="1.6" width="193" height="416" rx="25" fill="url(#back)" stroke="#f4f7ff"/>
+    <path d="M3 156H77Q103 156 103 130V2H26Q2 2 2 27Z" fill="#6c7086" opacity=".4"/>
+    <path d="M0 153H75Q101 153 101 127V0H27Q0 0 0 27Z" fill="url(#island)" stroke="url(#edge)" stroke-width="1.5"/>
+    <path d="M2 151H76Q99 151 99 125V3" stroke="#f6f7ff" stroke-width="1.6"/>
+    <path d="M2 31V112" stroke="#fff" stroke-width="2.4" opacity=".76"/>
+    <use xlink:href="#camera" x="27" y="28"/>
+    <use xlink:href="#camera" x="27" y="76"/>
+    <use xlink:href="#camera" x="27" y="124"/>
+    <rect x="19" y="119" width="16" height="10" rx="2" fill="#090d18" stroke="#424c66" stroke-width=".8"/>
+    <use xlink:href="#camera" x="74" y="100"/>
+    <circle cx="74" cy="25" r="9" fill="url(#rim)"/>
+    <circle cx="74" cy="25" r="8" fill="#10111a"/>
+    <circle cx="74" cy="26" r="3" fill="#211d2c"/>
+    <circle cx="74" cy="54" r="6" fill="url(#flash)"/>
+    <circle cx="74" cy="73" r="2" fill="#4c4e62"/>
+    <path d="M-1 173H3M119-1V2" stroke="#9295a9" stroke-width="2.5"/>
+    <path d="M-3 115V166M-3 182V213" stroke="#656982" stroke-linecap="round" stroke-width="3"/>
+  </g>
+  <!-- A curved display with a geometric wallpaper. -->
+  <g transform="translate(260 18) rotate(11)" filter="url(#depth)">
+    <rect x="-1.5" y="-.5" width="199" height="421" rx="27" fill="url(#metal)" stroke="#0e1323" stroke-width="1.5"/>
+    <path d="M198 82v53m0 18v30" stroke="url(#metal)" stroke-width="3.4" stroke-linecap="round"/>
+    <rect x="1.5" y=".5" width="193" height="418" rx="26" fill="#080916" stroke="#6a687a"/>
+    <g clip-path="url(#screen)">
+      <rect width="196" height="420" fill="url(#wall)"/>
+      <path d="M-6-14H214V53C100 74 99 133-12 129Z" fill="#ccc3fc"/>
+      <path d="M-16 79C83 57 43-10 126-14H203V62C147 36 128 119 87 131 16 150 16 203-9 202Z" fill="url(#ribbon)"/>
+      <path d="M-9 32C8 100 47 73 70 121S74 221-8 238Z" fill="url(#apricot)"/>
+      <path d="M213 43C82 21 89 111 33 124-19 137-19 204-5 242L18 370 216 353Z" fill="url(#iris)"/>
+      <path d="M210 74C128 64 155 182 96 206S-8 227-4 335L194 380Z" fill="url(#ribbon)"/>
+      <path d="M226 154C150 149 196 243 107 260 24 276 4 318 15 360L199 378Z" fill="url(#apricot)"/>
+      <path d="M201 207C173 306 108 261 59 336L188 387Z" fill="#ffdfb1"/>
+      <path d="M-3 161C43 159 40 219 16 252L-9 281Z" fill="#5b53e0"/>
+      <path transform="translate(72 133) scale(.67) translate(-209 -64)" d="M217.896 70.4523C215.794 68.5118 217.167 65 220.028 65H280.87C282.965 65 284.474 67.0115 283.887 69.0229L280.22 81.5928C279.829 82.9337 278.6 83.8556 277.203 83.8556H234.875C233.295 83.8556 231.773 83.2605 230.612 82.1888L217.896 70.4523ZM268.75 151.103C270.08 152.268 270.648 154.079 270.219 155.794L266.36 171.228C265.931 172.945 263.833 173.594 262.509 172.419L211.057 126.765C210.181 125.987 209.81 124.788 210.094 123.651L213.751 109.023C214.101 107.624 215.358 106.643 216.8 106.643H276.321C277.763 106.643 279.02 107.624 279.37 109.023L282.269 120.619C282.888 123.098 281.013 125.5 278.457 125.5H239.489L268.75 151.103Z" fill="white"/>
+      <rect width="184" height="417" x="6" y="3" fill="url(#glass)"/>
+    </g>
+    <circle cx="98" cy="15" r="5.4" fill="#080714"/>
+    <circle cx="99" cy="14" r="1.7" fill="#252448"/>
+    <path d="M22 4Q6 8 6 26V258" stroke="white" stroke-width=".7" opacity=".55"/>
+  </g>
+</svg>

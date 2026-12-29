@@ -1,7 +1,9 @@
+import { downloadPage, MODELS, releaseDate, SOURCEFORGE } from "./downloads.mjs";
+
 // Read-only stable channel. The private bucket holds one immutable object per ZIP.
 const ZIP = /^(p3s|p3sks)\/v12\.5-(\d{8})-\1\/EvolutionX-17\.0-\2-\1-12\.5-Unofficial\.zip$/;
 const LEGACY = "v12.5-20261226-p3s/EvolutionX-17.0-20261226-p3s-12.5-Unofficial.zip";
-const MODELS = { p3s: "SM-G998B / DS", p3sks: "SM-G998N · Korea" };
+const ORIGIN = "https://evolutionx.appaiproxy.com/";
 const BLOCK = 8 * 1024 * 1024; // ParallelDownloadClient.BLOCK
 
 function lineage(entry) {
@@ -12,35 +14,24 @@ function lineage(entry) {
       sha256, size, url: download }] };
 }
 
-function escape(value) {
-  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-}
+function validEntry(entry, variant) {
+  if (typeof entry?.download !== "string" || !entry.download.startsWith(ORIGIN)) return false;
+  const key = entry.download.slice(ORIGIN.length);
+  if (!(ZIP.exec(key)?.[1] === variant || (variant === "p3s" && key === LEGACY))
+      || entry.filename !== key.split("/").at(-1)) return false;
 
-function page(variant, entry, notes) {
-  const content = entry ? `
-    <p class="build">Android 17 · Evolution X ${escape(entry.version)} · ${new Date(entry.timestamp * 1000).toISOString().slice(0, 10)}</p>
-    <a class="button" href="${escape(entry.download)}">Download ZIP · ${(entry.size / 1e9).toFixed(2)} GB</a>
-    <a href="${escape(entry.mirrors[0])}">SourceForge mirror</a>
-    <h2>SHA-256</h2><code>${escape(entry.sha256)}</code>
-    <h2>Release notes</h2><p class="notes">${escape(notes)}</p>`
-    : "<p>No stable build is published yet.</p>";
-  return `<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Evolution X · Galaxy S21 Ultra Exynos</title>
-<style>
-  body{background:#10141b;color:#edf2fa;font:1rem/1.55 system-ui;margin:0}
-  main{max-width:42rem;margin:9vh auto;padding:0 1.5rem 3rem}h1{line-height:1.1;font-size:clamp(2rem,6vw,3rem);margin:.4em 0}
-  header,h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.12em;color:#ffb477}h2{margin:2rem 0 .5rem}
-  .build,code{color:#c2cddc}a{color:#a9d1ff}.button{display:inline-block;padding:.85em 1.2em;margin:.75rem 1rem .75rem 0;background:#ffb477;color:#231909;font-weight:700;text-decoration:none;border-radius:.6rem}
-  code{overflow-wrap:anywhere}.notes{white-space:pre-wrap}
-</style>
-<main><header>Evolution X · Unofficial · ${variant}</header>
-<h1>Galaxy S21 Ultra Exynos</h1>
-<strong>${MODELS[variant]}</strong> · <a href="${variant === "p3s" ? "/p3sks" : "/"}">Switch to ${variant === "p3s" ? "SM-G998N" : "SM-G998B"}</a>
-${content}
-<a href="https://github.com/akshaynexus/evolutionx-p3s/blob/main/docs/INSTALL.md">Installation guide</a>
-</main></html>`;
+  const date = releaseDate(entry.filename);
+  const parsed = new Date(date + "T00:00:00Z");
+  const device = entry.device ?? "";
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().startsWith(date)
+    && entry.version === "12.5"
+    && Number.isSafeInteger(entry.size) && entry.size > 0
+    && Number.isSafeInteger(entry.timestamp) && entry.timestamp > 0
+    && typeof entry.sha256 === "string" && /^[0-9a-f]{64}$/.test(entry.sha256)
+    && typeof device === "string"
+    && (device.match(/SM-[A-Z0-9]+/gi) ?? []).every(id => id === MODELS[variant].model)
+    && (entry.mirrors === undefined || (Array.isArray(entry.mirrors)
+      && entry.mirrors.every(url => url === SOURCEFORGE + key)));
 }
 
 function rangeFor(value, size) {
@@ -106,21 +97,24 @@ export default {
     const key = new URL(request.url).pathname.slice(1);
     if (key === LEGACY || ZIP.test(key)) return download(request, env.ROM, ctx, key);
     const variant = Object.keys(MODELS).find(v => [
-      v, "builds/" + v + ".json", "changelogs/" + v + ".txt", "api/v2/devices/" + v + "/builds",
+      v, v + "/", "builds/" + v + ".json", "changelogs/" + v + ".txt", "api/v2/devices/" + v + "/builds",
     ].includes(key) || (key === "" && v === "p3s"));
     if (!variant) return new Response(null, { status: 404 });
 
-    const object = await env.ROM.get(`builds/${variant}.json`);
-    const { response, changelog } = object ? await object.json() : { response: [], changelog: "" };
-    // The two devices share the Android codename. Never serve a crossed feed.
-    for (const entry of response) {
-      const url = new URL(entry.download);
-      const zip = url.pathname.slice(1);
-      if (url.origin !== "https://evolutionx.appaiproxy.com" ||
-          !zip.endsWith("/" + entry.filename) ||
-          (ZIP.exec(zip)?.[1] !== variant && !(variant === "p3s" && zip === LEGACY))) {
-        return new Response(null, { status: 503 });
-      }
+    const isPage = !key || key === variant || key === variant + "/";
+    let response, changelog;
+    let status = 200;
+    try {
+      const object = await env.ROM.get(`builds/${variant}.json`);
+      ({ response, changelog = "" } = object ? await object.json() : { response: [] });
+      // Both products report p3s to Android. Reject crossed or incomplete records.
+      if (!Array.isArray(response) || !response.every(entry => validEntry(entry, variant))
+          || typeof changelog !== "string") throw new Error("Invalid release record");
+    } catch {
+      if (!isPage) return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
+      status = 503;
+      response = [];
+      changelog = "";
     }
     let type = "application/json";
     let body;
@@ -130,14 +124,15 @@ export default {
       type = "text/plain";
       body = changelog;
     }
-    if (!key || key === variant) {
+    if (isPage) {
       type = "text/html";
-      body = page(variant, response[0], changelog);
+      body = downloadPage(variant, response[0], changelog, status);
     }
-    return new Response(request.method === "HEAD" ? null : body, { headers: {
+    return new Response(request.method === "HEAD" ? null : body, { status, headers: {
       "Content-Type": type + "; charset=utf-8",
       "Cache-Control": "no-store",
-      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+      "Content-Security-Policy": "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      "Referrer-Policy": "no-referrer",
       "X-Content-Type-Options": "nosniff",
     } });
   },

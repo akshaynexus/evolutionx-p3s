@@ -1,0 +1,5 @@
+/assets/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Cache-Control: public, max-age=0, must-revalidate
+  Content-Security-Policy: default-src 'none'; base-uri 'none'; frame-ancestors 'none'

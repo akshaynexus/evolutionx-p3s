@@ -228,10 +228,21 @@ def publish(client, path, entry, notes):
 def r2():
     import boto3
     from botocore.config import Config
-    account = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+    options = {}
+    if os.environ.get("EVO_CDN_KEYRING") == "1":
+        if __package__:
+            from .cdn_access import credentials
+        else:
+            from cdn_access import credentials
+        saved = credentials("r2")
+        account = saved["CLOUDFLARE_ACCOUNT_ID"]
+        options = {"aws_access_key_id": saved["AWS_ACCESS_KEY_ID"],
+                   "aws_secret_access_key": saved["AWS_SECRET_ACCESS_KEY"]}
+    else:
+        account = os.environ["CLOUDFLARE_ACCOUNT_ID"]
     if not re.fullmatch("[0-9a-f]{32}", account):
         raise ValueError("Invalid Cloudflare account ID")
-    return boto3.client("s3", region_name="auto",
+    return boto3.client("s3", region_name="auto", **options,
                         endpoint_url=f"https://{account}.r2.cloudflarestorage.com",
                         config=Config(request_checksum_calculation="when_required",
                                       retries={"mode": "standard", "max_attempts": 5}))
