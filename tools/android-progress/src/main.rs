@@ -1,6 +1,7 @@
 //! Adapt logged Android builds to the official AK Code progress reporter.
 use akcode_progress::{
-    parse_progress_line, BuildReporter, BuildState, EnvConfig, LaneHandle, TransportMode,
+    parse_progress_line, parse_transfer_line, BuildReporter, BuildState, EnvConfig, LaneHandle,
+    TransferProgress, TransportMode,
 };
 use std::env;
 use std::ffi::OsString;
@@ -13,7 +14,8 @@ use std::time::Duration;
 #[derive(Default)]
 struct AndroidLog {
     setup: Option<&'static str>,
-    transfer_percent: Option<u8>,
+    transfer: Option<TransferProgress>,
+    file: Option<String>,
     ninja: bool,
     rom: bool,
     packaging_ota: bool,
@@ -22,13 +24,88 @@ struct AndroidLog {
     verified: bool,
 }
 
+// Allow only public release basenames. Ignore paths, query strings, other
+// command output and arbitrary text from rsync.
+fn release_file(line: &str) -> Option<&str> {
+    let name = line
+        .strip_prefix("Sending ")
+        .or_else(|| line.strip_prefix("Receiving "))?
+        .rsplit('/')
+        .next()?;
+    match name {
+        "boot.img"
+        | "dtbo.img"
+        | "recovery.img"
+        | "vbmeta.img"
+        | "vendor_boot.img"
+        | "recovery-vbmeta-odin.tar"
+        | "SHA256SUMS"
+        | "README.txt"
+        | "p3s.json"
+        | "p3sks.json" => Some(name),
+        _ if name.starts_with("SM-") => {
+            let suffix = name
+                .strip_prefix("SM-G998B-20261229-")
+                .or_else(|| name.strip_prefix("SM-G998N-20261229-"))?;
+            matches!(
+                suffix,
+                "KernelSU-Next.zip"
+                    | "KernelSU-Next-boot.img"
+                    | "KernelSU-Next-boot.tar"
+                    | "restore-boot.zip"
+                    | "restore-boot.tar"
+            )
+            .then_some(name)
+        }
+        _ => {
+            let (date, rest) = name.strip_prefix("EvolutionX-17.0-")?.split_once('-')?;
+            (date.len() == 8
+                && date.bytes().all(|c| c.is_ascii_digit())
+                && matches!(
+                    rest,
+                    "p3s-12.5-Unofficial.zip" | "p3sks-12.5-Unofficial.zip"
+                ))
+            .then_some(name)
+        }
+    }
+}
+
 impl AndroidLog {
     // Setup can last longer than an incremental build. Only send fixed
     // descriptions, never the device paths or arguments from Make and Soong.
     fn setup_detail(line: &str) -> Option<&'static str> {
         match line {
+            "=== Isolating pinned kernel sources ===" => Some("Preparing the pinned kernel"),
+            "=== Checking Exynos 2100 configuration ===" => {
+                Some("Checking the Exynos 2100 configuration")
+            }
+            "=== Checking KernelSU Next build options ===" => Some("Checking KernelSU Next hooks"),
+            "=== Checking kernel headers and built-in driver ===" => {
+                Some("Compiling the built-in driver")
+            }
+            "=== Building isolated Linux 5.4 for p3s and p3sks ===" => {
+                Some("Compiling Linux 5.4 and modules")
+            }
+            "=== Verifying private kernel ===" => Some("Verifying kernel and module versions"),
             "=== Staging SourceForge files ===" => Some("Staging SourceForge files"),
             "=== Uploading to SourceForge ===" => Some("Uploading to SourceForge"),
+            "=== Checking files inside Cloudflare ===" => Some("Checking files inside Cloudflare"),
+            "=== Staging R2 inside Cloudflare ===" => {
+                Some("Cloudflare relay · Reading R2 in the cloud")
+            }
+            "=== Cloudflare relay to SourceForge ===" => Some("Cloudflare relay → SourceForge"),
+            "=== Checking remote SourceForge checksums ===" => {
+                Some("Verifying remote SourceForge checksums")
+            }
+            "=== Checking Cloudflare release ===" => Some("Checking Cloudflare release"),
+            "=== Uploading to Cloudflare R2 ===" => Some("Uploading to Cloudflare R2"),
+            "=== Verifying Cloudflare R2 ===" => Some("Verifying Cloudflare R2"),
+            "=== Downloading from Cloudflare R2 ===" => Some("Downloading from Cloudflare R2"),
+            "=== Downloading from SourceForge ===" => Some("Downloading from SourceForge"),
+            "=== Downloading Samsung firmware ===" => Some("Downloading Samsung firmware"),
+            "=== Checking Samsung firmware ===" => Some("Checking Samsung firmware"),
+            "=== Checking download checksum ===" => Some("Checking download checksum"),
+            "=== Publishing update feed ===" => Some("Publishing update feed"),
             "=== Verifying SourceForge files ===" => Some("Verifying SourceForge files"),
             "=== Copying Android sources to SSD ===" => Some("Copying Android sources to SSD"),
             "=== Checking SSD sources ===" => Some("Checking SSD sources"),
@@ -93,15 +170,34 @@ impl AndroidLog {
             return true;
         }
         if !self.ninja {
-            if matches!(
-                self.setup,
-                Some("Uploading to SourceForge" | "Copying Android sources to SSD")
-            ) {
-                if let Some(percent) = parse_progress_line(line).and_then(|p| p.percent) {
-                    if self.transfer_percent.is_some_and(|old| old >= percent) {
+            if let Some(
+                stage @ ("Uploading to SourceForge"
+                | "Cloudflare relay · Reading R2 in the cloud"
+                | "Cloudflare relay → SourceForge"
+                | "Uploading to Cloudflare R2"
+                | "Downloading from Cloudflare R2"
+                | "Downloading from SourceForge"
+                | "Downloading Samsung firmware"
+                | "Copying Android sources to SSD"),
+            ) = self.setup
+            {
+                if let Some(name) = release_file(line) {
+                    if self.file.as_deref() == Some(name) {
                         return false;
                     }
-                    self.transfer_percent = Some(percent);
+                    self.file = Some(name.to_owned());
+                    return true;
+                }
+                if let Some(mut sample) = parse_transfer_line(line) {
+                    // rsync describes the rate but only the caller knows the direction.
+                    sample.label = stage;
+                    if self
+                        .transfer
+                        .is_some_and(|old| old.percent > sample.percent || old == sample)
+                    {
+                        return false;
+                    }
+                    self.transfer = Some(sample);
                     return true;
                 }
             }
@@ -109,8 +205,9 @@ impl AndroidLog {
             if detail.is_none() || detail == self.setup {
                 return false;
             }
+            self.file = None;
             self.setup = detail;
-            self.transfer_percent = None;
+            self.transfer = None;
             return true;
         }
         if !line.starts_with('[') {
@@ -149,6 +246,8 @@ impl AndroidLog {
 struct Job {
     build: BuildReporter,
     lane: LaneHandle,
+    lane_id: String,
+    default_label: &'static str,
 }
 
 impl Job {
@@ -171,13 +270,38 @@ impl Job {
         // Reusing a failed lane means resuming the old attempt in AK Code.
         // A new worker gets a fresh timer and resource peak under the same
         // build ID. Reattaching to a running worker keeps its original lane.
-        let lane = build.lane(format!("android-{pid}-{start}"), "Android");
+        let lane_id = format!("android-{pid}-{start}");
+        let default_label = match label.split(" · ").next() {
+            Some("Cloudflare R2") => "Cloudflare R2",
+            Some("CDN verification") => "CDN verification",
+            Some("SourceForge") => "SourceForge",
+            Some("Samsung firmware") => "Samsung firmware",
+            _ => "Android",
+        };
+        let lane = build.lane(&lane_id, default_label);
         lane.set_state(BuildState::Indeterminate);
-        build.set_detail("Preparing build");
-        Self { build, lane }
+        build.set_detail(if default_label == "Android" {
+            "Preparing build"
+        } else {
+            "Preparing transfer"
+        });
+        Self {
+            build,
+            lane,
+            lane_id,
+            default_label,
+        }
     }
 
     fn report(&self, log: &AndroidLog) {
+        // Rename the same lane on file changes. The counter and ETA cover the
+        // whole transfer, even when two files change at the same percentage.
+        let name = log.file.as_deref().unwrap_or(self.default_label);
+        self.build.lane(&self.lane_id, name);
+        let stage = |action: &str| match log.file.as_deref() {
+            Some(file) => format!("{action} · {file}"),
+            None => action.to_owned(),
+        };
         if let Some((done, total)) = log.counts {
             self.lane.set_progress(done, total, "targets");
             if done == total {
@@ -185,18 +309,15 @@ impl Job {
             } else if log.packaging_ota {
                 self.build.set_detail("Packaging OTA");
             }
-        } else if let Some(percent) = log.transfer_percent {
-            self.lane.set_percent(percent.into());
+        } else if let Some(sample) = log.transfer {
+            self.lane
+                .set_transfer_with_stage(&stage(sample.label), &sample);
+            self.build.set_detail(sample.detail(&stage(sample.label)));
         } else if log.ninja {
             self.build.set_detail("Building with Ninja");
         } else if let Some(detail) = log.setup {
-            if matches!(
-                detail,
-                "Verifying SourceForge files" | "Checking SSD sources"
-            ) {
-                self.lane.set_state(BuildState::Indeterminate);
-            }
-            self.build.set_detail(detail);
+            self.lane.set_state(BuildState::Indeterminate);
+            self.build.set_detail(stage(detail));
         }
     }
 
@@ -282,7 +403,13 @@ fn run(label: &str, args: &[OsString], enabled: bool) -> io::Result<i32> {
             return Err(err);
         }
     } else {
-        job.end(code == 0, &format!("Command exited with status {code}"));
+        if matches!(code, 129 | 130 | 143)
+            || (code == 20 && log.setup == Some("Uploading to SourceForge"))
+        {
+            job.build.cancel();
+        } else {
+            job.end(code == 0, &format!("Command exited with status {code}"));
+        }
     }
     Ok(code)
 }
@@ -395,19 +522,45 @@ mod tests {
     use super::*;
 
     #[test]
+    fn transfer_file_names_are_public_and_scoped() {
+        let mut log = AndroidLog::default();
+        assert!(!log.observe(b"Sending recovery.img"));
+        assert!(log.observe(b"=== Uploading to Cloudflare R2 ==="));
+        assert!(log.observe(b"Sending p3s/tag/boot.img"));
+        assert_eq!(log.file.as_deref(), Some("boot.img"));
+        assert!(log.observe(b"Sending p3sks/kernelsu-next/SM-G998N-20261229-KernelSU-Next.zip"));
+        assert_eq!(
+            log.file.as_deref(),
+            Some("SM-G998N-20261229-KernelSU-Next.zip")
+        );
+        assert!(log.observe(b"Sending SM-G998B-20261229-restore-boot.tar"));
+        assert!(!log.observe(b"Sending SM-G998B-20261229-secret.txt"));
+        assert!(!log.observe(b"Sending private.zip"));
+        assert!(!log.observe(b"Sending vbmeta.img?token=secret"));
+        assert!(log.observe(b"Sending EvolutionX-17.0-20261229-p3sks-12.5-Unofficial.zip"));
+        assert!(log.observe(b"=== Verifying Cloudflare R2 ==="));
+        assert!(log.file.is_none());
+    }
+
+    #[test]
     fn reports_rsync_during_the_sourceforge_transfer() {
         let mut log = AndroidLog::default();
         let progress = b"   893,517,824B  26%   5.40MB/s    0:07:34";
         assert!(!log.observe(progress));
         assert!(log.observe(b"=== Uploading to SourceForge ==="));
         assert!(log.observe(progress));
-        assert_eq!(log.transfer_percent, Some(26));
+        let first = log.transfer.unwrap();
+        assert_eq!(first.percent, 26);
+        assert_eq!(first.label, "Uploading to SourceForge");
+        assert_eq!(first.bytes_per_second, Some(5662310));
+        assert_eq!(first.eta, Some(Duration::from_secs(454)));
         assert!(!log.observe(progress));
         assert!(log.observe(b"3,348,894,702B 100%   3.21MB/s    0:17:24 (xfr#9, to-chk=0/11)"));
-        assert_eq!(log.transfer_percent, Some(100));
+        assert_eq!(log.transfer.unwrap().percent, 100);
+        assert_eq!(log.transfer.unwrap().eta, None);
         assert!(!log.verified);
         assert!(log.observe(b"=== Verifying SourceForge files ==="));
-        assert_eq!(log.transfer_percent, None);
+        assert_eq!(log.transfer, None);
         assert!(!log.observe(progress));
         assert!(log.counts.is_none());
     }
@@ -418,12 +571,34 @@ mod tests {
         assert!(log.observe(b"=== Copying Android sources to SSD ==="));
         assert_eq!(log.setup, Some("Copying Android sources to SSD"));
         assert!(log.observe(b"  10,485,760   36%    3.20MB/s    0:00:06"));
-        assert_eq!(log.transfer_percent, Some(36));
+        assert_eq!(log.transfer.unwrap().percent, 36);
         assert!(!log.observe(b"  8,388,608   30%    3.20MB/s    0:00:06"));
         assert!(log.observe(b"=== Checking SSD sources ==="));
-        assert_eq!(log.transfer_percent, None);
+        assert_eq!(log.transfer, None);
         assert!(!log.observe(b"  10,485,760  100%    3.20MB/s    0:00:00"));
         assert!(log.counts.is_none());
+        assert!(!log.verified);
+    }
+
+    #[test]
+    fn transfer_rates_are_scoped_and_refresh_at_the_same_percent() {
+        let mut log = AndroidLog::default();
+        assert!(log.observe(b"=== Uploading to Cloudflare R2 ==="));
+        assert!(!log.observe(b"123B 2% sensitive/s 01:00:00"));
+        assert!(!log.observe(b"[2/100] do not relay paths"));
+        assert!(log.observe(b"1,200B 2% 1.50MiB/s 0:00:15"));
+        assert!(log.observe(b"1,300B 2% 2.00MiB/s 0:00:10"));
+        assert_eq!(log.transfer.unwrap().bytes_per_second, Some(2097152));
+        assert!(log.observe(b"=== Verifying Cloudflare R2 ==="));
+        assert!(log.transfer.is_none());
+        assert!(log.observe(b"=== Downloading from Cloudflare R2 ==="));
+        assert!(log.observe(b"120B 1% 900KiB/s 0:01:01"));
+        assert_eq!(
+            log.transfer.unwrap().label,
+            "Downloading from Cloudflare R2"
+        );
+        assert!(log.observe(b"=== Checking download checksum ==="));
+        assert!(log.transfer.is_none());
         assert!(!log.verified);
     }
 

@@ -4,8 +4,8 @@ version = 4
 
 [[package]]
 name = "akcode-progress"
-version = "0.3.2"
-source = "git+https://github.com/akshaynexus/akcode-progress?rev=5385d54e9c0c254259044b744e0156fbebd73038#5385d54e9c0c254259044b744e0156fbebd73038"
+version = "0.3.4"
+source = "git+https://github.com/akshaynexus/akcode-progress?rev=7bf783e43804970e5bba434960cae43efa125f35#7bf783e43804970e5bba434960cae43efa125f35"
 dependencies = [
  "ureq",
 ]

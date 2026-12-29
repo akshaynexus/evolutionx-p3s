@@ -235,16 +235,47 @@ class ProgressTest(unittest.TestCase):
                                    b"893,517,824B  26%   5.40MB/s    0:07:34\n")
                 worker.stdin.flush()
                 self.wait_for(lambda row: row.get("percent") == 26
-                              and row.get("detail") == "Uploading to SourceForge")
+                              and row.get("detail") == "Uploading to SourceForge · 5.40 MiB/s · 7m 34s left"
+                              and row.get("rateUnit") == "B/s" and row.get("rate") == 5662310
+                              and row.get("etaSeconds") == 454)
                 worker.stdin.write(b"3,348,894,702B 100%   3.21MB/s    0:17:24\n"
                                    b"=== Verifying SourceForge files ===\n")
                 worker.stdin.flush()
                 self.wait_for(lambda row: row.get("detail") == "Verifying SourceForge files"
-                              and row["state"] == "indeterminate")
+                              and row["state"] == "indeterminate"
+                              and "rate" not in row and "etaSeconds" not in row and "percent" not in row)
                 worker.communicate(timeout=8)
                 self.assertEqual(worker.returncode, 12)
                 self.assert_delivery("error")
                 self.assertFalse(any(row["state"] == "completed" for _, _, row in self.server.rows))
+            finally:
+                if worker.poll() is None:
+                    worker.kill()
+
+    def test_live_transfer_rates_survive_a_fixed_percent_and_reset_before_download(self):
+        with subprocess.Popen([WRAPPER, "R2 fixture", "--", "cat"], env=self.env,
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as worker:
+            try:
+                worker.stdin.write(b"=== Uploading to Cloudflare R2 ===\n"
+                                   b"11B 23% private-build-path/s 0:00:58\n"
+                                   b"12B 23% 1.25MiB/s 0:00:28\n")
+                worker.stdin.flush()
+                self.wait_for(lambda row: row.get("percent") == 23 and row.get("rate") == 1310720
+                              and "Uploading to Cloudflare R2" in row.get("detail", ""))
+                worker.stdin.write(b"13B 23% 2.50MiB/s 0:00:14\n")
+                worker.stdin.flush()
+                self.wait_for(lambda row: row.get("percent") == 23 and row.get("rate") == 2621440
+                              and row.get("etaSeconds") == 14)
+                worker.stdin.write(b"=== Verifying Cloudflare R2 ===\n"
+                                   b"=== Downloading from Cloudflare R2 ===\n"
+                                   b"2B 2% 4.25MiB/s 0:02:30\n")
+                worker.stdin.flush()
+                self.wait_for(lambda row: row.get("percent") == 2 and row.get("rate") == 4456448
+                              and row["lanes"][0].get("rateUnit") == "B/s"
+                              and "Downloading from Cloudflare R2" in row.get("detail", ""))
+                worker.communicate(b"=== Checking download checksum ===\n", timeout=8)
+                self.assertEqual(worker.returncode, 0)
+                self.assert_delivery("completed")
             finally:
                 if worker.poll() is None:
                     worker.kill()
