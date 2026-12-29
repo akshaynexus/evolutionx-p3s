@@ -88,11 +88,35 @@ class P3sConfig(unittest.TestCase):
                           for item in capabilities.findall("feature")},
                          {"android.hardware.hardware_keystore": None,
                           "android.hardware.strongbox_keystore": None})
-        product = (DEVICE / "lineage_p3s.mk").read_text()
-        self.assertIn("PRODUCT_MODEL := SM-G998B", product)
-        self.assertIn("ro.evolution.spoof.pif=false", product)
-        self.assertIn("ro.evolution.spoof.trickystore=false", product)
-        self.assertNotIn("_FOR_ATTESTATION", product)
+
+    def test_hardware_identity_defaults(self):
+        # Expand both product definitions with their real shared include.
+        # No proprietary firmware or Android build environment is needed.
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp)
+            device = tree / "device/samsung/p3s"
+            device.parent.mkdir(parents=True)
+            device.symlink_to(DEVICE.resolve(), target_is_directory=True)
+            firmware = tree / "vendor/samsung/p3sks/variant.mk"
+            firmware.parent.mkdir(parents=True)
+            firmware.touch()
+            for product, model in (("p3s", "SM-G998B"), ("p3sks", "SM-G998N")):
+                with self.subTest(product=product):
+                    makefile = (
+                        f"include device/samsung/p3s/lineage_{product}.mk\n"
+                        "$(info $(PRODUCT_MODEL) $(PRODUCT_SYSTEM_PROPERTIES))\n"
+                        "all: ; @:\n"
+                    )
+                    values = subprocess.check_output(
+                        ["make", "-srR", "-f", "-"], input=makefile, text=True,
+                        cwd=tree, env={"PATH": os.environ["PATH"]},
+                    ).split()
+                    self.assertEqual(values[0], model)
+                    for feature in ("pif", "trickystore"):
+                        prop = f"ro.evolution.spoof.{feature}="
+                        self.assertEqual([v for v in values if v.startswith(prop)], [prop + "false"])
+                    for name in ("p3s_common.mk", f"lineage_{product}.mk"):
+                        self.assertNotIn("_FOR_ATTESTATION", (DEVICE / name).read_text())
 
     def test_brightness(self):
         # default.xml is only a secondary config on Android 17.

@@ -11,7 +11,7 @@
   <project path="device/samsung/p3s"
            name="device_samsung_p3s"
            remote="evox-p3s"
-           revision="14d2192cd234cdd28daca141b6a4885868474d11"
+           revision="463884cbc7b5ca6be252b7bb0b85060ad62142ce"
            upstream="refs/heads/cnb" />
   <project path="device/samsung/universal2100-common"
            name="device_samsung_universal2100-common"

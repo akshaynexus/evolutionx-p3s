@@ -37,7 +37,7 @@ The pinned recipe verifies 248 platform commits and replaces the TWRP recovery s
 
 AK Code reads interactive terminal output directly. For a build redirected to a log, `ultrafox.sh` uses the pinned [akcode-progress Rust crate](https://github.com/akshaynexus/akcode-progress/tree/5385d54e9c0c254259044b744e0156fbebd73038) to report the model, branch and main Ninja counts to the current thread. Completion includes image and archive checks. Set `AKCODE_PROGRESS_DEBUG=1` to see HTTP status changes. See the [build progress guide](../AGENTS.md) for attaching to an existing job and reporting from another machine. Outside AK Code the build needs no reporter.
 
-For an experimental Korean build, first follow the [Korean device preparation guide](https://github.com/EvolutionXS21UE/device_samsung_p3s/blob/14d2192cd234cdd28daca141b6a4885868474d11/korea/README.md) using your own matching stock firmware. Set `EVO_ROOT` to that prepared stable Android checkout. Reuse the prepared recovery source, building one variant at a time. The outputs have separate `out-p3s` and `out-p3sks` directories.
+For an experimental Korean build, first follow the [Korean device preparation guide](https://github.com/EvolutionXS21UE/device_samsung_p3s/blob/463884cbc7b5ca6be252b7bb0b85060ad62142ce/korea/README.md) using your own matching stock firmware. Set `EVO_ROOT` to that prepared stable Android checkout. Reuse the prepared recovery source, building one variant at a time. The outputs have separate `out-p3s` and `out-p3sks` directories.
 
 ```bash
 EVO_BRANCH=cnb EVO_VARIANT=p3sks ./scripts/ultrafox.sh build "$FOX_WORK"
