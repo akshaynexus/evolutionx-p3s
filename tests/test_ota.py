@@ -22,7 +22,8 @@ class OtaTests(unittest.TestCase):
         env = patch.dict(os.environ, HOME=tmp.name, BASE_DIR=tmp.name, EVO_BRANCH="cnb")
         env.start()
         self.addCleanup(env.stop)
-        for key in ("EVO_VARIANT", "EVO_ROOT", "OUT_DIR", "ARTIFACTS_DIR", "LUNCH_TARGET"):
+        for key in ("EVO_VARIANT", "EVO_ROOT", "OUT_DIR", "OUT_DIR_COMMON_BASE",
+                    "ARTIFACTS_DIR", "LUNCH_TARGET"):
             os.environ.pop(key, None)
 
     def archive(self, variant="p3s", guards=True, extra="", date="20261227"):
@@ -111,6 +112,37 @@ exec "$LOCAL_RSYNC" "${@:1:$#-1}" "$dest"
         self.assertNotEqual(changed.returncode, 0)
         self.assertIn("boot.img", changed.stderr)
         self.assertEqual(bad.read_bytes(), replacement)
+
+    def test_paired_build_verifies_each_ssd_output(self):
+        scripts = self.base / "scripts"
+        scripts.mkdir()
+        for name in ("release.sh", "branch-config.sh"):
+            shutil.copy(ota.ROOT / "scripts" / name, scripts)
+        checkout = self.base / "evox-cnb"
+        checkout.mkdir()
+        fast = self.base / "ssd"
+        (fast / "evox-out").mkdir(parents=True)
+        (checkout / "out").symlink_to(fast / "evox-out")
+        for name in ("apply-patches.sh", "fetch-and-extract-blobs.sh", "build.sh", "ota.py"):
+            cmd = scripts / name
+            cmd.write_text('#!/bin/bash\nset -eu\nsource "$BASE_DIR/scripts/branch-config.sh"\n'
+                           'echo "$EVO_VARIANT ${0##*/} $resolved_output $*" >> "$BASE_DIR/calls"\n')
+            cmd.chmod(0o755)
+        for variant, directory in (("p3s", "evox-out"), ("p3sks", "evox-out-p3sks")):
+            product = fast / directory / "target/product/p3s"
+            product.mkdir(parents=True)
+            entry = ota.release(self.archive(variant))
+            (product / "p3s.json").write_text(json.dumps({"response": [entry]}))
+        subprocess.run([scripts / "release.sh", "build", "both"], check=True, capture_output=True)
+        calls = (self.base / "calls").read_text().splitlines()
+        self.assertEqual([line for line in calls if " build.sh " in line], [
+            f"p3s build.sh {fast}/evox-out all", f"p3sks build.sh {fast}/evox-out-p3sks all"])
+        checks = [line for line in calls if " ota.py " in line]
+        self.assertEqual(len(checks), 2)
+        for call, directory in zip(checks, ("evox-out", "evox-out-p3sks")):
+            self.assertEqual(Path(call.split()[3]).resolve().parent,
+                             fast / directory / "target/product/p3s")
+        self.assertTrue(all(line.endswith("--verify --check-images") for line in checks))
 
     def test_pair_release_checks_both_models_before_uploading(self):
         scripts = self.base / "scripts"

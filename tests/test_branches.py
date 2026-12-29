@@ -46,6 +46,62 @@ esac
                               env={**self.env, **env}, text=True,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 
+    def output_paths(self, variant, **env):
+        script = ('set -eu; source "$1"; '
+                  'printf "%s\\n" "$OUT_DIR" "$OUT_PROD" "$CCACHE_DISK"')
+        return subprocess.check_output(
+            ["bash", "-c", script, "test", ROOT / "scripts/branch-config.sh"],
+            cwd=self.base, env={**self.env, "EVO_VARIANT": variant, **env},
+            stderr=subprocess.PIPE, text=True).splitlines()
+
+    def test_linked_output_uses_sibling_on_same_disk(self):
+        tree = self.base / "evox-cnb"
+        tree.mkdir()
+        fast = self.base / "nvme"
+        (fast / "evox-out").mkdir(parents=True)
+        (fast / "evox-ccache").mkdir()
+        (tree / "out").symlink_to("../nvme/evox-out")
+        self.assertEqual(self.output_paths("p3s")[0], "out")
+        sibling = fast / "evox-out-p3sks"
+        self.assertEqual(self.output_paths("p3sks"), [
+            str(sibling), str(sibling / "target/product/p3s"), str(fast / "evox-ccache")])
+        self.assertFalse(sibling.exists())
+        self.assertEqual(self.output_paths("p3sks", OUT_DIR="custom", CCACHE_DISK="/cache"),
+                         ["custom", str(tree / "custom/target/product/p3s"), "/cache"])
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.output_paths("p3s", OUT_DIR=str(sibling))
+        sibling.symlink_to(fast / "evox-out")
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.output_paths("p3sks")
+        (tree / "out-p3sks").symlink_to("../korean-disk")
+        self.assertEqual(self.output_paths("p3sks")[0], "out-p3sks")
+        (self.base / "korean-disk").mkdir()
+        self.assertEqual(self.output_paths("p3sks")[0], "out-p3sks")
+
+    def test_shared_output_base_separates_models_and_branches(self):
+        fast = self.base / "ssd"
+        env = {"OUT_DIR_COMMON_BASE": str(fast)}
+        for variant, branch, name in (("p3s", "cnb", "evox-cnb"),
+                                      ("p3sks", "cnb", "evox-cnb-p3sks"),
+                                      ("p3s", "cnb-q2", "evox-cnb-q2")):
+            with self.subTest(variant=variant, branch=branch):
+                out, prod, _ = self.output_paths(variant, EVO_BRANCH=branch, **env)
+                self.assertEqual(out, str(fast / name))
+                self.assertEqual(prod, str(fast / name / "target/product/p3s"))
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.output_paths("p3sks", OUT_DIR=str(fast / "evox-cnb"), **env)
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.output_paths("p3s", OUT_DIR_COMMON_BASE=str(self.base))
+        common = fast / "evox-cnb/target/product/p3s"
+        other = fast / "evox-cnb-p3sks/target/product/p3s"
+        other.parent.mkdir(parents=True)
+        other.symlink_to(common)
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.output_paths("p3sks", **env)
+        common.mkdir(parents=True)
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.output_paths("p3s", **env)
+
     def test_manifest_consistency(self):
         cnb = projects("roomservice.xml")
         q2 = projects("roomservice-cnb-q2.xml")

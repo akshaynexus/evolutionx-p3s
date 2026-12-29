@@ -2,12 +2,18 @@
 
 The stable server at [evolutionx.appaiproxy.com](https://evolutionx.appaiproxy.com/) serves unofficial Evolution X 12.5 (`cnb`, Android 17, SDK 37). QPR2 development stays in the separate `cnb-q2` tree.
 
-| Phone | Build variant | Samsung product | Product directory | New SourceForge and R2 prefix |
+| Phone | Build variant | Samsung product | Default product directory | New SourceForge and R2 prefix |
 | --- | --- | --- | --- | --- |
 | SM-G998B or SM-G998B/DS | `p3s` | `p3sxxx` | `out/target/product/p3s` | `p3s/v12.5-YYYYMMDD-p3s/` |
 | SM-G998N, Korea | `p3sks` | `p3sksx` | `out-p3sks/target/product/p3s` | `p3sks/v12.5-YYYYMMDD-p3sks/` |
 
 Both products use `PRODUCT_DEVICE=p3s`. The [Korean device definition](https://github.com/EvolutionXS21UE/device_samsung_p3s/blob/14d2192cd234cdd28daca141b6a4885868474d11/lineage_p3sks.mk) selects a different model, one SIM slot, Korean vendor files and stock DTBO. The Android Updater reads the system model to choose the feed. Check model assertions in recovery as well, including for manual installs.
+
+## Output storage
+
+If `out` links to an SSD directory such as `/ssd/evox-out`, a fresh Korean build selects `/ssd/evox-out-p3sks` alongside it. The scripts reuse an existing `/ssd/evox-ccache` and respect an existing `out-p3sks` directory or link. They leave previous outputs in place.
+
+For a new pair of trees, set `OUT_DIR_COMMON_BASE` to a storage directory such as `/ssd/android`. An `evox-cnb` checkout then uses `/ssd/android/evox-cnb` and `/ssd/android/evox-cnb-p3sks`. The release script builds one phone at a time and prints the resolved paths. Check free space for both trees before a clean build. A single build can use an explicit `OUT_DIR`, and `CCACHE_DISK` overrides the disk cache location.
 
 ## Build
 
@@ -56,8 +62,11 @@ The SourceForge uploader skips existing names and compares remote file contents 
 Publication uploads each variant's bundle to SourceForge, verifies ranged reads, then uploads a single ZIP to R2 in four concurrent 32 MiB parts. The publisher checks the primary download before conditionally replacing that device's feed object. It rejects rollbacks, incremental packages, mismatched models and changed bytes under an existing filename. If SourceForge is still replicating, retry only the R2 step after it finishes.
 
 ```bash
-EVO_VARIANT=p3s ./scripts/ota.py "$EVO_ROOT/out/target/product/p3s" --publish
-EVO_VARIANT=p3sks ./scripts/ota.py "$EVO_ROOT/out-p3sks/target/product/p3s" --publish
+(
+  export EVO_VARIANT=p3s  # Choose p3sks for a Korean release.
+  source scripts/branch-config.sh || exit 1
+  ./scripts/ota.py "$OUT_PROD" --publish
+)
 ```
 
 The original December 26 international ZIP keeps its pre-existing path and is pinned by SHA-256. New releases always have a variant prefix. Keep older ZIPs available for downloads already in progress. Remove unreferenced releases deliberately after checking retention and account usage.

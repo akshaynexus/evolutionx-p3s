@@ -24,6 +24,7 @@ run_variant() (
   export EVO_ROOT FW_DIR ARTIFACTS_DIR
   echo "=== $action $MODEL ($EVO_VARIANT) ==="
   if [[ $action == build ]]; then
+    printf 'OUT_DIR=%s\nCCACHE_DISK=%s\n' "$resolved_output" "$(realpath -m -- "$CCACHE_DISK")"
     "$SCRIPT_DIR/apply-patches.sh"
     if [[ $EVO_VARIANT == p3sks ]]; then "$SCRIPT_DIR/fetch-and-extract-blobs.sh"; fi
     "$SCRIPT_DIR/build.sh" all
