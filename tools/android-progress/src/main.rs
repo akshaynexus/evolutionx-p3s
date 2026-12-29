@@ -29,6 +29,8 @@ impl AndroidLog {
             "=== Staging SourceForge files ===" => Some("Staging SourceForge files"),
             "=== Uploading to SourceForge ===" => Some("Uploading to SourceForge"),
             "=== Verifying SourceForge files ===" => Some("Verifying SourceForge files"),
+            "=== Copying Android sources to SSD ===" => Some("Copying Android sources to SSD"),
+            "=== Checking SSD sources ===" => Some("Checking SSD sources"),
             "Running product configuration..." => Some("Configuring Android"),
             "TARGET_PRODUCT=twrp_p3s" => Some("Configuring recovery"),
             "Running globs..." | "Globs changed, rerunning soong..." => {
@@ -89,7 +91,10 @@ impl AndroidLog {
             return true;
         }
         if !self.ninja {
-            if self.setup == Some("Uploading to SourceForge") {
+            if matches!(
+                self.setup,
+                Some("Uploading to SourceForge" | "Copying Android sources to SSD")
+            ) {
                 if let Some(percent) = parse_progress_line(line).and_then(|p| p.percent) {
                     if self.transfer_percent.is_some_and(|old| old >= percent) {
                         return false;
@@ -174,7 +179,10 @@ impl Job {
         } else if log.ninja {
             self.build.set_detail("Building with Ninja");
         } else if let Some(detail) = log.setup {
-            if detail == "Verifying SourceForge files" {
+            if matches!(
+                detail,
+                "Verifying SourceForge files" | "Checking SSD sources"
+            ) {
                 self.lane.set_state(BuildState::Indeterminate);
             }
             self.build.set_detail(detail);
@@ -376,7 +384,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reports_rsync_only_during_the_sourceforge_transfer() {
+    fn reports_rsync_during_the_sourceforge_transfer() {
         let mut log = AndroidLog::default();
         let progress = b"   893,517,824B  26%   5.40MB/s    0:07:34";
         assert!(!log.observe(progress));
@@ -391,6 +399,21 @@ mod tests {
         assert_eq!(log.transfer_percent, None);
         assert!(!log.observe(progress));
         assert!(log.counts.is_none());
+    }
+
+    #[test]
+    fn distinguishes_local_source_sync_from_uploads_and_compilation() {
+        let mut log = AndroidLog::default();
+        assert!(log.observe(b"=== Copying Android sources to SSD ==="));
+        assert_eq!(log.setup, Some("Copying Android sources to SSD"));
+        assert!(log.observe(b"  10,485,760   36%    3.20MB/s    0:00:06"));
+        assert_eq!(log.transfer_percent, Some(36));
+        assert!(!log.observe(b"  8,388,608   30%    3.20MB/s    0:00:06"));
+        assert!(log.observe(b"=== Checking SSD sources ==="));
+        assert_eq!(log.transfer_percent, None);
+        assert!(!log.observe(b"  10,485,760  100%    3.20MB/s    0:00:00"));
+        assert!(log.counts.is_none());
+        assert!(!log.verified);
     }
 
     #[test]

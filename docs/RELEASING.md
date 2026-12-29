@@ -15,13 +15,28 @@ If `out` links to an SSD directory such as `/ssd/evox-out`, a fresh Korean build
 
 For a new pair of trees, set `OUT_DIR_COMMON_BASE` to a storage directory such as `/ssd/android`. An `evox-cnb` checkout then uses `/ssd/android/evox-cnb` and `/ssd/android/evox-cnb-p3sks`. The release script builds one phone at a time and prints the resolved paths. Check free space for both trees before a clean build. A single build can use an explicit `OUT_DIR`, and `CCACHE_DISK` overrides the disk cache location.
 
+### Reuse international compiler outputs on Linux
+
+Keep the Android working tree, compiler cache and output directories on the SSD. Soong scans source directories before compilation. Keep each output tree on a single filesystem so Android can atomically rename generated files from `soong/.temp` into `soong/.intermediates`. Use `findmnt -T` on the resolved directories to check physical storage.
+
+When a successful international build already uses `out/` in the same stable checkout, the first Korean build can reuse its common intermediates. This requires Bubblewrap, util-linux and a filesystem with [copy-on-write file cloning](https://btrfs.readthedocs.io/en/latest/Reflink.html). An `out` symlink to an SSD works. Leave `OUT_DIR` and `OUT_DIR_COMMON_BASE` unset for this mode.
+
+```bash
+export EVO_ROOT="$HOME/builds/evox-cnb"
+EVOX_REUSE_P3S=1 ./scripts/release.sh build p3sks
+```
+
+The helper locks the donor during the copy and refuses to overwrite existing Korean output. It clones common compiler files and Siso state into a separate directory. Device, vendor and kernel intermediates, the installed product and final images start empty. A private mount lets Siso see the same relative `out/` paths. The original international tree stays read-only in that mount. Budget space for new or changed files and packaging.
+
+Subsequent `./scripts/release.sh build p3sks` calls detect the marked directory and reuse it. For a prepared tree, `bash scripts/build-korean.sh boot` uses the same layout for boot images. Use the ordinary build command for an existing unmarked tree. Compare final Siso step counts and the [critical path in soong.log](https://android.googlesource.com/platform/build/soong/+/master/docs/perf.md) when measuring a change. The initial target estimate may fall during dependency checks.
+
 ## Build
 
 From this repository select the stable source directory and sync once. Use a clean source tree for a new sync and keep any local Android tree changes backed up.
 
 ```bash
 export EVO_BRANCH=cnb
-export EVO_ROOT=/mnt/seagate/builds/evox-cnb
+export EVO_ROOT="$HOME/builds/evox-cnb"
 ./scripts/sync.sh
 ./scripts/release.sh build both
 ```

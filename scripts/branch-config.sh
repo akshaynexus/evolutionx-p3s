@@ -71,11 +71,11 @@ CCACHE_DISK="${CCACHE_DISK:-$cache_base/evox-ccache$DIR_SUFFIX}"
 if [[ $EVO_VARIANT == p3sks ]]; then
   export OUT_DIR="${OUT_DIR:-$p3sks_out}"
   other_out="$p3s_out"
-  other_local=out
+  other_local="$EVO_ROOT/out"
 else
   export OUT_DIR="${OUT_DIR:-$p3s_out}"
   other_out="$p3sks_out"
-  other_local=out-p3sks
+  other_local="$EVO_ROOT/out-p3sks"
 fi
 output_root="$OUT_DIR"
 [[ "$output_root" = /* ]] || output_root="$EVO_ROOT/$OUT_DIR"
@@ -85,8 +85,32 @@ if [[ "$resolved_output" == "$(realpath -m -- "$EVO_ROOT")" || "$output_root" -e
   echo "OUT_DIR must be separate from the Android source root" >&2
   exit 1
 fi
+variant_marker="$output_root/.evox-variant"
+if [[ -e "$variant_marker" || -L "$variant_marker" ]]; then
+  if [[ ! -f "$variant_marker" || -L "$variant_marker" || "$(<"$variant_marker")" != "$EVO_VARIANT" ]]; then
+    echo "OUT_DIR belongs to another variant or has an invalid marker" >&2
+    exit 1
+  fi
+fi
 [[ "$other_out" = /* ]] || other_out="$EVO_ROOT/$other_out"
-for reserved in "$other_out" "$EVO_ROOT/$other_local"; do
+# A private mount namespace can keep Siso's relative out/ paths unchanged.
+# Only accept that view if it maps the configured Korean tree onto out/ and
+# exposes the actual international output on a separate read-only mount.
+if [[ -n ${EVOX_PRIMARY_OUT_RO:-} ]]; then
+  korean_out="$p3sks_out"
+  [[ "$korean_out" = /* ]] || korean_out="$EVO_ROOT/$korean_out"
+  if [[ $EVO_VARIANT != p3sks || $OUT_DIR != out || -n ${OUT_DIR_COMMON_BASE:-} ||
+        ! "$output_root" -ef "$korean_out" || ! -d "$EVOX_PRIMARY_OUT_RO" ||
+        ! -f "$variant_marker" ]] ||
+     ! mountpoint -q "$resolved_output" ||
+     ! findmnt -n -o VFS-OPTIONS -M "$EVOX_PRIMARY_OUT_RO" | grep -Eq '(^|,)ro(,|$)'; then
+    echo "Invalid private Korean output mount" >&2
+    exit 1
+  fi
+  other_out="$EVOX_PRIMARY_OUT_RO"
+  other_local="$EVOX_PRIMARY_OUT_RO"
+fi
+for reserved in "$other_out" "$other_local"; do
   if [[ "$resolved_output" == "$(realpath -m -- "$reserved")" || "$output_root" -ef "$reserved" ||
         "$(realpath -m -- "$OUT_PROD")" == "$(realpath -m -- "$reserved/target/product/p3s")" ||
         "$OUT_PROD" -ef "$reserved/target/product/p3s" ]]; then

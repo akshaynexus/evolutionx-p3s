@@ -27,7 +27,11 @@ run_variant() (
     printf 'OUT_DIR=%s\nCCACHE_DISK=%s\n' "$resolved_output" "$(realpath -m -- "$CCACHE_DISK")"
     "$SCRIPT_DIR/apply-patches.sh"
     if [[ $EVO_VARIANT == p3sks ]]; then "$SCRIPT_DIR/fetch-and-extract-blobs.sh"; fi
-    "$SCRIPT_DIR/build.sh" all
+    if [[ $EVO_VARIANT == p3sks && ( ${EVOX_REUSE_P3S:-0} == 1 || -f "$resolved_output/.evox-variant" ) ]]; then
+      bash "$SCRIPT_DIR/build-korean.sh" all
+    else
+      "$SCRIPT_DIR/build.sh" all
+    fi
   fi
   # Android's createjson.py names this file after the shared TARGET_DEVICE.
   file="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["response"][0]["filename"])' "$OUT_PROD/p3s.json")"
