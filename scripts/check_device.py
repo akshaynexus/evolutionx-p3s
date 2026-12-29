@@ -117,6 +117,28 @@ def call(audio):
     }
 
 
+def charging(state, current_now, current_average):
+    def microamps(value):
+        reading = number(value, r"\A(-?[0-9]{1,10})\Z")
+        # Android reserves Integer.MIN_VALUE for an unavailable property.
+        if reading is not None and -(1 << 31) < reading < (1 << 31):
+            return reading
+
+    current = microamps(current_now)
+    voltage = number(state, r"^[ \t]*voltage:[ \t]*([1-9][0-9]{0,4})[ \t]*$")
+    # Preserve the sign and use cell voltage, even when the charger advertises
+    # a different maximum voltage. Do not guess the units from the magnitude.
+    watts = None
+    if current is not None and voltage is not None:
+        watts = round(current * voltage / 1_000_000_000, 4)
+    return {
+        "current_now_ua": current,
+        "current_average_ua": microamps(current_average),
+        "battery_voltage_mv": voltage,
+        "net_battery_power_w": watts,
+    }
+
+
 def battery(stats):
     # Android 17 BatteryStats checkin-format records for the primary user.
     # -c reads the current interval. --checkin would consume stored reports.
@@ -411,6 +433,9 @@ def main(argv=()):
                            "wpa_supplicant:I", "WifiClientModeImpl:D", "WifiMonitor:D",
                            "SupplicantStaIfaceCallbackAidlImpl:D", "DhcpClient:I"),
                      shell("dumpsys", "wifi")),
+        "charging": charging(shell("dumpsys", "battery"),
+                             shell("cmd", "battery", "get", "current_now"),
+                             shell("cmd", "battery", "get", "current_average")),
         "since_charge": battery(shell("dumpsys", "batterystats", "-c", "--charged")),
     }
     print(json.dumps(report, indent=2))

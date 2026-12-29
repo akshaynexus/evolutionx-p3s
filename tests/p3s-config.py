@@ -66,6 +66,61 @@ class P3sConfig(unittest.TestCase):
         for feature in ("raw", "full", "concurrent"):
             self.assertIn(f"android.hardware.camera.{feature}.prebuilt.xml", common)
 
+    def test_health_current_units(self):
+        # The Samsung battery driver's standard nodes return mA. The gauge
+        # exposes a separate signed microamp value for each Android property.
+        sysfs = ROOT / "kernel/samsung/universal2100/drivers/battery/common/sec_battery_sysfs.c"
+        driver = sysfs.read_text()
+        for suffix in ("now", "avg"):
+            self.assertIn(f"SEC_BATTERY_ATTR(batt_current_ua_{suffix})", driver)
+            case = driver.split(f"case BATT_CURRENT_UA_{suffix.upper()}:", 1)[1].split("break;", 1)[0]
+            self.assertIn("SEC_BATTERY_CURRENT_UA", case)
+            self.assertIn(f"POWER_SUPPLY_PROP_CURRENT_{suffix.upper()}", case)
+
+        service = (ROOT / "hardware/samsung/aidl/health/Health.cpp").read_text()
+        self.assertIn("configureBatteryCurrentPaths(*config);", service)
+        self.assertLess(service.index("InitHealthdConfig(config.get())"),
+                        service.index("configureBatteryCurrentPaths(*config);"))
+        self.assertLess(service.index("configureBatteryCurrentPaths(*config);"),
+                        service.index("SharedRefBase::make<Health>"))
+        pos = service.index("static void configureBatteryCurrentPaths(")
+        selector = service[pos:service.index("\n}", pos) + 2]
+        # Exercise the service's actual selector with no Android runtime or
+        # real sysfs writes. Empty paths request BatteryMonitor autodetection.
+        fixture = r"""
+#include <cassert>
+#include <string>
+#include <unistd.h>
+struct healthd_config { std::string batteryCurrentNowPath, batteryCurrentAvgPath; };
+const std::string now = "/sys/class/power_supply/battery/batt_current_ua_now";
+const std::string avg = "/sys/class/power_supply/battery/batt_current_ua_avg";
+int available;
+int probe(const char *path, int mode) {
+    assert(mode == R_OK);
+    assert(path == now || path == avg);
+    return (available & (path == now ? 1 : 2)) ? 0 : -1;
+}
+#define access probe
+""" + selector + r"""
+int main() {
+    for (available = 0; available < 4; ++available) {
+        healthd_config config;
+        configureBatteryCurrentPaths(config);
+        assert(config.batteryCurrentNowPath == (available & 1 ? now : ""));
+        assert(config.batteryCurrentAvgPath == (available & 2 ? avg : ""));
+        healthd_config explicitPaths{"board-now", "board-avg"};
+        configureBatteryCurrentPaths(explicitPaths);
+        assert(explicitPaths.batteryCurrentNowPath == "board-now");
+        assert(explicitPaths.batteryCurrentAvgPath == "board-avg");
+    }
+}
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = Path(tmp) / "health-paths"
+            subprocess.run(["c++", "-std=c++17", "-Wall", "-Werror", "-x", "c++",
+                            "-", "-o", binary], input=fixture, text=True, check=True)
+            subprocess.run([binary], check=True)
+
     def test_keymaster_contract(self):
         manifest = ET.parse(COMMON / "manifest.xml")
         hal = manifest.find("hal[name='android.hardware.keymaster']")

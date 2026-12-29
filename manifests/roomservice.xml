@@ -44,7 +44,7 @@
   <project path="hardware/samsung"
            name="hardware_samsung"
            remote="evox-p3s"
-           revision="5b4096cf4524998613e4923ddae6f605677789bb"
+           revision="abd9d2ad51489f17ac8c8dbce6dd70cbd00df938"
            upstream="refs/heads/cnb" />
   <project path="hardware/samsung_slsi-linaro/exynos"
            name="hardware_samsung_slsi-linaro_exynos"

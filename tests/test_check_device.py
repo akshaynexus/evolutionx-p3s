@@ -13,6 +13,9 @@ class DeviceReport(unittest.TestCase):
     def test_report_contains_only_selected_values(self, run):
         data = {
             "getprop ro.build.date.utc": "1798070400",
+            "dumpsys battery": "  Max charging voltage: 9000000\n  voltage: 4100\n  technology: secret",
+            "cmd battery get current_now": "3000000",
+            "cmd battery get current_average": "2750000",
             "getprop gsm.sim.state": "ABSENT,NOT_READY",
             "settings get global airplane_mode_on": "0",
             "dumpsys isub | grep -E '^ *Logical SIM slot '": "Logical SIM slot sub id mapping:",
@@ -141,6 +144,10 @@ ExynosCamera: CAMERA3_MSG_ERROR_REQUEST secret-frame"""
                           check.PIXEL_CAMERA, check.PHOTOS, "SM-G998B", "u0a"):
             self.assertNotIn(sensitive, out.getvalue())
         report = json.loads(out.getvalue())
+        self.assertEqual(report["charging"], {
+            "current_now_ua": 3_000_000, "current_average_ua": 2_750_000,
+            "battery_voltage_mv": 4100, "net_battery_power_w": 12.3,
+        })
         self.assertEqual(report["modem"]["sim_states"], ["ABSENT", "NOT_READY"])
         self.assertEqual(report["modem"]["mapped_slots"], 0)
         self.assertEqual(report["modem"]["airplane_mode"], 0)
@@ -223,6 +230,26 @@ ExynosCamera: CAMERA3_MSG_ERROR_REQUEST secret-frame"""
         self.assertFalse(report["vendor_matches_sm_g998b"]["model"])
         self.assertTrue(all(report["attestation_matches_vendor"].values()))
         self.assertNotIn("p3sksx", json.dumps(report))
+
+    def test_charging_respects_units_and_direction(self):
+        for current, watts in ((3000, 0.0123), (3_000_000, 12.3), (-500_000, -2.05), (0, 0)):
+            with self.subTest(current=current):
+                report = check.charging("  voltage: 4100", str(current), "-10000")
+                self.assertEqual(report["current_now_ua"], current)
+                self.assertEqual(report["current_average_ua"], -10000)
+                self.assertEqual(report["net_battery_power_w"], watts)
+
+    def test_charging_unavailable_values_stay_unknown(self):
+        for value in (None, "unsupported", "-2147483648", "2147483648", "3000000\nsecret"):
+            with self.subTest(value=value):
+                report = check.charging("  voltage: 4100", value, value)
+                self.assertIsNone(report["current_now_ua"])
+                self.assertIsNone(report["current_average_ua"])
+                self.assertIsNone(report["net_battery_power_w"])
+        for state in (None, "  Max charging voltage: 9000000", "voltage: 0", "voltage: 4100 secret"):
+            report = check.charging(state, "3000000", None)
+            self.assertIsNone(report["battery_voltage_mv"])
+            self.assertIsNone(report["net_battery_power_w"])
 
     def test_recovery_summary_is_read_only_and_model_specific(self):
         raw = ("private Samsung Keymaster 4.0 registered in recovery\n"
