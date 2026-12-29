@@ -9,6 +9,7 @@ import struct
 import subprocess
 import tempfile
 from zipfile import ZipFile
+import zlib
 
 if __package__:
     from .check_boot import PAGE, boot_parts, ramdisk_files
@@ -21,6 +22,26 @@ def kernel_release(image):
     if not match:
         raise ValueError("Missing kernel release")
     return match[1].decode()
+
+
+def kernel_config(image):
+    """Inspect the p3s embedded kernel configuration without running the image."""
+    start = image.index(b"IKCFG_ST") + 8
+    raw = zlib.decompressobj(wbits=31)
+    text = raw.decompress(image[start:], 1024 * 1024)
+    if not raw.eof or not raw.unused_data.startswith(b"IKCFG_ED"):
+        raise ValueError("Invalid or oversized embedded kernel configuration")
+    return {line for line in text.splitlines() if line.startswith(b"CONFIG_")}
+
+
+def check_public_boot(kernel, ramdisk):
+    settings = kernel_config(kernel)
+    if (not {b"CONFIG_MODVERSIONS=y", b"CONFIG_SECURITY_SELINUX=y"} <= settings
+            or any(line.startswith(b"CONFIG_KSU") for line in settings)):
+        raise ValueError("Unexpected public kernel configuration")
+    for name, _ in ramdisk_files(ramdisk):
+        if name in (".backup/.magisk", "overlay.d/sbin/magisk.xz"):
+            raise ValueError("Patched BOOT cannot enter the normal OTA channel")
 
 
 def module_versions(data):
@@ -113,7 +134,8 @@ def audit(files, release, exports, *, allow_unindexed=False):
     depends = {Path(name).name for line in index for name in line.partition(":")[2].split()}
     load = {name.removesuffix(".ko") + ".ko" for name in files["modules.load"].decode().split()}
     actual = {name for name in files if name.endswith(".ko")}
-    if not wanted or not load or len(wanted) != len(index) or (load | depends) - wanted or wanted - actual:
+    if (not wanted or not load or len(wanted) != len(index) or any(":" not in line for line in index)
+            or (load | depends) - wanted or wanted - actual):
         raise ValueError("Missing, duplicated or unindexed load dependency")
     extra = actual - wanted
     if extra and not allow_unindexed:
@@ -134,7 +156,8 @@ def verify(path, symvers, fsck, *, candidate=None, historical=False):
     exports = {name: int(crc, 16) for crc, name, *_ in
                (line.split() for line in symvers.read_text().splitlines())}
     with ZipFile(path) as archive:
-        kernel, _ = boot_parts(archive.read("boot.img"))
+        kernel, ramdisk = boot_parts(archive.read("boot.img"))
+        check_public_boot(kernel, ramdisk)
         release = kernel_release(kernel)
         if candidate is not None and kernel_release(candidate) != release:
             raise ValueError("Candidate kernel release does not match the ROM")

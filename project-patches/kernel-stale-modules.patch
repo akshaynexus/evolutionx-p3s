@@ -1,0 +1,22 @@
+diff --git a/build/tasks/kernel.mk b/build/tasks/kernel.mk
+--- a/build/tasks/kernel.mk
++++ b/build/tasks/kernel.mk
+@@ -380,6 +380,17 @@ define build-image-kernel-modules-lineage
+     rm -rf $(4)
+     mkdir -p $(4)/lib/modules/0.0/$(3)lib/modules$(6)
+-    cp $(1) $(4)/lib/modules/0.0/$(3)lib/modules$(6)
++    cp $(1) $(4)/lib/modules/0.0/$(3)lib/modules$(6) || exit 1
++    if [ "$(TARGET_DEVICE)" = p3s ]; then \
++        product=$$(realpath "$(PRODUCT_OUT)") || exit 1; \
++        dest=$$(realpath "$(2)/lib/modules$(6)") || exit 1; \
++        case "$$dest" in "$$product"/*/lib/modules) ;; *) echo "Unexpected p3s module output: $$dest" >&2; exit 1 ;; esac; \
++        for old in "$$dest"/*.ko; do \
++            [ -f "$$old" ] || continue; \
++            if [ ! -f "$(4)/lib/modules/0.0/$(3)lib/modules$(6)/$${old##*/}" ]; then \
++                rm -f -- "$$old" || exit 1; \
++            fi; \
++        done; \
++    fi
+     if [ -n "$(8)" ]; then cp -r $(8) $(4)/lib/modules/0.0/; fi
+     $(DEPMOD) -ae -F $(KERNEL_OUT)/System.map -b $(4) 0.0 2>$(4)/depmod_stderr
+     cat $(4)/depmod_stderr >&2

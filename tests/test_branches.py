@@ -229,6 +229,51 @@ all:
                      if line.startswith("+")]
         self.assertEqual(additions.count('"(cd $(BUILD_TOP); " +'), 2)
 
+    def test_module_cleanup_keeps_fresh_modules_and_sibling_outputs(self):
+        # Expand the real Make recipe, including Make's escaping of shell variables.
+        config = self.base / "build/tasks/kernel.mk"
+        config.parent.mkdir(parents=True)
+        config.write_text(""".ONESHELL:
+DEPMOD := true
+PRODUCT_OUT := product
+define build-image-kernel-modules-lineage
+    mkdir -p $(2)/lib/modules$(6)
+    cp $(1) $(2)/lib/modules$(6)
+    rm -rf $(4)
+    mkdir -p $(4)/lib/modules/0.0/$(3)lib/modules$(6)
+    cp $(1) $(4)/lib/modules/0.0/$(3)lib/modules$(6)
+    if [ -n "$(8)" ]; then cp -r $(8) $(4)/lib/modules/0.0/; fi
+    $(DEPMOD) -ae -F $(KERNEL_OUT)/System.map -b $(4) 0.0 2>$(4)/depmod_stderr
+    cat $(4)/depmod_stderr >&2
+endef
+all:
+\t$(call build-image-kernel-modules-lineage,src/live.ko,$(DEST),$(MOUNT),obj)
+""")
+        patch = ROOT / "project-patches/kernel-stale-modules.patch"
+        subprocess.run(["git", "apply", patch], cwd=self.base, check=True,
+                       env={**self.env, "GIT_CEILING_DIRECTORIES": str(self.base.parent)})
+        (self.base / "src").mkdir()
+        (self.base / "src/live.ko").write_bytes(b"live")
+        for device, dest, mount, success in [
+                ("p3s", "product/vendor_dlkm", "vendor_dlkm/", True),
+                ("p3s", "product/recovery/root", "", True),
+                ("p3s", "product/vendor_ramdisk", "", True),
+                ("other", "product/other", "", True),
+                ("p3s", "outside", "", False)]:
+            with self.subTest(dest=dest):
+                modules = self.base / dest / "lib/modules"
+                modules.mkdir(parents=True)
+                (modules / "old.ko").write_bytes(b"old")
+                (modules / "modules.load").write_bytes(b"other")
+                for _ in range(2):
+                    result = subprocess.run(["make", "-sf", config, f"TARGET_DEVICE={device}",
+                                             f"DEST={dest}", f"MOUNT={mount}"],
+                                            cwd=self.base, env=self.env, capture_output=True)
+                    self.assertEqual(result.returncode == 0, success, result.stderr)
+                    self.assertEqual((modules / "old.ko").exists(), device != "p3s" or not success)
+                    self.assertEqual((modules / "modules.load").read_bytes(), b"other")
+                    self.assertEqual((modules / "live.ko").read_bytes(), b"live")
+
     def test_korean_nfc_cache_migrates_only_the_known_prebuilt(self):
         tree = self.base / "evox-cnb"
         korea = tree / "device/samsung/p3s/korea"
@@ -291,7 +336,7 @@ cc_prebuilt_library_shared {
                                  PATH=f"{self.base}:{os.defpath}")
             self.assertEqual(result.returncode, 0, result.stdout)
             for name in ("frameworks_opt_telephony", "phoneswitcher-no-sim-retry",
-                         "pixel-camera-targets", "kernel-out-dir"):
+                         "pixel-camera-targets", "kernel-out-dir", "kernel-stale-modules"):
                 self.assertIn(f"{name}.patch", calls.read_text())
             for profile in ("cnb", "cnb-q2"):
                 self.assertEqual(f"keystore-id-error-{profile}.patch" in calls.read_text(),
