@@ -207,6 +207,25 @@ class ProgressTest(unittest.TestCase):
                 if worker.poll() is None:
                     worker.kill()
 
+    def test_rom_ota_packaging_keeps_counts_and_waits_for_exit(self):
+        with subprocess.Popen([WRAPPER, "Test OTA", "--", "bash", "-c", "cat; exit 12"],
+                              env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE) as worker:
+            try:
+                worker.stdin.write(b"=== Evolution X p3s build (test) ===\nStarting ninja...\n"
+                                   b"[ 99% 37136/37139] Building target files: private-build-path\n")
+                worker.stdin.flush()
+                self.wait_for(lambda row: row.get("detail") == "Packaging OTA"
+                              and (row.get("current"), row.get("total")) == (37136, 37139))
+                worker.communicate(b"[100% 37139/37139] Package Complete: private-build-path\n",
+                                   timeout=8)
+                self.assertEqual(worker.returncode, 12)
+                self.assert_delivery("error")
+                self.assertFalse(any(row["state"] == "completed" for _, _, row in self.server.rows))
+            finally:
+                if worker.poll() is None:
+                    worker.kill()
+
     def test_sourceforge_verification_can_fail_after_a_full_transfer(self):
         with subprocess.Popen([WRAPPER, "SourceForge fixture", "--", "bash", "-c", "cat; exit 12"],
                               env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,

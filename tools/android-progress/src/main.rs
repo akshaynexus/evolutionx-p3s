@@ -16,6 +16,7 @@ struct AndroidLog {
     transfer_percent: Option<u8>,
     ninja: bool,
     rom: bool,
+    packaging_ota: bool,
     recovery: bool,
     counts: Option<(u64, u64)>,
     verified: bool,
@@ -87,6 +88,7 @@ impl AndroidLog {
         if line == "Starting ninja..." {
             self.setup = None;
             self.ninja = true;
+            self.packaging_ota = false;
             self.counts = None;
             return true;
         }
@@ -132,6 +134,13 @@ impl AndroidLog {
         {
             return false;
         }
+        // Ninja prints "Package OTA" only once the packaging command returns.
+        // The target-files step is the last visible update before that work.
+        if self.rom && !self.recovery && !self.packaging_ota {
+            self.packaging_ota = line.split_once("] ").is_some_and(|(_, action)| {
+                action.starts_with("Building target files: ") || action.starts_with("Package OTA: ")
+            });
+        }
         self.counts = Some((done, total));
         true
     }
@@ -173,6 +182,8 @@ impl Job {
             self.lane.set_progress(done, total, "targets");
             if done == total {
                 self.build.set_detail("Checking outputs");
+            } else if log.packaging_ota {
+                self.build.set_detail("Packaging OTA");
             }
         } else if let Some(percent) = log.transfer_percent {
             self.lane.set_percent(percent.into());
@@ -315,7 +326,7 @@ fn follow(label: &str, pid: u32, file: File) -> io::Result<i32> {
         }
         // Emit one snapshot after catching up, without replaying old ETAs.
         if changed {
-            if log.counts.is_some() {
+            if log.counts.is_some() && !log.packaging_ota {
                 job.build.set_detail("Building with Ninja");
             }
             job.report(&log);
@@ -466,6 +477,31 @@ mod tests {
         assert!(log.observe(b"[100% 20020/20020] recoveryimage"));
         assert_eq!(log.counts, Some((20020, 20020)));
         assert!(!log.verified);
+    }
+
+    #[test]
+    fn packaging_is_scoped_to_a_rom_and_resets_on_a_new_build() {
+        let mut log = AndroidLog::default();
+        let start = b"=== Evolution X p3s build (test) ===";
+        let target = b"[ 99% 37136/37139] Building target files: out/private";
+        assert!(log.observe(b"Starting ninja..."));
+        assert!(log.observe(target));
+        assert!(!log.packaging_ota);
+        assert!(log.observe(start));
+        assert!(!log.observe(target));
+        assert!(log.observe(b"Starting ninja..."));
+        assert!(log.observe(b"[ 99% 37135/37139] echo Building target files: out/private"));
+        assert!(!log.packaging_ota);
+        assert!(log.observe(target));
+        assert!(log.packaging_ota);
+        assert!(log.observe(b"[ 99% 37137/37139] another action"));
+        assert!(log.packaging_ota && !log.verified);
+        assert!(log.observe(b"Starting ninja..."));
+        assert!(!log.packaging_ota);
+        assert!(log.observe(b"[ 99% 37138/37139] Package OTA: out/private"));
+        assert!(log.packaging_ota);
+        assert!(log.observe(start));
+        assert!(!log.packaging_ota && log.counts.is_none());
     }
 
     #[test]
