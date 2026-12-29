@@ -141,6 +141,38 @@ esac
             result = self.script("build.sh", "all", EVO_VARIANT="p3sks", **invalid)
             self.assertNotEqual(result.returncode, 0)
 
+    def test_kernel_output_paths_from_sandbox(self):
+        # The two pinned vendor_evolution revisions share this Make fragment.
+        config = self.base / "config/BoardConfigKernel.mk"
+        config.parent.mkdir()
+        config.with_name("BoardConfigSoong.mk").write_text(
+            "EXPORT_TO_SOONG := \\\n    KERNEL_ARCH \\\n    KERNEL_BUILD_OUT_PREFIX\n")
+        config.write_text("""BUILD_TOP := $(abspath .)
+# Set the out dir for the kernel's O= arg
+# This needs to be an absolute path, so only set this if the standard out dir isn't used
+OUT_DIR_PREFIX := $(shell echo $(OUT_DIR) | sed -e 's|/target/.*$$||g')
+KERNEL_BUILD_OUT_PREFIX :=
+ifeq ($(OUT_DIR_PREFIX),out)
+    KERNEL_BUILD_OUT_PREFIX := $(BUILD_TOP)/
+endif
+include config/BoardConfigSoong.mk
+all:
+\t@echo $(if $(filter BUILD_TOP,$(EXPORT_TO_SOONG)),$(BUILD_TOP))
+\t@echo $(KERNEL_BUILD_OUT_PREFIX)$(OUT_DIR)/soong/gen
+""")
+        patch = ROOT / "project-patches/kernel-out-dir.patch"
+        subprocess.run(["git", "apply", "--include=config/*.mk", patch], cwd=self.base,
+                       env={**self.env, "GIT_CEILING_DIRECTORIES": str(self.base.parent)}, check=True)
+        for out in ("out", "out-p3sks", "custom/nested", "/mnt/work/out-p3sks"):
+            with self.subTest(out=out):
+                paths = subprocess.check_output(["make", "-sf", config, f"OUT_DIR={out}"],
+                                                cwd=self.base, env=self.env, text=True)
+                self.assertEqual(paths.splitlines(), [str(self.base), str(self.base / out / "soong/gen")])
+        # sbox starts both header generators outside the Android source tree.
+        additions = [line[1:].strip() for line in patch.read_text().splitlines()
+                     if line.startswith("+")]
+        self.assertEqual(additions.count('"(cd $(BUILD_TOP); " +'), 2)
+
     def test_korean_nfc_cache_migrates_only_the_known_prebuilt(self):
         tree = self.base / "evox-cnb"
         korea = tree / "device/samsung/p3s/korea"
@@ -194,7 +226,7 @@ cc_prebuilt_library_shared {
         for branch in ("cnb", "cnb-q2"):
             tree = self.base / f"evox-{branch}"
             for project in (".repo", "frameworks/base", "frameworks/opt/telephony", "vendor/pixel-style",
-                            "packages/apps/Updater",
+                            "packages/apps/Updater", "vendor/lineage",
                             "kernel/samsung/universal2100", "device/samsung/universal2100-common"):
                 (tree / project).mkdir(parents=True)
             calls = self.base / "git.calls"
@@ -203,7 +235,7 @@ cc_prebuilt_library_shared {
                                  PATH=f"{self.base}:{os.defpath}")
             self.assertEqual(result.returncode, 0, result.stdout)
             for name in ("frameworks_opt_telephony", "phoneswitcher-no-sim-retry",
-                         "pixel-camera-targets"):
+                         "pixel-camera-targets", "kernel-out-dir"):
                 self.assertIn(f"{name}.patch", calls.read_text())
             for profile in ("cnb", "cnb-q2"):
                 self.assertEqual(f"keystore-id-error-{profile}.patch" in calls.read_text(),

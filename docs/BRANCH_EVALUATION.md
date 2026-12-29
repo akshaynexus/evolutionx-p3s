@@ -30,6 +30,7 @@ When refreshing QPR2, update the manifest SHA and its project pins together. Res
 
 ## Compatibility checks and limits
 
+- Both profiles use the [kernel output patch](../project-patches/kernel-out-dir.patch). Header generation starts at the Android source root, and Kbuild gets an absolute output path even when the build uses a relative directory such as `out-p3sks`. Run `scripts/apply-patches.sh` after syncing an existing tree.
 - The pinned [Evolution X snippet](https://github.com/Evolution-X/manifest/blob/196dcc31c83f8d9e3cb4aa937efb2a5de03702f7/snippets/evolution.xml) includes ART, Evolver, Wi-Fi, GMS, pixel-style, SettingsGoogle and SystemUIGoogle. OTA metadata uses upstream's explicit `cnb` and `cnb-vanilla` refs. The profile remains unofficial. Upstream provides libpng and pffft through AOSP.
 - [Gboard's null WindowManager guard](https://github.com/Evolution-X/frameworks_base/blob/56f67c54fe13a98d5e6622c149e43e0b9f8fff95/core/java/com/android/internal/policy/AxDialogBlurController.java) is present. The [physical SIM patch](../project-patches/frameworks_opt_telephony.patch) keeps disabled physical SIMs visible when eUICC management is unavailable. The installer skips a patch already merged upstream.
 - Both profiles use the [idle modem retry guard](../project-patches/phoneswitcher-no-sim-retry.patch) and [camera overlay changes](../project-patches/pixel-camera-targets.patch). Their keystore implementations differ and have separate patches for propagating ID rejection. See [hardware checks](HARDWARE_STATUS.md#hardware-attestation).

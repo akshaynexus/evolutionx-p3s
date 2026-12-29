@@ -1,0 +1,34 @@
+diff --git a/build/soong/Android.bp b/build/soong/Android.bp
+--- a/build/soong/Android.bp
++++ b/build/soong/Android.bp
+@@ -25,3 +25,3 @@
+     cmd: "set -e; " +
+-         "(cd $(KERNEL_BUILD_OUT_PREFIX).; " +
++         "(cd $(BUILD_TOP); " +
+          "if [ -n \"$(TARGET_KERNEL_PLATFORM_TARGET)\" ]; then " +
+@@ -63,3 +63,3 @@
+     cmd: "set -e; " +
+-         "(cd $(KERNEL_BUILD_OUT_PREFIX).; " +
++         "(cd $(BUILD_TOP); " +
+          "mkdir -p $(genDir) && gzip -d < $(TARGET_PREBUILT_KERNEL_HEADERS) | tar -x -C $(genDir) && vendor/lineage/tools/clean_headers.sh $(KERNEL_BUILD_OUT_PREFIX)$(genDir))",
+diff --git a/config/BoardConfigKernel.mk b/config/BoardConfigKernel.mk
+--- a/config/BoardConfigKernel.mk
++++ b/config/BoardConfigKernel.mk
+@@ -200,7 +200,6 @@
+-# Set the out dir for the kernel's O= arg
+-# This needs to be an absolute path, so only set this if the standard out dir isn't used
+-OUT_DIR_PREFIX := $(shell echo $(OUT_DIR) | sed -e 's|/target/.*$$||g')
++# Kbuild changes directories with -C. Resolve every relative OUT_DIR at the
++# Android source root, including per-device outputs such as out-p3sks.
+ KERNEL_BUILD_OUT_PREFIX :=
+-ifeq ($(OUT_DIR_PREFIX),out)
++ifeq ($(filter /%,$(OUT_DIR)),)
+     KERNEL_BUILD_OUT_PREFIX := $(BUILD_TOP)/
+ endif
+diff --git a/config/BoardConfigSoong.mk b/config/BoardConfigSoong.mk
+--- a/config/BoardConfigSoong.mk
++++ b/config/BoardConfigSoong.mk
+@@ -4,2 +4,3 @@
+ EXPORT_TO_SOONG := \
++    BUILD_TOP \
+     KERNEL_ARCH \
