@@ -1,0 +1,28 @@
+{
+  "p3s": {
+    "rom": "511b9d40619b2bdfeffaab939feae2402086dcb3fcfeaf4caf56053a60430b37",
+    "folder": "p3s/v12.5-20261229-p3s/kernelsu-next",
+    "files": {
+      "README.txt": "d537abec4aab4dddd52a681bc151b7cc58d349aae25e82c745539c7c43b171f4",
+      "SM-G998B-20261229-restore-boot.zip": "0f5722fff1565590d7fae8bbdac69899a1c358abcf3c328d0659a82ca4ac4ec3",
+      "SM-G998B-20261229-restore-boot.tar": "b95e906bfaa10166b8e84c18c7af583616361144192b746393a9f2cefd1c682d",
+      "SM-G998B-20261229-KernelSU-Next.zip": "932d85529884df742f751f002baba67957f3adda6413db1a98ae970df9dde684",
+      "SM-G998B-20261229-KernelSU-Next-boot.tar": "597e3c5c00be51db20f1aa9fff89f251f9aeb977c24705b3b53dda20c41d6b9a",
+      "SM-G998B-20261229-KernelSU-Next-boot.img": "9061ba29e7264a691cec70dbd8e0e720fbdb23427d5b8c05e2183816aacd0b4e",
+      "SHA256SUMS": "1b7ae288502412caa7315ba8dcbdaead9d5737044b660e40ff6a649814187037"
+    }
+  },
+  "p3sks": {
+    "rom": "91e4f0e587c8f5b9ddfad91262d757901d675f37985d4e3b1951d33ad2f4b67c",
+    "folder": "p3sks/v12.5-20261229-p3sks/kernelsu-next",
+    "files": {
+      "README.txt": "d58d988bab62e079bc73508b607bddd8d546b785c5d8541018042860fdfbf1f8",
+      "SM-G998N-20261229-restore-boot.zip": "e423d623c6f4ec5cbe5020411084cbfea851463dc9b104915325ad93b7caec84",
+      "SM-G998N-20261229-restore-boot.tar": "7614e61f6eb53089a243189318317efec4e3907e93242597f89bf49b59bd45f5",
+      "SM-G998N-20261229-KernelSU-Next.zip": "7875ec9b1bf7f3b18803fa79fb69a7345df87dd83c39079703caafbec6db15f4",
+      "SM-G998N-20261229-KernelSU-Next-boot.tar": "49f8e9763dadb1662da286b7b357ff4789ad33c2ff353d02ab7a8ebbb22e6075",
+      "SM-G998N-20261229-KernelSU-Next-boot.img": "ca1a6027314d47c589c0870e61a2948250b8d360493a7e1515017995d0f519cb",
+      "SHA256SUMS": "9dee15f606f817633deb8e191b0f485f99414bcb58ba65ea705242aca2749885"
+    }
+  }
+}

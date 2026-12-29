@@ -1,6 +1,16 @@
 # Hardware & Verification Status — Evolution X 17 (`cnb`) on `p3s`
 
-This document explicitly distinguishes **build-verified / packaged** status from **physical-device-tested** status on `SM-G998B` (HW rev 22, `G998BXXSJHZC2`).
+## December 29 releases
+
+**No on-device results yet for either December 29 build.** The international build is for SM-G998B and SM-G998B/DS. The Korean SM-G998N build is an alpha with first boot unconfirmed. Use the [correct release and firmware](INSTALL.md) and an off-device backup. The Korean device tree follows [an Exynos 2100 reference](https://github.com/salvogiangri/UN1CA/commit/653461ec0129b2c60e3933e119d9e6542efe4a80).
+
+- Host checks covered ZIPs, signatures, recovery model checks and matching standalone images. Both builds use public Android test keys. The Samsung Health binaries in the releases use the microamp current nodes. Verify actual mA and W with the phone charging and again disconnected.
+- Both BOOT images identify Linux 5.4.305 at `3203d47eb2ff`. In the international ZIP, vendor_boot contains 30 extra 5.4.302 module files, recovery contains 29 and vendor_dlkm contains 31. All three module load lists and their dependency, alias and soft dependency files are byte-identical to the Korean equivalents. The indexes point to current filenames, including `sec-direct-charger.ko`. Do not infer that an old driver loaded or caused any reported issue. The Korean ZIP contains only the current set. Rebuild from clean kernel and partition staging directories for the next release.
+- [Magisk image checks](INSTALL.md#optional-root) and [KernelSU Next BOOT tests](KERNELSU.md#december-29-host-results) are offline only. Both optional KernelSU ZIPs and their restore ZIPs passed signature checks and Android host simulation. The model-specific tests rejected mismatched or missing models, wrong bootloaders and unexpected BOOT, vendor_boot or dtbo without writing. Test unmodified boot, recovery, encryption, SELinux, radio, calls, fingerprint, cameras and charging before attempting any root tests. Test a full update and rollback separately on each model.
+
+## Earlier international device results
+
+The following measurements apply to SM-G998B (HW rev 22, `G998BXXSJHZC2`) on the earlier builds only.
 
 > **Build verification (`EvolutionX-17.0-20261224-p3s-12.5-Unofficial.zip`):** **PASS** (`check_target_files_vintf.py`: `COMPATIBLE`, `Package Complete`, `unzip -tq` PASS, enforcing `secilc` & `sepolicy_neverallows` PASS). See [`BUILD_REPORT.md`](BUILD_REPORT.md).
 >

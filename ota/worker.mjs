@@ -1,7 +1,13 @@
 import { downloadPage, MODELS, releaseDate, SOURCEFORGE } from "./downloads.mjs";
+import kernels from "./kernelsu.json" with { type: "json" };
 
-// Read-only stable channel. The private bucket holds one immutable object per ZIP.
+// Optional BOOT files are explicitly pinned. They never enter either OTA API.
+const optional = new Map(Object.values(kernels).flatMap(({ folder, files }) =>
+  Object.entries(files).map(([name, sha]) => [folder + "/" + name, sha])));
+
+// Only explicitly named release files can be read from the private bucket.
 const ZIP = /^(p3s|p3sks)\/v12\.5-(\d{8})-\1\/EvolutionX-17\.0-\2-\1-12\.5-Unofficial\.zip$/;
+const RELEASE_FILE = /^(p3s|p3sks)\/v12\.5-\d{8}-\1\/(?:SHA256SUMS|\1\.json|recovery-vbmeta-odin\.tar|(?:boot|dtbo|recovery|vbmeta|vendor_boot)\.img)$/;
 const LEGACY = "v12.5-20261226-p3s/EvolutionX-17.0-20261226-p3s-12.5-Unofficial.zip";
 const ORIGIN = "https://evolutionx.appaiproxy.com/";
 const BLOCK = 8 * 1024 * 1024; // ParallelDownloadClient.BLOCK
@@ -30,8 +36,10 @@ function validEntry(entry, variant) {
     && typeof entry.sha256 === "string" && /^[0-9a-f]{64}$/.test(entry.sha256)
     && typeof device === "string"
     && (device.match(/SM-[A-Z0-9]+/gi) ?? []).every(id => id === MODELS[variant].model)
+    && (entry.cdn_files === undefined || (typeof entry.cdn_files === "boolean" && key !== LEGACY))
     && (entry.mirrors === undefined || (Array.isArray(entry.mirrors)
-      && entry.mirrors.every(url => url === SOURCEFORGE + key)));
+      && entry.mirrors.every(url => url === SOURCEFORGE + key
+        || (key === LEGACY && url === SOURCEFORGE + "p3s/" + key))));
 }
 
 function rangeFor(value, size) {
@@ -45,9 +53,16 @@ function rangeFor(value, size) {
 
 async function download(request, bucket, ctx, key) {
   const meta = await bucket.head(key);
-  if (!meta) return new Response(null, { status: 404 });
+  if (!meta || (optional.has(key) && meta.customMetadata?.sha256 !== optional.get(key))) {
+    return new Response(null, { status: 404 });
+  }
   const headers = new Headers({
-    "Content-Type": "application/zip",
+    "Content-Type": key.endsWith(".zip") ? "application/zip"
+      : key.endsWith(".tar") ? "application/x-tar"
+      : key.endsWith(".json") ? "application/json"
+      : key.endsWith("/SHA256SUMS") || key.endsWith("/README.txt")
+        ? "text/plain; charset=utf-8" : "application/octet-stream",
+    "X-Content-Type-Options": "nosniff",
     "Content-Disposition": `attachment; filename="${key.split("/").at(-1)}"`,
     "Accept-Ranges": "bytes",
     "Cache-Control": "public, max-age=31536000, immutable, no-transform",
@@ -95,7 +110,9 @@ export default {
       return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     }
     const key = new URL(request.url).pathname.slice(1);
-    if (key === LEGACY || ZIP.test(key)) return download(request, env.ROM, ctx, key);
+    if (key === LEGACY || ZIP.test(key) || RELEASE_FILE.test(key) || optional.has(key)) {
+      return download(request, env.ROM, ctx, key);
+    }
     const variant = Object.keys(MODELS).find(v => [
       v, v + "/", "builds/" + v + ".json", "changelogs/" + v + ".txt", "api/v2/devices/" + v + "/builds",
     ].includes(key) || (key === "" && v === "p3s"));
@@ -110,6 +127,10 @@ export default {
       // Both products report p3s to Android. Reject crossed or incomplete records.
       if (!Array.isArray(response) || !response.every(entry => validEntry(entry, variant))
           || typeof changelog !== "string") throw new Error("Invalid release record");
+      // Only the old R2 object keeps its original root path. The SourceForge
+      // archives now live under the same model folders as current builds.
+      response = response.map(entry => entry.download === ORIGIN + LEGACY && entry.mirrors?.length
+        ? { ...entry, mirrors: [SOURCEFORGE + "p3s/" + LEGACY] } : entry);
     } catch {
       if (!isPage) return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
       status = 503;

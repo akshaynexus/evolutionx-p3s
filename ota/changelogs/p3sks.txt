@@ -1,0 +1,27 @@
+Unofficial Evolution X 12.5 • Android 17 • 20261229
+Galaxy S21 Ultra Exynos • SM-G998N only (Korea)
+Google apps included • December 1, 2026 security patch
+
+This is the first public Korean build. Confirm SM-G998N in Download Mode and use the Korean KOO bootloader G998NKSSCHZA9 and modem G998NKOSCHZA5. Never install SM-G998B firmware or recovery on this model.
+
+Back up your data before unlocking the bootloader. For a first install from One UI or another ROM, use the matching p3sks recovery and vbmeta files, format data and sideload the p3sks ZIP. First installation erases your data.
+
+First Korean release
+• Uses SM-G998N vendor files, the Korean device tree overlay and a single-SIM configuration.
+• Corrected lock-screen current and wattage readings by converting Samsung battery units.
+• Restored stock device identity defaults on fresh installs.
+
+The lock screen shows battery-side power. Charger settings and charging speed are unchanged. Existing identity settings may persist after an upgrade. No Play Integrity verdict is guaranteed.
+
+Other changes in this build
+• Calibrated the light sensor for adaptive brightness and restored eight in-call volume steps.
+• Enabled firmware-assisted SAE for WPA3 hotspots. WPA2 reports still need testing.
+• Stopped repeated data-modem switching attempts without an active SIM and removed persistent CPU boosts.
+• Restored camera app selection for shortcuts. Aperture is included. The unsupported Pixel Camera 11.3 package is excluded.
+• Updated USB accessory switching for Android Auto. Car display behavior still needs verification.
+• Added model checks in recovery and resumable downloads in the Updater.
+
+Host checks passed for the ZIP signature, model checks, recovery files and charging code. Boot, mobile service, SIM, NFC and charging still need testing on an SM-G998N. This build uses public Android test keys. Verify every downloaded file against SHA256SUMS.
+
+ROM SHA-256
+91e4f0e587c8f5b9ddfad91262d757901d675f37985d4e3b1951d33ad2f4b67c

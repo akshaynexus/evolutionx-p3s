@@ -26,16 +26,73 @@ theme.addEventListener("click", () => {
   try { localStorage.setItem(themeKey, root.dataset.theme); } catch { /* Session only. */ }
 });
 
-function openResource() {
-  const target = document.getElementById(location.hash.slice(1));
-  if (target instanceof HTMLDetailsElement && !target.open) target.open = true;
-}
-openResource();
-window.addEventListener("hashchange", openResource);
-for (const link of document.querySelectorAll("[data-open]")) {
-  link.addEventListener("click", () => {
-    document.getElementById(link.dataset.open).open = true;
+// The HTML contains every guide. Without JS the links remain ordinary anchors.
+const navigation = document.querySelector(".sections");
+if (navigation) {
+  const views = [...document.querySelectorAll("[data-view]")];
+  const tabs = [...navigation.querySelectorAll("a")];
+  const getTarget = hash => document.getElementById(hash.slice(1));
+  navigation.setAttribute("role", "tablist");
+  for (const tab of tabs) {
+    tab.setAttribute("role", "tab");
+    const panel = getTarget(tab.hash);
+    tab.setAttribute("aria-controls", panel.id);
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", tab.id);
+    panel.tabIndex = 0;
+  }
+
+  function show(hash, scroll) {
+    const target = getTarget(hash);
+    const current = target?.closest("[data-view]") || views[0];
+    for (const view of views) view.hidden = view !== current;
+    for (const tab of tabs) {
+      const selected = tab.hash === "#" + current.id;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+    }
+    for (const model of document.querySelectorAll("[data-model]")) {
+      model.hash = current === views[0] ? "" : "#" + current.id;
+    }
+    if (target instanceof HTMLDetailsElement) target.open = true;
+    if (!scroll) return;
+    if (target && target !== current && current.contains(target)) {
+      target.scrollIntoView({ block: "start" });
+    } else if (navigation.getBoundingClientRect().top < 0) {
+      navigation.scrollIntoView({ block: "start" });
+    }
+  }
+
+  document.addEventListener("click", event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link || event.defaultPrevented || event.button || event.metaKey ||
+        event.ctrlKey || event.shiftKey || event.altKey) return;
+    const target = getTarget(link.hash);
+    if (!target?.closest("[data-view]")) return;
+    event.preventDefault();
+    if (link.dataset.method) document.getElementById(link.dataset.method).checked = true;
+    if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+    show(link.hash, true);
+    const focus = link.parentElement === navigation ? link :
+      target instanceof HTMLDetailsElement ? target.querySelector("summary") : target;
+    focus.focus({ preventScroll: true });
   });
+
+  navigation.addEventListener("keydown", event => {
+    const index = tabs.indexOf(event.target);
+    if (index < 0) return;
+    const actions = {
+      ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length,
+      Home: 0, End: tabs.length - 1, " ": index,
+    };
+    if (!Object.hasOwn(actions, event.key)) return;
+    event.preventDefault();
+    tabs[actions[event.key]].click();
+  });
+  show(location.hash, false);
+  window.addEventListener("hashchange", () => show(location.hash, true));
+  window.addEventListener("pageshow", () => show(location.hash, false));
 }
 
 const status = document.querySelector('[role="status"]');

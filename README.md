@@ -8,7 +8,7 @@ Reproducible manifests, forward-ported Android 17 / Evolution X patches, curated
 
 | `EVO_BRANCH` | Evolution X | Lunch target | Status |
 | --- | --- | --- | --- |
-| `cnb` (default) | 12.5 | `lineage_p3s-cp2a-userdebug` | Stable for SM-G998B, experimental SM-G998N target |
+| `cnb` (default) | 12.5 | `lineage_p3s-cp2a-userdebug` | SM-G998B / DS and SM-G998N alpha |
 | `cnb-q2` | 12.6 QPR2 | `lineage_p3s-cp4a-userdebug` | Primary development branch. Full build and device validation pending |
 
 For QPR2, run the following in a fresh shell with no previous `EVO_ROOT`, `LUNCH_TARGET` or output overrides. The scripts use a separate `evox-cnb-q2` tree, cache, firmware workspace and artifact directory.
@@ -53,9 +53,14 @@ Both profiles sync the Samsung forks from their pinned local manifests. The fram
 
 ## Stable downloads and updates
 
-[Download the international SM-G998B / DS ZIP](https://evolutionx.appaiproxy.com/p3s) or use the [December 26 SourceForge mirror and matching recovery images](https://sourceforge.net/projects/evolutionx-p3s/files/v12.5-20261226-p3s/). Each host supplies one complete ZIP. The December 26 release predates the new Updater and the WPA3 fix. Follow the [one-time upgrade instructions](docs/INSTALL.md#updating-later).
+**December 29, 2026 · Unofficial Evolution X 12.5 · Android 17 · GApps.** Neither build has been tested on a phone. Both use public Android test keys. The Korean release is an **alpha** and first boot is unconfirmed.
 
-The [Korean SM-G998N channel](https://evolutionx.appaiproxy.com/p3sks) uses `p3sks`. It has no verified release. Never install the international ZIP or firmware on this model.
+| Model | ROM, images and guide | SourceForge | Release notes |
+| --- | --- | --- | --- |
+| SM-G998B or SM-G998B/DS | [Global · p3s](https://evolutionx.appaiproxy.com/p3s) | [All Global files](https://sourceforge.net/projects/evolutionx-p3s/files/p3s/v12.5-20261229-p3s/) | [Changes](ota/changelogs/p3s.txt) |
+| SM-G998N | [Korean · p3sks](https://evolutionx.appaiproxy.com/p3sks) | [All Korean files](https://sourceforge.net/projects/evolutionx-p3s/files/p3sks/v12.5-20261229-p3sks/) | [Changes](ota/changelogs/p3sks.txt) |
+
+Check the model in Samsung Download Mode. Never mix files across variants. The international December 24 and 26 releases need a [manual upgrade](docs/INSTALL.md#updating-later). December 28 can use the unofficial Updater. The Korean alpha is a first install. Read the [installation and rollback instructions](docs/INSTALL.md) and [test results](docs/HARDWARE_STATUS.md#december-29-releases). Both releases ship unrooted. See the [Magisk procedure](docs/INSTALL.md#optional-root) and [KernelSU Next BOOT-only build and rollback guide](docs/KERNELSU.md) for experimental options.
 
 See the [stable release guide](docs/RELEASING.md) for the build, verification and publishing commands. The stable server accepts only Android 17 `cnb` builds.
 

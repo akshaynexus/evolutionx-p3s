@@ -1,29 +1,11 @@
 import { icon } from "./icons.mjs";
+import kernels from "./kernelsu.json" with { type: "json" };
 
 const PROJECT = "https://github.com/akshaynexus/evolutionx-p3s";
 export const SOURCEFORGE = "https://downloads.sourceforge.net/project/evolutionx-p3s/";
 export const MODELS = {
-  p3s: { name: "International", model: "SM-G998B", label: "SM-G998B / DS", firmware: "G998BXXSJHZC2" },
-  p3sks: { name: "Korean", model: "SM-G998N", label: "SM-G998N", firmware: "G998NKSSCHZA9" },
-};
-
-// The public, checksum-verified manual update predates its promotion to R2.
-// This exception belongs only to the browser page for the exact old feed.
-// An empty, replaced or newer feed must never resurrect an archived build.
-const DEC_26 = "566d9a51ac47160010f144ed75d30577a2d3b2d6536272d0b35726f63540a578";
-const DEC_28 = {
-  filename: "EvolutionX-17.0-20261228-p3s-12.5-Unofficial.zip",
-  size: 3071927711,
-  version: "12.5",
-  sha256: "732eef56e3cc5ee171b6cf8f366cf50b4018ea4274bdc9bb3917cb764f4f0325",
-  notes: `A manual upgrade is required from the December 24 and 26 builds. This release adds a model check and an Updater with resumable downloads.
-
-• Calibrates adaptive brightness and restores eight call-volume steps.
-• Enables firmware-assisted SAE for WPA3 hotspots.
-• Reduces persistent CPU boosts and repeated modem retries without a SIM.
-• Restores camera app selection and updates USB switching for Android Auto.
-
-December 1, 2026 security patch. Host checks passed. Phone and car testing is pending.`,
+  p3s: { name: "International", model: "SM-G998B", label: "SM-G998B / DS", firmware: "G998BXXSJHZC2", cp: "G998BXXSJHZA6" },
+  p3sks: { name: "Korean", model: "SM-G998N", label: "SM-G998N", firmware: "G998NKSSCHZA9", cp: "G998NKOSCHZA5" },
 };
 
 function escape(value) {
@@ -37,27 +19,42 @@ export function releaseDate(filename) {
 }
 
 function releaseForPage(variant, entry, notes) {
-  const manual = variant === "p3s" && entry.sha256 === DEC_26 && entry.size === 3071936966
-    && entry.filename === "EvolutionX-17.0-20261226-p3s-12.5-Unofficial.zip";
-  const release = manual ? DEC_28 : { ...entry, notes };
-  const stamp = release.filename.split("-")[2];
+  const release = { ...entry, notes };
   const date = releaseDate(release.filename);
-  const tag = `v12.5-${stamp}-${variant}`;
-  const folder = manual ? `p3s/${tag}/` : new URL(".", release.download).pathname.slice(1);
-  const files = SOURCEFORGE + folder;
-  const mirror = files + release.filename;
-  return { ...release, date, files, mirror, manual, url: manual ? mirror : release.download };
+  const folder = `${variant}/v12.5-${release.filename.split("-")[2]}-${variant}/`;
+  const cdnOnly = release.mirrors?.length === 0;
+  const bundled = cdnOnly || release.cdn_files === true;
+  const files = bundled ? new URL(".", release.download).href : SOURCEFORGE + folder;
+  const mirror = cdnOnly ? null : SOURCEFORGE + folder + release.filename;
+  const record = kernels[variant];
+  const inspected = bundled && date === "2026-12-29" && record.rom === release.sha256;
+  return { ...release, date, files, mirror, bundled, inspected, url: release.download };
 }
 
 function header(hasRelease) {
   return `<header class="topbar">
-    <a class="brand" href="#main" aria-label="Evolution X downloads"><img src="/assets/evolution.svg" width="23" height="34" alt="">Evolution X</a>
+    <a class="brand" href="#main" aria-label="Unofficial Evolution X downloads">
+      <img src="/assets/evolution.svg" width="23" height="34" alt="">
+      <span class="wordmark"><span class="unofficial">Unofficial</span> Evolution X</span>
+    </a>
     <nav aria-label="Resources">
-      <a class="guide-link" href="#guide">${icon("guide")}<span>${hasRelease ? "Install guide" : "Compatibility"}</span><span class="short">${hasRelease ? "Guide" : "Model"}</span></a>
+      ${hasRelease ? "" : `<a href="#guide">${icon("help")}Compatibility</a>`}
       <a href="${PROJECT}" aria-label="GitHub repository">${icon("github", 21)}<span>GitHub</span></a>
       <button type="button" class="theme circle" aria-label="Switch theme" hidden>${icon("moon", 21)}${icon("sun", 21)}</button>
     </nav>
   </header>`;
+}
+
+function navigation(hasRoot) {
+  const tabs = [
+    ["downloads", "download", "Downloads"],
+    ["guide", "guide", "Install"],
+    ...(hasRoot ? [["root", "shield", "Root"]] : []),
+    ["docs", "notes", "Docs"],
+  ];
+  return `<nav class="sections" aria-label="Release sections">
+    ${tabs.map(([id, symbol, label]) => `<a class="${id}-link" id="nav-${id}" href="#${id}">${icon(symbol, 21)}<span>${label}</span></a>`).join("")}
+  </nav>`;
 }
 
 function hero(variant) {
@@ -106,14 +103,120 @@ function file(release, name, label) {
   </a>`;
 }
 
-function disclosure(id, symbol, title, content) {
-  return `<details id="${id}"><summary>${icon(symbol, 22)}${title}${icon("down")}</summary>
+function disclosure(id, symbol, title, content, open = false) {
+  return `<details id="${id}"${open ? " open" : ""}><summary>${icon(symbol, 22)}${title}${icon("down")}</summary>
     <div class="inside">${content}</div>
   </details>`;
 }
 
+function highlights(notes) {
+  const changes = notes?.split("\n").filter(line => line.startsWith("• ")).slice(0, 3) ?? [];
+  if (!changes.length) return "";
+  return `<div class="highlights"><h3>What changed</h3>
+    <ul>${changes.map(line => `<li>${escape(line.slice(2))}</li>`).join("")}</ul></div>`;
+}
+
+// Keep the two file sets separate even though Android reports p3s on both phones.
+function rootGuide(variant, release) {
+  // These procedures are specific to the two releases whose images we inspected.
+  if (!release.inspected) return "";
+  const check = "check_boot.py " + variant + " boot.img";
+  const patched = check + " --patched magisk-patched.img";
+  const archive = variant + "-20261229-magisk-boot.tar";
+  const computers = choice("root-platform", "Magisk installation computer",
+    [["root-windows", "Windows · Odin"], ["root-linux", "Linux · Heimdall"]]);
+  const patchPhone = `<ol>
+    <li>Get this release’s <a href="#images">boot.img</a>. <a href="#verify">Verify SHA-256</a> and keep an untouched copy. Save <a href="${PROJECT}/blob/main/scripts/check_boot.py">check_boot.py</a> in the same folder. Use Python 3.10 or newer.</li>
+    <li>Install the standard <a href="https://github.com/topjohnwu/Magisk/releases/tag/v31.1">Magisk v31.1 release APK</a> on the same phone. Stop unless <b>Ramdisk</b> says <b>Yes</b>. Never flash another person’s patch.</li>
+    <li>Temporarily enable USB debugging. Authorize your computer. Confirm <code>adb devices</code> lists only this phone.
+      ${command("boot-push", "adb push boot.img /sdcard/Download/evox-boot.img")}</li>
+    <li>In Magisk select <b>Install → Patch firmware / image → Select from storage</b> (or Select and Patch a File). Choose <b>evox-boot.img</b> and leave Recovery Mode off.</li>
+    <li>Replace OUTPUT.img below with the exact name Magisk gives you. Compare the phone’s hash with the patched hash from the next step.
+      ${command("phone-hash", "adb shell sha256sum /sdcard/Download/OUTPUT.img")}
+      ${command("boot-pull", "adb pull /sdcard/Download/OUTPUT.img magisk-patched.img")}</li>
+  </ol>`;
+  const transfer = `<div class="root-flashing">
+    <p>Stop on any mismatch or tool error. The checker validates structure and the original image hash. It cannot prove that a patch is safe or boots.</p>
+    ${computers}
+    <div class="odin-root">
+      <p>Run these in PowerShell. Keep the original TAR for rollback. The second TAR must contain just <code>boot.img</code>.</p>
+      ${command("odin-original", "py -3 " + check + " --odin")}
+      ${command("odin-patched", "py -3 " + patched + " --odin")}
+      ${command("odin-list", "tar.exe -tf " + archive)}
+      <p>In <a href="#download-mode">Download Mode</a> check the model and Odin ID:COM. Select <b>${archive}</b> in AP only. Leave BL, CP, CSC and USERDATA empty. Turn off Auto Reboot and Re-Partition. Select Start and wait for PASS.</p>
+    </div>
+    <div class="heimdall-root">
+      <p>Check the patched image locally before entering <a href="#download-mode">Download Mode</a>.</p>
+      ${command("linux-patched", "python3 " + patched)}
+      <p>Confirm the model. Run <code>heimdall detect</code> and <code>heimdall print-pit --no-reboot</code>. Confirm BOOT maps to boot.img. Never write a PIT.</p>
+      <p>If continuing immediately after the PIT read in the same session, use <code>heimdall flash --resume --BOOT magisk-patched.img --no-reboot</code>. Omit <code>--resume</code> in a fresh session.</p>
+    </div>
+    <p>Leave recovery, vendor_boot and vbmeta alone. After a successful flash hold Volume Down + Power until the display goes black, then release both buttons to boot.</p>
+  </div>`;
+  const bootSet = MODELS[variant].model + "-20261229";
+  const options = { files: release.files + "kernelsu-next/" };
+  const ksuFiles = `<p class="alpha">${icon("info", 18)}<span><strong>Untested · ${MODELS[variant].label} only</strong><br>Optional BOOT update for the December 29 ROM. Skip it for normal installs. ${variant === "p3sks" ? "First boot of the Korean alpha is unconfirmed. " : ""}Start with a working unmodified ROM and save the restore ZIP first.</span></p>
+    ${file(options, bootSet + "-KernelSU-Next.zip", "Install · Recovery ZIP")}
+    ${file(options, bootSet + "-restore-boot.zip", "Restore · Recovery ZIP")}
+    ${file(options, "SHA256SUMS", "KernelSU checksums")}
+    <p>Keep these files in a separate folder. Verify both ZIPs against this SHA-256 list. The ZIPs use public test keys.</p>
+    <p><a href="#ksu-install">Install steps</a> · <a href="${options.files}README.txt">Readme</a>${release.mirror ? ` · <a href="https://sourceforge.net/projects/evolutionx-p3s/files/${kernels[variant].folder}/">SourceForge ${icon("external", 15)}</a>` : ""}</p>`;
+  const ksuSource = `<p><a href="https://github.com/KernelSU-Next/KernelSU-Next#compatibility">KernelSU Next requires a built-in driver</a> on Linux 5.4.305. Build the kernel once, then package it with the original ramdisk for this model. Android stays unchanged.</p>
+    <p>For developers on Linux. Start in the <a href="${PROJECT}">build scripts checkout</a> with a synced cnb tree, Python 3.11+, Bubblewrap, Android host tools and the <a href="#verify">verified ROM ZIP</a> in Downloads. Use fresh, private output folders.</p>
+    ${command("kernel-check", 'EVO_ROOT="$HOME/builds/evox-cnb" bash tools/kernelsu-next/check.sh kernel out/ksu-kernel')}
+    <p>Set the Android source and host tools paths to your own. Use the matching ZIP for <b>${MODELS[variant].label}</b> only.</p>
+    ${command("kernel-build", 'python3 -B tools/kernelsu-next/package.py ' + variant + ' "$HOME/Downloads/' + release.filename + '" out/ksu-kernel out/ksu-' + variant + ' --android "$HOME/builds/evox-cnb" --tools "$HOME/evox-out/host/linux-x86/bin"')}
+    <p>Keep local builds and their own restore files separate from the published set. The commands here use the public filenames. Stop on any failed check. A raw kernel Image, a generic GKI image or a One UI kernel can leave the phone unable to boot.</p>`;
+  const ksuInstall = `<p>Remove other root methods and confirm a working December 29 install. Check <a href="#download-mode">${MODELS[variant].label}</a>, bootloader <b>${MODELS[variant].firmware}</b> and modem <b>${MODELS[variant].cp}</b>. Back up off-device. Do not combine with Magisk.</p>
+    <p>Download both <a href="#kernelsu">recovery ZIPs and the separate checksum list</a>. In that folder compare SHA-256 using <code>Get-FileHash *.zip -Algorithm SHA256 | Format-List</code> in PowerShell or <code>sha256sum -c --ignore-missing SHA256SUMS</code> on Linux. Check both filenames and stop on any mismatch.</p>
+    <p>In matching Evolution X Recovery choose Apply update → Apply from ADB. Connect only this phone. To install the new kernel run</p>
+    ${command("kernel-sideload", "adb sideload " + bootSet + "-KernelSU-Next.zip")}
+    <p>The ZIP checks the model, bootloader and original BOOT, vendor_boot and dtbo partitions, then writes only BOOT. Stop on any error or signature warning. Reboot after recovery reports success.</p>
+    <p>To undo this exact update, repeat the recovery procedure with the <a href="#rollback">restore ZIP</a>.</p>
+    ${command("kernel-restore", "adb sideload " + bootSet + "-restore-boot.zip")}`;
+  const direct = `<p class="alpha">${icon("info", 18)}<span><strong>Advanced · ${MODELS[variant].label}</strong><br>Direct BOOT writes skip the recovery checks. Only use these after independently verifying all the same prerequisites. Never override a rejected ZIP.</span></p>
+    <p>Choose one route. Check the <a href="#kernelsu">KernelSU checksums</a> and confirm the model in <a href="#download-mode">Download Mode</a>. Leave recovery, vendor_boot, dtbo, vbmeta and the PIT unchanged.</p>
+    <p><b>Windows · Odin</b> · Put just one matching TAR in AP. Leave Re-Partition and Auto Reboot off. Wait for PASS.</p>
+    ${file(options, bootSet + "-KernelSU-Next-boot.tar", "Install · Odin AP")}
+    ${file(options, bootSet + "-restore-boot.tar", "Restore · Odin AP")}
+    <p><b>Linux · Heimdall</b> · Check <code>heimdall detect</code> and <code>heimdall print-pit --no-reboot</code>. Confirm BOOT maps to boot.img. In that same session use the command below. Omit <code>--resume</code> in a fresh session.</p>
+    ${file(options, bootSet + "-KernelSU-Next-boot.img", "Install · Raw BOOT")}
+    ${command("kernel-linux", "heimdall flash --resume --BOOT " + bootSet + "-KernelSU-Next-boot.img --no-reboot")}
+    <p>After success, hold Volume Down and Power until the screen goes black. Release both to boot. For rollback use <a href="#rollback">the verified original BOOT</a>.</p>`;
+  return `<div id="root" data-view>
+    <div class="root-intro">
+      <h2>Optional root</h2>
+      <p><strong>Experimental · ${MODELS[variant].label} · ${release.date}</strong><br>Neither method has been tested on a phone. Choose one. Back up and confirm normal boot, calls, Wi-Fi and encrypted data first.</p>
+    </div>
+    <div class="root-options">
+      <section class="panel" aria-labelledby="magisk-title">
+        <h3 id="magisk-title">Magisk</h3>
+        <p class="sub">Patch your own boot image on the phone.</p>
+        ${disclosure("magisk", "phone", "1. Patch on this phone", patchPhone)}
+        ${disclosure("flash-boot", "download", "2. Check and flash BOOT", transfer)}
+        ${disclosure("magisk-test", "check", "3. Verify and restart", `<p>Open Magisk, complete any additional setup and confirm the Installed version after a reboot. Leave modules disabled initially. Test both grant and denial with a trusted app. Check <code>adb shell getenforce</code> reports Enforcing and disable USB debugging.</p>
+          <p>For a failed boot, follow the <a href="#rollback">rollback steps</a>. Before an update return to a working unmodified build. Each full OTA replaces BOOT.</p>`)}
+        ${disclosure("magisk-compatibility", "info", "Compatibility and sources", `<p>This custom ROM procedure combines <a href="https://topjohnwu.github.io/Magisk/install.html#patching-images">Magisk image patching</a> and the <a href="https://community.e.foundation/t/howto-install-magisk-with-heimdall/48048">/e/OS Samsung example</a>. The original v3 boot images both have ramdisks and passed offline unpack and repack checks.</p>
+          <p>Still on One UI? Magisk’s <a href="https://topjohnwu.github.io/Magisk/install.html#samsung-devices">Samsung firmware procedure</a> requires a full wipe. Flashing stock AP replaces Evolution X. Never sideload a renamed APK or bypass signature checks.</p>`)}
+      </section>
+      <section class="panel" aria-labelledby="ksu-title">
+        <h3 id="ksu-title">KernelSU Next</h3>
+        <p class="sub">Optional kernel update. Your ROM stays in place.</p>
+        ${disclosure("kernelsu", "folder", "1. Get install and restore ZIPs", ksuFiles)}
+        ${disclosure("ksu-install", "download", "2. Install BOOT only", ksuInstall)}
+        ${disclosure("ksu-manager", "check", "3. Verify the Manager", `<p>After a successful boot, install the standard <a href="https://github.com/KernelSU-Next/KernelSU-Next/releases/tag/v3.4.2">KernelSU Next v3.4.2 Manager</a> (build 33355). Its signing certificate matches the pinned kernel. The app alone cannot root the standard ROM.</p><p>If Manager says Unsupported, stop and <a href="#rollback">restore the original BOOT</a>. Otherwise confirm that the driver is active and <code>adb shell getenforce</code> returns Enforcing. Test permissions, calls, data, camera and fingerprint again after a reboot.</p>`)}
+        ${disclosure("ksu-direct", "phone", "Odin TARs and raw boot image", direct)}
+        ${disclosure("ksu-build", "folder", "Build from source", ksuSource)}
+        ${disclosure("ksu-compatibility", "info", "Kernel and module checks", `<p>The kernel links with the same release suffix and exported symbol versions. All 284 indexed vendor modules passed host checks. The international ZIP also contains older unindexed files. Actual module loading needs a phone test. See the <a href="${PROJECT}/blob/main/docs/KERNELSU.md">build and rollback guide</a> for exact hashes. No phone tests have established compatibility with <a href="https://github.com/xfwdrev/android_kernel_samsung_ex2100/releases/tag/v7.1">Chiclet v7.1</a> or other <a href="https://github.com/FlopKernel-Series/flop_exynos2100_kernel/releases">FlopKernel releases</a>.</p>`)}
+      </section>
+    </div>
+    <p class="root-risk">${icon("info", 20)}<span><strong>Back up off the phone.</strong> Save the original boot image, recovery, ROM and stock firmware. Check <a href="#rollback">how to undo root</a> before flashing. Root may erase data, permanently trip Knox or break payments. <a href="https://wiki.evolution-x.org/installing-evolution-x">Evolution X does not support root.</a></span></p>
+  </div>`;
+}
+
 function downloads(variant, release) {
-  const { url, size, sha256, version, date, notes, manual, mirror } = release;
+  const { url, size, sha256, version, date, notes, mirror } = release;
+  const alpha = variant === "p3sks" && date === "2026-12-29";
   const display = new Date(date + "T00:00:00Z").toLocaleDateString("en-US",
     { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   const verify = `<p><strong>ROM ZIP</strong><code class="full">${release.filename}</code></p>
@@ -121,116 +224,202 @@ function downloads(variant, release) {
     <p>Compare the SHA-256 of every file with the checksum list. Stop if a value differs.</p>
     ${file(release, "SHA256SUMS", "Download checksums")}
     <p>Open PowerShell in a folder containing just these downloads.</p>
-    ${command("hash-windows", "Get-FileHash *.zip,*.img,*.tar -Algorithm SHA256 | Format-List")}
+    ${command("hash-windows", "Get-FileHash *.zip,*.img,*.tar,*.json -Algorithm SHA256 | Format-List")}
     <p>On Linux, run this in the same folder. Check for an OK result for each file you need.</p>
     ${command("hash-linux", "sha256sum -c --ignore-missing SHA256SUMS")}
     <p><a href="#guide">Back to the installation guide</a></p>`;
-  const extras = `<p>First install only. Use the Odin TAR on Windows or both images on Linux.</p>
-    ${file(release, "recovery-vbmeta-odin.tar", "Windows · Odin archive")}
+  const extras = `<p>For a first install, choose the Odin TAR or both Linux images.</p>
+    ${file(release, "recovery-vbmeta-odin.tar", "Windows · Odin")}
     ${file(release, "recovery.img", "Linux · Recovery")}
     ${file(release, "vbmeta.img", "Linux · Vbmeta")}`;
-  return `<section class="panel downloads" id="downloads" aria-labelledby="download-title">
+  const images = release.bundled ? disclosure("images", "folder", "Boot & partition images", `
+    <p class="advanced-label"><strong>Advanced use · ${MODELS[variant].label} · ${display}</strong></p>
+    <p>Use Odin or Heimdall in Download Mode. This phone has no standard fastboot interface.</p>
+    ${file(release, "boot.img", "Boot")}
+    ${file(release, "vendor_boot.img", "Vendor boot")}
+    ${file(release, "dtbo.img", "Device tree overlay (DTBO)")}
+    ${file(release, variant + ".json", "Metadata")}
+    <p class="file-help"><a href="#verify">Verify checksums</a> before flashing.</p>
+    ${mirror ? `<p class="all-files"><a href="https://sourceforge.net/projects/evolutionx-p3s/files/${variant}/v12.5-${date.replaceAll("-", "")}-${variant}/">Browse SourceForge files ${icon("external", 15)}</a></p>` : ""}`) : "";
+  return `<div id="downloads" class="panels live" data-view>
+  <section class="panel downloads" aria-labelledby="download-title">
     <div class="heading">
       <h2 id="download-title">Latest release</h2>
       <time datetime="${date}">${icon("calendar", 18)}${display}</time>
     </div>
     <div class="build">
       <div class="rosette">${icon("android", 37)}</div>
-      <div><h3>Evolution X ${version}</h3><p>Android 17 <span>·</span> GApps included <span>·</span> Unofficial</p></div>
+      <div><h3>Unofficial Evolution X ${version}</h3><p>Android 17 <span>·</span> Google apps included${date === "2026-12-29" ? "<br>Public test keys · Phone tests pending" : ""}</p></div>
     </div>
+    ${alpha
+      ? `<p id="alpha" class="alpha">${icon("info", 18)}<span><strong>Korean alpha</strong> · First boot unconfirmed</span></p>` : ""}
     <span class="sr-only" id="download-model">${MODELS[variant].name} · ${MODELS[variant].label} · ${release.filename}</span>
-    <a href="${url}" class="primary" download aria-describedby="download-model" title="${release.filename}">
+    <a href="${url}" class="primary" download aria-describedby="download-model${alpha ? " alpha" : ""}" title="${release.filename}">
       ${icon("download", 23)}Download ROM<span>${(size / 1e9).toFixed(2)} GB</span>
     </a>
     <div class="source">
-      <span>${MODELS[variant].label} · ${manual ? "SourceForge" : "Evolution X"}</span>
-      ${manual ? `<a href="${release.files}SHA256SUMS">Checksums ${icon("download", 16)}</a>`
+      <span>${MODELS[variant].label} · Project CDN</span>
+      ${!mirror ? `<a href="${release.files}SHA256SUMS">Checksums ${icon("download", 16)}</a>`
         : `<a href="${mirror}">SourceForge mirror ${icon("external", 16)}</a>`}
     </div>
     <div class="digest">
-      <a href="#verify" data-open="verify">${icon("shield", 19)}SHA-256</a>
+      <a href="#verify">${icon("shield", 19)}SHA-256</a>
       <code id="digest" tabindex="0" title="${sha256}">${sha256}</code>
       ${copy("digest", "ROM SHA-256")}
     </div>
+    ${highlights(notes)}
     <div class="resources">
-      ${disclosure("notes", "notes", "Release notes", `<div class="notes">${escape(notes || "No release notes for this build.")}</div>`)}
-      ${disclosure("recovery", "folder", "Recovery files", extras)}
+      ${disclosure("notes", "notes", "Full changelog", `<div class="notes">${escape(notes || "No release notes for this build.")}</div>`)}
       ${disclosure("verify", "shield", "Verify downloads", verify)}
     </div>
-  </section>`;
+  </section>
+  <section class="panel files" aria-labelledby="files-title" id="files">
+    <div class="heading"><h2 id="files-title">Device files</h2><span>${MODELS[variant].label}</span></div>
+    <p class="intro">Use the verified ROM ZIP alone for a normal update.</p>
+    ${disclosure("recovery", "folder", "Recovery files", extras, true)}
+    ${images}
+    ${release.inspected ? `<a class="optional-link" href="#kernelsu">${icon("shield", 21)}KernelSU Next<span>Optional root</span>${icon("arrow", 18)}</a>` : ""}
+    <a class="action-link" href="#guide" data-method="install">First install guide ${icon("arrow", 19)}</a>
+  </section>
+  </div>`;
 }
 
 function step(title, text) {
   return `<li><h3>${title}</h3><div>${text}</div></li>`;
 }
 
-function choice(group, label, options) {
+function choice(group, label, options, selected = options[0][0]) {
   return `<fieldset class="switch ${group}"><legend class="sr-only">${label}</legend>
-    ${options.map(([id, name, symbol], index) => `<label>
-      <input name="${group}" type="radio" id="${id}" value="${id}"${!index ? " checked" : ""}>
+    ${options.map(([id, name, symbol]) => `<label>
+      <input name="${group}" type="radio" id="${id}" value="${id}"${id === selected ? " checked" : ""}>
       <span>${symbol ? icon(symbol, 19) : ""}${name}</span>
     </label>`).join("")}
   </fieldset>`;
 }
 
+function firmware(variant) {
+  const { label, firmware, cp } = MODELS[variant];
+  return `<dl class="specs">
+    <div><dt>Model</dt><dd>${label}</dd></div>
+    <div><dt>Bootloader${variant === "p3sks" ? " · KOO" : ""}</dt><dd>${firmware}</dd></div>
+    <div><dt>Modem</dt><dd>${cp}</dd></div>
+  </dl>`;
+}
+
 function guide(variant, release) {
-  const { model, firmware } = MODELS[variant];
-  const firmwareHelp = variant === "p3sks"
-    ? `Korean KOO bootloader <b>${firmware}</b> and modem <b>G998NKOSCHZA5</b>`
-    : `Samsung <b>${firmware}</b> bootloader and modem`;
-  const tools = '<a href="https://developer.android.com/tools/releases/platform-tools">Android Platform-Tools</a>';
-  const sideload = id => `Choose <b>Apply update → Apply from ADB</b>. With <b>adb</b> on your PATH, run this in the ZIP folder on your computer.
+  const { model } = MODELS[variant];
+  const tools = '<a href="https://developer.android.com/tools/releases/platform-tools">Android Platform Tools</a>';
+  const sideload = id => `Choose <b>Apply update → Apply from ADB</b>. In the folder with your verified ZIP, run
     ${command(id, "adb sideload " + release.filename)}`;
-  const reboot = `Wait for recovery to confirm success, then select <b>Reboot system now</b>. Google apps are included.`;
+  const reboot = `Wait for recovery to confirm success. The computer may stop near 47%. Choose <b>Reboot system now</b>. Google apps are included.`;
   const rom = `<a href="${release.url}" download>ROM ZIP</a>`;
+  const firstKoreanBuild = variant === "p3sks" && release.date === "2026-12-29";
   const method = choice("method", "Installation type",
-    [["update", "Update", "update"], ["install", "First install", "phone"]]);
+    [["update", "Update", "update"], ["install", "First install", "phone"]],
+    firstKoreanBuild ? "install" : "update");
   const platform = choice("platform", "Computer operating system",
     [["windows", "Windows"], ["linux", "Linux"]]);
-  const upgrade = variant === "p3s" && release.date === "2026-12-28"
-    ? `<p class="tip">${icon("info", 19)}<span>On the Dec 24 or 26 build? Update manually once to enable the new Updater.</span></p>` : "";
-  return `<section class="panel guide" aria-labelledby="guide-title" id="guide">
-    <div class="heading"><h2 id="guide-title">Installation guide</h2></div>
-    ${method}
-    <div class="update-steps">
-      <p class="intro">Already running this ROM on ${model}${variant === "p3s" ? " or SM-G998B/DS" : ""}? A compatible update keeps your data.</p>
-      ${upgrade}
-      <ol>
-        ${step("Back up and check the ZIP", `Back up your phone. Download the ${rom} and <a href="#verify" data-open="verify">verify its checksum</a>. Install ADB from ${tools}.`)}
-        ${step("Open recovery", `Power off and connect the phone to your computer by USB. Hold <b>Volume Up + Power</b> until Evolution X Recovery opens.`)}
-        ${step("Sideload the update", sideload("update-command"))}
-        ${step("Restart without a reset", reboot)}
-      </ol>
-      <p class="hint">For future updates, check <b>Settings → System → System updates</b>.</p>
-    </div>
-    <div class="install-steps">
-      <p class="warning">${icon("info", 20)}<span><strong>First install erases your data.</strong> Back up your files and authenticator keys off the phone before unlocking or formatting.</span></p>
-      <ol>
-        ${step("Check the phone and firmware", `Use only ${model}${variant === "p3s" ? " or SM-G998B/DS" : ""} with the ${firmwareHelp}. Keep the matching stock firmware available for recovery.`)}
-        ${step("Get the matching files", `Download the ${rom} and ${tools}. Select your computer and <a href="#verify" data-open="verify">verify all files</a> before flashing.
-          ${platform}
-          <div class="for-windows">
-            ${file(release, "recovery-vbmeta-odin.tar", "Recovery + vbmeta")}
-            <p>Install Odin3 and the <a href="https://developer.samsung.com/android-usb-driver">Samsung USB driver</a>.</p>
-          </div>
-          <div class="for-linux">
-            ${file(release, "recovery.img", "Recovery image")}
-            ${file(release, "vbmeta.img", "Vbmeta image")}
-            <p>Install <a href="https://github.com/Benjamin-Dobell/Heimdall">Heimdall</a> and download both images.</p>
-          </div>`)}
-        ${step("Unlock the bootloader", `Skip this step if already unlocked. Enable <b>OEM unlocking</b> in Developer options. Enter Download Mode with the buttons below and follow the bootloader unlock prompts. This resets the phone.`)}
-        ${step("Flash in Download Mode", `Power off. Hold <b>Volume Up + Volume Down</b> while connecting USB to the computer, then press <b>Volume Up</b> once. Confirm the model again.
-          <p class="for-windows">In Odin, check <b>ID:COM</b>. Select the TAR under <b>AP</b>, turn off <b>Auto Reboot</b> and click <b>Start</b>. Wait for <b>PASS</b>.</p>
-          <div class="for-linux">${command("heimdall", "heimdall flash --RECOVERY recovery.img --VBMETA vbmeta.img --no-reboot")}</div>`)}
-        ${step("Boot directly into recovery", `Leave USB connected. Hold <b>Volume Down + Power</b> until the screen goes black. Immediately switch to <b>Volume Up + Power</b> until Evolution X Recovery appears. If One UI starts, repeat the recovery flash.`)}
-        ${step("Format data and sideload", `For a clean install, select <b>Factory reset → Format data/factory reset</b> and confirm. ${sideload("install-command")}`)}
-        ${step("Restart the phone", reboot)}
-      </ol>
-    </div>
-    <p class="hint">Stop if the model, firmware, checksum or signature check fails. ${variant === "p3s"
-      ? `<a href="${PROJECT}/blob/main/docs/INSTALL.md">More help ${icon("external", 15)}</a>`
-      : `<a href="#notes" data-open="notes">Check the Korean release notes</a>`}</p>
-  </section>`;
+  const upgrade = variant === "p3s" && ["2026-12-28", "2026-12-29"].includes(release.date)
+    ? `<p class="tip">${icon("info", 19)}<span>On the Dec 24 or 26 build? Follow these steps once to enable the new Updater.</span></p>` : "";
+  return `<div class="panels guide" id="guide" data-view>
+    <section class="panel preparation" aria-labelledby="guide-title">
+      <div class="heading"><h2 id="guide-title">Installation guide</h2></div>
+      ${method}
+      <div class="update-steps">
+        <p class="intro">${firstKoreanBuild
+          ? "This is the first public Korean release, an alpha. Use First install when coming from One UI or another ROM."
+          : `Already using this ROM on ${model}${variant === "p3s" ? " or SM-G998B/DS" : ""}? Back up before a compatible in-place update.`}</p>
+        ${upgrade}
+      </div>
+      <p class="warning install-steps">${icon("info", 20)}<span><strong>First install erases your data.</strong> Back up your files and authenticator keys off the phone before unlocking or formatting.</span></p>
+      ${firmware(variant)}
+      <p>Check the model in Download Mode. This ROM leaves your bootloader and modem unchanged.</p>
+      <div class="install-steps">
+        ${platform}
+        <div class="for-windows">
+          ${file(release, "recovery-vbmeta-odin.tar", "Recovery + vbmeta")}
+          <p>Use Odin3 and the <a href="https://developer.samsung.com/android-usb-driver">Samsung USB driver</a>.</p>
+        </div>
+        <div class="for-linux">
+          ${file(release, "recovery.img", "Recovery image")}
+          ${file(release, "vbmeta.img", "Vbmeta image")}
+          <p>Use <a href="https://github.com/Benjamin-Dobell/Heimdall">Heimdall</a>. Download both images.</p>
+        </div>
+      </div>
+      <p class="hint">Stop on model, firmware, checksum or signature errors. <a href="#troubleshooting">Troubleshooting</a></p>
+    </section>
+    <section class="panel instructions" aria-labelledby="steps-title">
+      <h2 id="steps-title"><span class="update-steps">Update through recovery</span><span class="install-steps">First install</span></h2>
+      <div class="update-steps">
+        <ol>
+          ${step("Back up and check the ZIP", `Download the ${rom} and <a href="#verify">verify its checksum</a>. Install ADB from ${tools}.`)}
+          ${step("Open recovery", `Power off and connect the phone to your computer by USB. Hold <b>Volume Up + Power</b> until Evolution X Recovery opens.`)}
+          ${step("Sideload the update", sideload("update-command"))}
+          ${step("Restart without a reset", reboot)}
+        </ol>
+        <p class="hint">For future updates, check <b>Settings → System → System updates</b>. If rooted, <a href="#rollback">restore the unmodified build</a> first.</p>
+      </div>
+      <div class="install-steps">
+        <ol>
+          ${step("Get the matching files", `Download the ${rom}, your recovery files and ${tools}. <a href="#verify">Verify all files</a> and keep matching stock firmware available for recovery.`)}
+          ${step("Unlock the bootloader", `Skip if already unlocked. Enable OEM unlocking in Developer options, enter Download Mode as below and follow Samsung’s unlock prompts. This wipes the phone and custom software may permanently trip Knox. Stop if blocked.`)}
+          ${step("Flash in Download Mode", `Power off. Hold both volume buttons while connecting USB to the computer. Press <b>Volume Up</b> once and confirm the model.
+            <p class="for-windows">In Odin confirm ID:COM. Select the recovery TAR under <b>AP</b> only. Turn off Auto Reboot and Re-Partition. Click Start and wait for <b>PASS</b>.</p>
+            <div class="for-linux"><p>Confirm RECOVERY and VBMETA. In a fresh session run this command. If continuing after a successful PIT read with <code>--no-reboot</code>, add <code>--resume</code> after <code>flash</code>.</p>${command("heimdall", "heimdall flash --RECOVERY recovery.img --VBMETA vbmeta.img --no-reboot")}</div>`)}
+          ${step("Boot directly into recovery", `Leave USB connected. Hold <b>Volume Down + Power</b> until the screen goes black. Immediately switch to <b>Volume Up + Power</b> until Evolution X Recovery appears.`)}
+          ${step("Format data and sideload", `Select <b>Factory reset → Format data/factory reset</b> and confirm. ${sideload("install-command")}`)}
+          ${step("Restart the phone", reboot)}
+        </ol>
+      </div>
+    </section>
+  </div>`;
+}
+
+function documentation(variant, release) {
+  const model = MODELS[variant].label;
+  const inspected = release.inspected;
+  const status = variant === "p3sks"
+    ? "This Korean alpha follows earlier Exynos 2100 work. First boot is unconfirmed. SIM, mobile data, NFC, cameras and fingerprint need testing on an SM-G998N."
+    : "Earlier international builds booted and supported fingerprint unlock, Wi-Fi, Bluetooth and camera lenses. This build needs fresh testing, especially earpiece volume, phone hotspots, Android Auto and charging readings.";
+  const rollback = inspected ? `<p>Before updating, uninstall root and confirm a normal unmodified boot. A full OTA rewrites BOOT. Never reuse a patched image on a newer build.</p>
+    <p><b>Only BOOT changed?</b> For this exact custom ROM, recheck your original boot.img against the checksum list. If Magisk still opens, try its complete uninstall first.</p>
+    <p><b>KernelSU Next</b> · Use the <a href="#kernelsu">matching restore ZIP</a> with Apply update → Apply from ADB in Evolution X Recovery. Run <code>adb sideload ${MODELS[variant].model}-20261229-restore-boot.zip</code> only on that exact test kernel. Stop on any error.</p>
+    <p><b>Odin</b> · Magisk’s rollback archive is <code>${variant}-20261229-original-boot.tar</code>. For KernelSU use <a href="#ksu-direct">${MODELS[variant].model}-20261229-restore-boot.tar</a>. Verify the original BOOT, then use only the matching archive in AP. Leave Auto Reboot and Re-Partition off. Wait for PASS.</p>
+    <p><b>Heimdall</b> · Verify BOOT maps to boot.img. Use the <a href="#images">original boot.img</a> from this ROM. In a fresh session use <code>heimdall flash --BOOT boot.img --no-reboot</code>. Add <code>--resume</code> after flash only when continuing the same session after a PIT read with <code>--no-reboot</code>.</p>
+    <p>Boot-only rollback is untested. If kernel modules also changed, use the complete matching original ROM in recovery. Never substitute an individual stock partition.</p>`
+    : `<p>Remove root and return to a working unmodified installation before updating. Use the matching recovery and signed ROM for your exact model. Keep the original files off the phone.</p>`;
+  return `<div id="docs" class="panels docs" data-view>
+    <section class="panel" aria-labelledby="reference-title">
+      <h2 id="reference-title">Device reference</h2>
+      ${firmware(variant)}
+      ${disclosure("download-mode", "phone", "Confirm the model in Download Mode", `<p>Power off. Hold Volume Up and Volume Down together while connecting USB to a computer. Press Volume Up once at the warning. Check Product Name for <b>${model}</b>. Both variants can report p3s in Android.</p><p>Stop if the model, bootloader or modem differs, or Knox Guard blocks custom images. Never downgrade the bootloader or relock a modified phone.</p>`)}
+      ${disclosure("file-guide", "folder", "Which files do I need?", `<p><b>Updating</b> · Get the complete matching ROM ZIP. Google apps are included. Check it against SHA256SUMS in <a href="#verify">Verify downloads</a>.</p>
+        <p><b>First install</b> · Also get <a href="#recovery">recovery and vbmeta</a>. Use the combined Odin TAR on Windows or both individual images with Heimdall on Linux.</p>
+        ${release.bundled ? `<p><b>Advanced</b> · boot.img contains the kernel and ramdisk. vendor_boot.img carries vendor boot data. dtbo.img contains board overlays. Leave these alone during normal updates. Samsung uses Download Mode here.</p>` : ""}`)}
+      ${disclosure("updater", "update", "Updates and backups", `<p>Save your files, authenticator codes and complete matching Samsung firmware off the phone. Unlocking and formatting wipe data. Never restore another phone’s EFS.</p><p>${variant === "p3s" && ["2026-12-28", "2026-12-29"].includes(release.date)
+        ? "December 24 and 26 users need a one-time manual update through recovery. From December 28, check Settings → System → System updates."
+        : "Use the first install procedure when coming from One UI or a different ROM."} This project uses its own unofficial update channel. <a href="#guide">Go to installation</a>.</p>`)}
+      ${inspected ? disclosure("root-basics", "shield", "Root options", `<p>Both public builds are unrooted. <a href="#magisk">Magisk</a> patches your matching boot image on the same phone. <a href="#kernelsu">KernelSU Next</a> offers an optional BOOT-only recovery ZIP with a matching restore ZIP. Neither is validated on hardware. Use only one method and prepare for data loss.</p>`) : ""}
+    </section>
+    <section class="panel" aria-labelledby="support-title">
+      <h2 id="support-title">Help & recovery</h2>
+      <p class="intro">${model} · ${release.date}</p>
+      ${disclosure("known-issues", "info", "Testing status and known issues", `${inspected ? `<p><strong>Phone testing pending.</strong> ${status}</p>
+        <p>Use Aperture first. Pixel Camera 11.3 can crash at startup and interrupt Google Photos. If Android restores the incompatible package, remove that version and keep working camera apps. Full-resolution camera mode is unavailable.</p>
+        <p>Wattage is calculated from battery current and voltage. The adapter’s rating can be higher. Play Integrity and payment app support are not guaranteed.</p>` : ""}
+        <p><a href="#notes">Read this build’s changelog</a> for the reported changes.</p>`)}
+      ${disclosure("troubleshooting", "help", "Sideload errors or a failed boot", `<p>If ADB cannot see the device, check the cable, driver and Platform Tools. In recovery choose <b>Apply update → Apply from ADB</b> and confirm <code>adb devices</code> reports sideload. Do not start another transfer if the first is still running.</p>
+        <p>The host percentage can stop near 47%. Wait for recovery’s result. If it rejects the package, stop and verify the model, firmware and full ZIP hash. Never bypass signature checks.</p>
+        <p>If Android fails to start, connect USB and hold Volume Up + Power from power off for recovery. Check which partitions changed before choosing a restore method. Avoid formatting unless ready to erase all data.</p>`)}
+      ${disclosure("rollback", "shield", "Undo root and restore BOOT", rollback)}
+      ${disclosure("stock", "update", "Return to Samsung firmware", `<p>Use a complete official firmware package for the exact Download Mode model and compatible bootloader revision. Restore matching BL, AP, CP and CSC together. Expect data loss. Do not mix files, repartition or downgrade.</p>
+        <p>A tripped Knox warranty bit is permanent. Samsung Pay and Secure Folder may remain unavailable after restoring stock.</p>`)}
+      ${disclosure("report", "notes", "Report a problem", `<p>Include the model, firmware, build date, install method and steps to reproduce it. Mention custom kernels or root modules. For calls include the carrier and audio route. For Android Auto give the head unit and USB or wireless connection.</p>
+        <p>From the project checkout with one authorized ADB device, run the local read-only diagnostic during or just after the problem.</p>
+        ${command("diagnostic", "python3 scripts/check_device.py")}
+        <p>Review the output. Remove phone numbers, identifiers, network names and personal details before sharing. Keep raw logs private.</p>`)}
+    </section>
+  </div>`;
 }
 
 function unavailable(variant, error) {
@@ -261,7 +450,9 @@ export function downloadPage(variant, entry, notes, status) {
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Unofficial Evolution X downloads and installation guide for the ${name} Samsung Galaxy S21 Ultra Exynos (${model}).">
-  <title>Galaxy S21 Ultra · ${model} | Evolution X downloads</title>
+  <title>Unofficial Evolution X · Galaxy S21 Ultra · ${model}</title>
+  <meta property="og:title" content="Unofficial Evolution X for Galaxy S21 Ultra · ${model}">
+  <meta property="og:description" content="Community builds for the ${name} Exynos model. Downloads, checksums and installation guide.">
   <link rel="icon" href="/assets/evolution.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/downloads.css">
@@ -272,11 +463,14 @@ export function downloadPage(variant, entry, notes, status) {
   ${header(!!release)}
   <main id="main">
     ${hero(variant)}
-    <div class="panels">${release ? downloads(variant, release) + guide(variant, release) : unavailable(variant, status !== 200)}</div>
+    ${release ? navigation(release.inspected)
+      + downloads(variant, release) + guide(variant, release)
+      + rootGuide(variant, release) + documentation(variant, release)
+      : `<div class="panels">${unavailable(variant, status !== 200)}</div>`}
   </main>
   <footer>
-    <span>Unofficial Evolution X · ${model} · ${variant}</span>
-    <span>${release ? "Public Android test keys · " : ""}<a href="${PROJECT}/blob/main/docs/HARDWARE_STATUS.md">Known issues ${icon("external", 15)}</a></span>
+    <span>Community build by <a href="${PROJECT}">akshaynexus</a> · ${model} · ${variant}</span>
+    <span>${release && release.date !== "2026-12-29" ? "Public Android test keys · " : ""}${release ? `<a href="#known-issues">Known issues</a>` : `<a href="#guide">Compatibility</a>`}</span>
   </footer>
   <div role="status" class="snack"></div>
 </body>

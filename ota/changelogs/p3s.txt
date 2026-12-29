@@ -1,20 +1,27 @@
-Evolution X 12.5 • Android 17 • 20261228
+Unofficial Evolution X 12.5 • Android 17 • 20261229
 Galaxy S21 Ultra Exynos • SM-G998B and SM-G998B/DS only
-Unofficial • GApps included • December 1, 2026 security patch
+Google apps included • December 1, 2026 security patch
 
-Do not install this ZIP on the Korean SM-G998N. This update checks the model in recovery before writing any partitions.
+Use the G998BXXSJHZC2 bootloader and G998BXXSJHZA6 modem. Do not install this release on the Korean SM-G998N.
 
-If you are on the December 24 or 26 build, back up your data and install this update manually through Evolution X Recovery. The new Updater supports resumable downloads and a SourceForge mirror for future releases.
+Back up your data first. On the December 24 or 26 builds, install the new ZIP manually through Evolution X Recovery. The December 28 build can check for updates in Settings → System → System updates. Use the first-install guide when switching from One UI or another ROM.
 
-Changes
-• Added panel calibration for adaptive brightness and restored the eight call-volume steps. Start at low volume when testing the earpiece.
-• Enabled firmware-assisted SAE for WPA3 hotspots. Reports of failed WPA2 connections still need device testing.
-• Removed persistent CPU boosts and stopped repeated data-modem retries when there is no active SIM.
-• Let Android choose the camera for shortcuts. Aperture is included. The incompatible Pixel Camera version 11.3.038.1034874806.21 is not bundled.
-• Updated USB accessory switching for Android Auto. Car display and wireless projection still need testing.
-• Corrected hardware ID attestation error handling. This does not guarantee a Play Integrity verdict.
+Changes since December 28
+• Corrected lock-screen current and wattage readings by converting Samsung battery units.
+• Restored stock device identity defaults on fresh installs.
+• Includes the earlier adaptive brightness and call-volume fixes.
 
-Host checks passed. Phone and car testing is pending. This release uses the same public Android test key as the December 26 build. Verify the ZIP against the published SHA-256 before installing.
+The lock screen shows battery-side power. Charger settings and charging speed are unchanged. Existing identity settings may persist after an upgrade. No Play Integrity verdict is guaranteed.
 
-SHA-256
-732eef56e3cc5ee171b6cf8f366cf50b4018ea4274bdc9bb3917cb764f4f0325
+Included from December 28
+• Calibrated the light sensor for adaptive brightness and restored eight in-call volume steps.
+• Enabled firmware-assisted SAE for WPA3 hotspots. WPA2 reports still need testing.
+• Stopped repeated data-modem switching attempts without an active SIM and removed persistent CPU boosts.
+• Restored camera app selection for shortcuts. Aperture is included. The unsupported Pixel Camera 11.3 package is excluded.
+• Updated USB accessory switching for Android Auto. Car display behavior still needs verification.
+• Added model checks in recovery and resumable downloads in the Updater.
+
+Host checks passed for the ZIP signature, model checks, recovery files and charging code. Boot, in-place upgrades, charging readings, phone hotspots and Android Auto still need testing on the phone. This build uses public Android test keys. Verify every downloaded file against SHA256SUMS.
+
+ROM SHA-256
+511b9d40619b2bdfeffaab939feae2402086dcb3fcfeaf4caf56053a60430b37

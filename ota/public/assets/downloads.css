@@ -75,12 +75,20 @@ a, button, .switch span, summary {
 .topbar { min-height: 86px; padding: 0 5px; flex-wrap: wrap; gap: 6px }
 .topbar a { color: var(--ink); min-height: 44px }
 .topbar .brand { font-size: 1.42rem; font-weight: 680; gap: 11px; letter-spacing: -.035em }
+.wordmark { display: inline-flex; flex-direction: column; gap: 4px; line-height: 1.05 }
+.unofficial {
+  font-size: .75rem;
+  line-height: 1.1;
+  font-weight: 760;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  color: var(--link);
+}
 :root[data-theme="dark"] .brand img { filter: brightness(1.8) }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) .brand img { filter: brightness(1.8) }
 }
 .topbar nav { margin-left: auto; gap: 24px; font-size: .94rem }
-.guide-link .short { display: none }
 .circle { inline-size: 44px; block-size: 44px; border-radius: 50%; flex: none }
 .theme { background: var(--tint); color: var(--link) }
 .hero {
@@ -156,7 +164,7 @@ h1 { font-size: clamp(2.45rem, 5.25vw, 4rem); letter-spacing: -.038em; margin: 5
 #model-help dt { font-weight: 650 }
 #model-help dd + dt { margin-top: 10px }
 
-/* The release and the guide stay side by side until neither has room for commands. */
+/* Wide panels share a row. Mobile layouts preserve reading order. */
 .panels { display: grid; grid-template-columns: 1.06fr 1fr; gap: 22px; margin-top: 22px; align-items: start }
 .panel {
   background: var(--surface);
@@ -167,9 +175,22 @@ h1 { font-size: clamp(2.45rem, 5.25vw, 4rem); letter-spacing: -.038em; margin: 5
 .heading { gap: 10px; flex-wrap: wrap }
 .heading time { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .93rem; font-weight: 470 }
 .build { display: flex; align-items: center; gap: 17px; margin: 28px 0 24px }
-.build h3 { font-size: 1.49rem; letter-spacing: -.026em }
+.build h3 { font-size: clamp(1.23rem, 2.04vw, 1.48rem); letter-spacing: -.026em }
 .build p { margin-top: 5px; font-size: .94rem; color: var(--muted) }
 .build p span { margin: 0 2px }
+.alpha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  color: var(--on-alert);
+  background: var(--alert);
+  font-size: .87rem;
+  border-radius: 16px;
+}
+.alpha strong { color: inherit }
+.alpha ~ .primary { margin-top: 10px }
 .rosette {
   width: 66px;
   height: 66px;
@@ -213,6 +234,101 @@ code { font: .83rem/1.6 ui-monospace, "SFMono-Regular", Consolas, monospace; ove
 .copy .check, .copied .copy { display: none }
 .copied .check { display: block; color: var(--on-positive) }
 button.copy.copied { background: var(--positive) }
+.files .heading { margin-bottom: 14px }
+.files .heading span { color: var(--muted); font-size: .89rem; font-weight: 520 }
+/* Four destinations share a stable model selection. The active tab has
+   a text indicator as well as color and can be reached with arrow keys. */
+.sections {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--line);
+  margin-top: 8px;
+}
+.sections a {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex: 1;
+  padding: 8px 6px;
+  min-height: 58px;
+  border-radius: 18px 18px 0 0;
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 1.01rem;
+  font-weight: 560;
+}
+.sections a::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  height: 4px;
+  width: 7.5em;
+  max-width: 82%;
+  background: currentColor;
+  border-radius: 6px 6px 0 0;
+  transform: scaleX(0);
+  transition: transform .28s var(--ease);
+}
+.sections a[aria-selected="true"] { color: var(--link); font-weight: 670 }
+.sections a[aria-selected="true"]::after { transform: scaleX(1) }
+.sections a:hover { color: var(--link); background: var(--tint) }
+[data-view] { scroll-margin-top: 76px }
+[data-view][role="tabpanel"] { animation: appear .23s var(--ease) }
+[data-view]:focus-visible { outline: 2px solid var(--accent); border-radius: 26px }
+.files .intro, .docs .intro, .root-options .sub { color: var(--muted); margin: 9px 0 18px; font-size: .96rem }
+.action-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  font-weight: 620;
+  gap: 8px;
+  background: var(--tint);
+  border-radius: 24px;
+  text-decoration: none;
+  margin-top: 12px;
+}
+.action-link:hover { border-radius: 15px }
+.optional-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  font-weight: 550;
+  text-decoration: none;
+}
+.optional-link span { margin-left: auto; font-size: .82rem; color: var(--muted) }
+.optional-link:hover { text-decoration: underline }
+#kernelsu .file span, #ksu-direct .file span { min-width: 0 }
+#kernelsu .file small, #ksu-direct .file small { margin-top: 4px }
+#kernelsu .alpha, #ksu-direct .alpha { align-items: flex-start }
+#root { margin-top: 18px }
+.root-intro { display: flex; align-items: center; gap: 25px; margin: 22px 6px }
+.root-intro h2 { flex: none }
+.root-intro p, .root-risk { font-size: .94rem; color: var(--muted) }
+.root-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start }
+#root .root-options h3 { font-size: 1.4rem; letter-spacing: -.025em }
+.root-platform { margin: 16px 0 12px }
+.root-platform span { font-size: .88rem; padding: 0 6px; text-align: center }
+.root-flashing:has(#root-linux:checked) .odin-root,
+.root-flashing:has(#root-windows:checked) .heimdall-root { display: none }
+.root-risk { display: flex; gap: 12px; padding: 16px 18px; background: var(--alert); color: var(--on-alert); margin-top: 18px; border-radius: 22px }
+.root-risk strong, .root-risk a { color: inherit }
+#root .inside p + p, .root-flashing .command + p, .preparation .file + p { margin-top: 12px }
+.specs { background: var(--soft); padding: 10px 18px; margin: 18px 0; border-radius: 20px }
+.specs div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 7px 0; font-size: .94rem }
+.specs dt { color: var(--muted) }
+.specs dd { font-weight: 610; overflow-wrap: anywhere }
+.docs .inside, #root .inside { font-size: .98rem; line-height: 1.6 }
+.docs summary, #root summary { color: var(--ink); min-height: 62px }
+.docs details[open] > summary, #root details[open] > summary { color: var(--link) }
+.highlights { margin-top: 22px; padding: 17px 19px; border-radius: 20px; background: var(--guide) }
+.highlights ul, #root ol { padding-left: 1.18rem; margin: 9px 0 0 }
+.highlights ul { color: var(--muted); font-size: .93rem; overflow-wrap: anywhere }
+.highlights li + li, #root li + li { margin-top: 7px }
+.highlights li::marker, #root li::marker { color: var(--link); font-weight: 600 }
 .resources { margin-top: 22px }
 details { border-top: 1px solid var(--line) }
 summary {
@@ -351,8 +467,81 @@ footer a { text-decoration: none }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important }
 }
-@media (min-width: 851px) and (min-height: 700px) {
-  .downloads:not(:has(details[open])) { position: sticky; top: 18px }
+/* Use a pair of panels for the active task, with a single column on phones. */
+@media (min-width: 851px) {
+  body { width: min(1280px, 100% - clamp(48px, 8vw, 132px)) }
+  .topbar { min-height: 70px }
+  .topbar .brand { font-size: 1.27rem }
+  .topbar .brand img { width: 20px; height: 30px }
+  .hero { display: flex; align-items: center; justify-content: space-between; padding: 15px 26px 19px; border-radius: 30px; gap: 12px }
+  .device { max-width: 46% }
+  h1 { margin: 5px 0 0; font-size: clamp(2rem, 3vw, 2.75rem) }
+  .eyebrow { font-size: .76rem; letter-spacing: .1em }
+  .hero .phones { width: min(21%, 266px); right: 48%; bottom: -8px }
+  .hero .variants { width: min(45%, 580px); flex: none }
+  .hero .selector-label { margin-bottom: 3px }
+  .hero .model-help { min-height: 38px }
+  .hero .options a { min-height: 64px; padding-block: 8px }
+  .options small { margin-top: 1px }
+  .panels { gap: 20px; margin-top: 20px }
+  .panel { padding: clamp(22px, 2.1vw, 32px); border-radius: 28px }
+  .guide { grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr) }
+  h2 { font-size: 1.5rem }
+  .build { gap: 16px; margin: 21px 0 }
+  .build h3 { font-size: clamp(1.2rem, 1.75vw, 1.45rem) }
+  .build p { font-size: .94rem }
+  .build .rosette { width: 58px; height: 58px }
+  .source { flex-wrap: wrap }
+  .resources { margin-top: 16px }
+  .files .file { padding: 12px 16px; min-height: 56px }
+  .files .file > span { display: flex; align-items: baseline; gap: 3px 16px; flex-wrap: wrap }
+  .files .file small { font-size: .83rem }
+  .highlights { margin-top: 16px }
+  .guide li > div { font-size: .95rem }
+  .guide li + li { margin-top: 20px }
+  .guide .hint { margin-top: 20px }
+  footer { padding-block: 22px }
+}
+@media (min-width: 851px) and (max-height: 850px) {
+  .topbar { min-height: 56px }
+  .hero { padding-block: 7px 12px }
+  .hero .phones { width: 210px }
+  .sections { margin-top: 3px }
+  .sections a { min-height: 50px }
+  .panels { margin-top: 15px; gap: 16px }
+  .panel { padding: 20px 24px }
+  .build { margin: 15px 0 }
+  .build h3 { font-size: 1.22rem }
+  .build p { margin-top: 3px; font-size: .89rem }
+  .primary { min-height: 54px }
+  .digest { padding-block: 1px; min-height: 48px }
+  .source { padding-block: 1px }
+  .highlights { margin-top: 12px; padding: 12px 16px }
+  .highlights ul { font-size: .885rem; line-height: 1.4; margin-top: 6px }
+  .highlights li + li { margin-top: 4px }
+  .guide li + li { margin-top: 14px }
+  .resources { margin-top: 12px }
+  summary, .docs summary, #root summary { min-height: 50px }
+  .files .file { min-height: 50px; padding: 9px 14px }
+  .files .inside { padding-bottom: 15px }
+  footer { padding-block: 15px }
+}
+@media (min-width: 851px) and (max-width: 1149px) {
+  .hero .phones { width: 17%; right: 49%; bottom: 0 }
+  .hero .variants { width: 47% }
+  .build p, .source { font-size: .85rem }
+  .guide { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr) }
+}
+@media (max-width: 980px) and (min-width: 851px) {
+  .hero .phones { display: none }
+  .hero .variants { width: 52% }
+}
+@media (max-width: 850px) {
+  .sections a { flex-direction: column; gap: 3px; font-size: .9rem; min-height: 64px }
+  .root-options { grid-template-columns: 100%; gap: 14px }
+  .root-intro { display: block; margin: 18px 4px }
+  .root-intro p { margin-top: 10px }
+  .root-options section { padding: 20px }
 }
 @media (max-width: 1050px) {
   body { width: calc(100% - 56px) }
@@ -393,11 +582,10 @@ footer a { text-decoration: none }
   body { width: min(520px, 100% - 28px) }
   .topbar { min-height: 68px; padding: 0 6px }
   .topbar .brand { font-size: 1.2rem }
+  .unofficial { font-size: .685rem; letter-spacing: .114em }
   .topbar nav { gap: 2px }
   .topbar nav a { min-width: 43px }
   .topbar nav a span { display: none }
-  .topbar .guide-link { gap: 4px; font-size: .88rem }
-  .guide-link .short { display: inline }
   .theme { margin-left: 5px; width: 40px; height: 40px }
   .hero { padding: 0; border-radius: 27px }
   .device {
@@ -429,7 +617,7 @@ footer a { text-decoration: none }
   .heading time { font-size: .84rem; gap: 5px }
   .heading time svg { width: 16px }
   .build { gap: 12px; margin: 19px 0 }
-  .build h3 { font-size: 1.24rem }
+  .build h3 { font-size: clamp(1.04rem, 4.55vw, 1.24rem) }
   .build p { font-size: .82rem; margin-top: 3px }
   .build p span { margin: 0 }
   .primary { min-height: 56px; font-size: 1.03rem }
@@ -444,7 +632,6 @@ footer a { text-decoration: none }
   .guide li::before { width: 26px; height: 26px; top: -1px; font-size: .88rem }
   .guide p, .guide li > div { font-size: .92rem }
   .guide .command { margin-left: -35px }
-  .guide .platform { margin-left: -35px }
   .switch span { font-size: .91rem; gap: 6px }
   footer { justify-content: center; padding: 22px 0; text-align: center; font-size: .8rem; gap: 6px }
 }
@@ -461,23 +648,30 @@ footer a { text-decoration: none }
   .selector-label h2 { font-size: .84rem }
   .model-help, .source { font-size: .76rem }
   .rosette { width: 46px; height: 46px }
+  .build h3 { font-size: 1rem }
   .build p { font-size: .755rem }
   .primary { padding-inline: 8px; font-size: .94rem; gap: 6px }
   .primary span { font-size: .81rem }
   h2 { font-size: 1.19rem }
   .heading time { font-size: .77rem }
 }
-@media (max-width: 340px) {
-  .guide-link .icon { display: none }
+@media (max-width: 425px) {
+  .sections a { font-size: .8rem; padding-inline: 2px }
+  .root-options section, .docs .panel { padding: 18px }
+  #root summary, .docs summary { font-size: .92rem; gap: 9px }
+  .specs { padding-inline: 12px }
+  .specs div { font-size: .84rem }
 }
 
 /* A larger system font can leave less space than viewport breakpoints suggest. */
 @media (min-width: 651px) {
-  @container (max-width: 36rem) {
+  @container (max-width: 50rem) {
     .phones { display: none }
     .variants { width: 100% }
     .panels { grid-template-columns: minmax(0, 1fr) }
-    .downloads:not(:has(details[open])) { position: static }
+    .hero { flex-wrap: wrap }
+    .hero .device, .hero .variants { width: 100%; max-width: 100% }
+    .root-options { grid-template-columns: minmax(0, 1fr) }
   }
 }
 @container (max-width: 22rem) {
@@ -487,6 +681,8 @@ footer a { text-decoration: none }
   .panel, #model-help, .topbar { overflow-wrap: anywhere }
 }
 @container (max-width: 17rem) {
+  .sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .sections a { overflow-wrap: anywhere }
   .topbar { padding-block: 10px }
   .topbar nav { width: 100% }
   .phones { display: none }

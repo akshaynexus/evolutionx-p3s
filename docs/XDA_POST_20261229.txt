@@ -1,0 +1,254 @@
+[CENTER][SIZE=6][B]Evolution X 12.5 | Android 17[/B][/SIZE]
+[SIZE=5]Samsung Galaxy S21 Ultra 5G (Exynos 2100)[/SIZE]
+[B]Unofficial • 29 December 2026 • GApps included[/B]
+
+[B][URL='https://evolutionx.appaiproxy.com/']Download from the project CDN[/URL] • [URL='https://sourceforge.net/projects/evolutionx-p3s/files/']SourceForge[/URL][/B]
+[URL='https://evolutionx.appaiproxy.com/p3s']Global • SM-G998B / DS[/URL]  |  [URL='https://evolutionx.appaiproxy.com/p3sks']Korea • SM-G998N • Alpha[/URL][/CENTER]
+
+I've uploaded the December 29 builds for both variants. [B]I haven't tested either build on a phone yet.[/B] This is the first Korean alpha. I used existing Exynos 2100 device support as a reference, and I haven't confirmed that the SM-G998N boots.
+
+Feel free to wait until I've tested the update myself. If you'd like to try it now, please back up first and check the product name in Samsung Download Mode.
+
+[B]Choose your model carefully[/B]
+[LIST]
+[*][B]Global / International[/B] — SM-G998B and SM-G998B/DS use [B]p3s[/B].
+[*][B]Korea • Alpha[/B] — SM-G998N uses [B]p3sks[/B]. It has its own firmware, recovery and ROM.
+[/LIST]
+[B]Never mix the two sets of files.[/B] Both phones can report p3s in Android. Snapdragon models, S21, S21+ and S21 FE are unsupported.
+
+[SIZE=5][B]What's changed since December 24[/B][/SIZE]
+[LIST]
+[*]Adjusted the light sensor calibration for adaptive brightness and restored eight earpiece volume steps during calls.
+[*]Corrected the units used for lock screen charging current and power. The wattage is calculated from battery current and voltage.
+[*]Enabled firmware-assisted authentication for WPA3 hotspots. WPA2 still needs testing.
+[*]Stopped repeated data modem switch attempts when there's no active SIM and removed persistent CPU boosts.
+[*]Restored camera selection for shortcuts. Aperture is included. The incompatible Pixel Camera 11.3 build is excluded.
+[*]Updated USB accessory switching for Android Auto. I still need to check projection on a car display.
+[*]Restored Samsung identity defaults on fresh installs. No Play Integrity result is guaranteed.
+[*]Added model checks in recovery and resumable downloads in the unofficial Updater.
+[*]Added the Korean alpha with SM-G998N vendor files, a Korean device tree overlay and a single-SIM configuration.
+[/LIST]
+
+[SIZE=5][B]Build details[/B][/SIZE]
+[LIST]
+[*][B]Maintainer[/B] — [URL='https://github.com/akshaynexus']akshaynexus[/URL]
+[*][B]ROM[/B] — Evolution X 12.5 • Android 17 • GApps included
+[*][B]Security patch[/B] — 1 December 2026
+[*][B]SELinux[/B] — Configured for Enforcing
+[*][B]Kernel[/B] — FloppyKernel 5.4.305 Vanilla with p3s changes
+[*][B]Signing[/B] — Public Android test keys. Both builds ship unrooted.
+[/LIST]
+
+[SIZE=5][B]What worked on the earlier Global build[/B][/SIZE]
+[LIST]
+[*]Wi-Fi on 2.4 GHz and 5 GHz, Bluetooth and Always On Display
+[*]Ultrasonic fingerprint enrollment, lock screen unlock and unlock directly from AOD
+[*]S Pen input and haptics
+[*]Dolby Atmos and Samsung SoundBoosterPlus
+[*]Camera access to all lenses
+[/LIST]
+
+[SIZE=5][B]Known issues and testing needed[/B][/SIZE]
+[LIST]
+[*]The [URL='https://news.samsung.com/us/samsung-galaxy-s21-ultra-unpacked-2021-ultimate-smartphone-experience-designed-epic/']108 MP[/URL] main camera's full-resolution mode remains unavailable.
+[*]Both December 29 builds still need on-device testing. Please check adaptive brightness, call volume, phone hotspots, battery drain, charging readings and Android Auto.
+[*]VoLTE and VoWiFi use PhhIms. I haven't been able to test them with an active SIM. NFC also needs checking on these builds.
+[*]The Korean alpha needs a first boot report, then SIM, calls, mobile data, fingerprint, camera and NFC tests.
+[/LIST]
+
+[SIZE=5][B]Before you flash[/B][/SIZE]
+
+[B]Unlocking the bootloader and formatting data both wipe the phone.[/B] Back up files and authenticator codes off the device. Custom software can permanently trip the [URL='https://docs.samsungknox.com/admin/knox-platform-for-enterprise/faqs/faq-115013719548.htm/']Knox Warranty Bit[/URL]. Samsung Pay and Secure Folder may remain unavailable after returning to stock. Keep a complete copy of your model's stock firmware. Do not relock the bootloader while using a custom ROM.
+
+[SIZE=5][B]Global downloads • 29 December 2026[/B][/SIZE]
+[B]SM-G998B and SM-G998B/DS only[/B] • p3s
+Required bootloader [B]G998BXXSJHZC2[/B] • Modem [B]G998BXXSJHZA6[/B]
+
+[B][URL='https://evolutionx.appaiproxy.com/p3s']Download page and installation guide[/URL][/B] • [URL='https://sourceforge.net/projects/evolutionx-p3s/files/p3s/v12.5-20261229-p3s/']SourceForge mirror[/URL]
+[LIST]
+[*][URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/EvolutionX-17.0-20261229-p3s-12.5-Unofficial.zip']Full ROM ZIP on the CDN (2.86 GiB)[/URL] • [URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/SHA256SUMS']SHA-256 checksums[/URL] • [URL='https://evolutionx.appaiproxy.com/changelogs/p3s.txt']Changelog[/URL]
+[*][B]Windows / Odin[/B] — [URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/recovery-vbmeta-odin.tar']recovery-vbmeta-odin.tar[/URL]
+[*][B]Linux / Heimdall[/B] — [URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/recovery.img']recovery.img[/URL] and [URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/vbmeta.img']vbmeta.img[/URL]
+[*][B]Advanced files[/B] — [URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/boot.img']boot.img[/URL] • [URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/vendor_boot.img']vendor_boot.img[/URL] • [URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/dtbo.img']dtbo.img[/URL]
+[/LIST]
+[B]Global ROM ZIP SHA-256[/B]
+[CODE]511b9d40619b2bdfeffaab939feae2402086dcb3fcfeaf4caf56053a60430b37[/CODE]
+
+[SIZE=5][B]Korean downloads • Alpha • 29 December 2026[/B][/SIZE]
+[B]SM-G998N only • First boot unconfirmed[/B] • p3sks
+Required KOO bootloader [B]G998NKSSCHZA9[/B] • Modem [B]G998NKOSCHZA5[/B]
+
+[B][URL='https://evolutionx.appaiproxy.com/p3sks']Download page and installation guide[/URL][/B] • [URL='https://sourceforge.net/projects/evolutionx-p3s/files/p3sks/v12.5-20261229-p3sks/']SourceForge mirror[/URL]
+[LIST]
+[*][URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/EvolutionX-17.0-20261229-p3sks-12.5-Unofficial.zip']Full ROM ZIP on the CDN (2.86 GiB)[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/SHA256SUMS']SHA-256 checksums[/URL] • [URL='https://evolutionx.appaiproxy.com/changelogs/p3sks.txt']Changelog[/URL]
+[*][B]Windows / Odin[/B] — [URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/recovery-vbmeta-odin.tar']recovery-vbmeta-odin.tar[/URL]
+[*][B]Linux / Heimdall[/B] — [URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/recovery.img']recovery.img[/URL] and [URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/vbmeta.img']vbmeta.img[/URL]
+[*][B]Advanced files[/B] — [URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/boot.img']boot.img[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/vendor_boot.img']vendor_boot.img[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/dtbo.img']dtbo.img[/URL]
+[/LIST]
+[B]Korean ROM ZIP SHA-256[/B]
+[CODE]91e4f0e587c8f5b9ddfad91262d757901d675f37985d4e3b1951d33ad2f4b67c[/CODE]
+
+[SIZE=5][B]Installation[/B][/SIZE]
+
+Both hosts provide complete ZIPs. Download one copy and verify the SHA-256 of each file before flashing. The ROM doesn't update your bootloader or modem. Check both first. [B]GApps are included.[/B] The extra partition images are unnecessary for a normal install or update.
+
+[SPOILER="Verify the downloads on Windows or Linux"]
+Keep each model's files in a separate folder on your computer. Download SHA256SUMS from the same release. Compare the ZIP with the hash above and check each additional file against the list. Stop on any mismatch.
+
+[B]PowerShell[/B]
+[CODE]Get-FileHash *.zip,*.img,*.tar -Algorithm SHA256 | Format-List[/CODE]
+[B]Linux[/B]
+[CODE]sha256sum -c --ignore-missing SHA256SUMS[/CODE]
+Check that every file you plan to use says OK. The ROM uses public test keys, so its signature alone can't identify the publisher.
+[/SPOILER]
+
+[B]From One UI or another ROM • Clean install[/B]
+[LIST=1]
+[*]Back up your data, unlock the bootloader and confirm the model in Download Mode.
+[*]Use your model's recovery and vbmeta. In Odin select the recovery TAR under AP and turn off Auto Reboot. On Linux use both recovery.img and vbmeta.img with Heimdall. Leave Re-Partition off.
+[*]Boot directly into Evolution X Recovery.
+[*]Choose Factory reset → Format data/factory reset. This erases user data.
+[*]Choose Apply update → Apply from ADB and sideload the complete ROM ZIP for your model.
+[*]Wait for recovery to confirm success, then choose Reboot system now. Stop on any model, firmware, checksum or signature error.
+[/LIST]
+
+[SPOILER="First install in detail • Download Mode, recovery and ADB"]
+Install [URL='https://developer.android.com/tools/releases/platform-tools']Android Platform Tools[/URL] on your computer. Check the required firmware above. If your bootloader is locked, enable OEM unlocking and follow Samsung's unlock prompts. Unlocking wipes the phone. Stop if the bootloader or Knox Guard restricts custom images.
+
+[B]Download Mode[/B] — Turn the phone off. Hold Volume Up and Volume Down together while connecting the USB cable to your computer. Press Volume Up once at the warning. Verify the product name.
+
+[B]Windows[/B] — Install the [URL='https://developer.samsung.com/android-usb-driver']Samsung USB driver[/URL]. In Odin, confirm ID:COM lights up. Select your model's recovery-vbmeta-odin.tar under AP only. Turn off Auto Reboot and leave Re-Partition off. Click Start and wait for PASS.
+
+[B]Linux[/B] — Confirm the RECOVERY and VBMETA partition names. In a fresh Download Mode session, run
+[CODE]heimdall flash --RECOVERY recovery.img --VBMETA vbmeta.img --no-reboot[/CODE]
+If you just ran heimdall print-pit --no-reboot and are continuing the same session, add --resume after flash.
+
+[B]Boot straight into recovery[/B] — Leave USB connected. Hold Volume Down + Power until the screen goes black. Immediately switch to Volume Up + Power and hold until Evolution X Recovery opens. For a clean install, format data. Choose Apply update → Apply from ADB.
+
+Run only the command for your phone from the directory containing the verified ZIP.
+
+[B]Global • SM-G998B or SM-G998B/DS[/B]
+[CODE]adb sideload EvolutionX-17.0-20261229-p3s-12.5-Unofficial.zip[/CODE]
+[B]Korea • SM-G998N only[/B]
+[CODE]adb sideload EvolutionX-17.0-20261229-p3sks-12.5-Unofficial.zip[/CODE]
+
+The computer can stop near 47%. Check the result on the phone before rebooting. Never bypass recovery's model or signature checks.
+[/SPOILER]
+
+[B]Already using my Global build?[/B]
+[LIST]
+[*][B]December 24 or 26[/B] — Back up, boot into Evolution X Recovery and manually sideload the verified Global ZIP once to get the new Updater. Skip formatting for a compatible in-place update.
+[*][B]December 28[/B] — Check Settings → System → System updates, or sideload the verified Global ZIP through recovery.
+[/LIST]
+This project uses its own unofficial update channels. The Korean alpha is a first release. Do not use the Global update path on an SM-G998N.
+
+[SIZE=5][B]Optional root • Experimental[/B][/SIZE]
+
+Both builds ship unrooted. [B]Test normal boot, calls, Wi-Fi and encrypted data first.[/B] Neither root method has been tested on these builds. Choose one method. Keep your original boot.img, the full ROM, recovery and a backup on a computer. Root can affect payments, banking apps and updates.
+
+[SPOILER="Magisk v31.1 • Patch your own BOOT and use Odin or Heimdall"]
+These steps are for an unlocked phone already running the matching December 29 Evolution X build. For stock One UI, see the [URL='https://topjohnwu.github.io/Magisk/install.html#samsung-devices']official Samsung firmware procedure[/URL]. Flashing stock AP over Evolution X replaces the ROM.
+
+[LIST=1]
+[*]Get the matching boot.img above. Verify its SHA-256 and keep an untouched copy. Save [URL='https://github.com/akshaynexus/evolutionx-p3s/blob/main/scripts/check_boot.py']check_boot.py[/URL] in the same directory. Use Python 3.10 or newer.
+[*]Install the standard [URL='https://github.com/topjohnwu/Magisk/releases/tag/v31.1']Magisk v31.1 APK[/URL] on the phone you're rooting. Confirm Ramdisk says Yes. Never use a shared patched image.
+[*]Enable USB debugging temporarily. Authorize your computer. Confirm adb devices lists only this phone, then run [ICODE]adb push boot.img /sdcard/Download/evox-boot.img[/ICODE].
+[*]In Magisk choose Install → Patch firmware / image → Select from storage. Select evox-boot.img and leave Recovery Mode off.
+[*]Replace OUTPUT.img with the exact filename shown by Magisk. Run [ICODE]adb shell sha256sum /sdcard/Download/OUTPUT.img[/ICODE] and [ICODE]adb pull /sdcard/Download/OUTPUT.img magisk-patched.img[/ICODE]. Compare the phone hash to the patched image hash below. Stop on any error or mismatch.
+[/LIST]
+
+[B]Windows • Odin[/B]
+Use the commands for your model. The first command prepares an original BOOT rollback TAR. The second checks the patched copy and creates a separate TAR. This tool runs locally and never flashes your phone.
+
+[B]Global only[/B]
+[CODE]py -3 check_boot.py p3s boot.img --odin
+py -3 check_boot.py p3s boot.img --patched magisk-patched.img --odin
+tar.exe -tf p3s-20261229-magisk-boot.tar[/CODE]
+[B]Korean only[/B]
+[CODE]py -3 check_boot.py p3sks boot.img --odin
+py -3 check_boot.py p3sks boot.img --patched magisk-patched.img --odin
+tar.exe -tf p3sks-20261229-magisk-boot.tar[/CODE]
+
+Confirm the TAR lists exactly one file named boot.img. Enter Download Mode and confirm your model. In Odin select the matching [B]magisk-boot.tar[/B] file under AP only. Leave BL, CP, CSC and USERDATA empty. Turn off Auto Reboot and Re-Partition. Start and wait for PASS. Do not use the recovery TAR here.
+
+[B]Linux • Heimdall[/B]
+For Global, run [ICODE]python3 check_boot.py p3s boot.img --patched magisk-patched.img[/ICODE]. For Korea, use [ICODE]python3 check_boot.py p3sks boot.img --patched magisk-patched.img[/ICODE].
+
+Enter Download Mode. Recheck the model, run [ICODE]heimdall detect[/ICODE] and [ICODE]heimdall print-pit --no-reboot[/ICODE]. Confirm BOOT maps to boot.img. Stop on a mismatch. Never write a PIT. If continuing directly after that PIT read, run
+[CODE]heimdall flash --resume --BOOT magisk-patched.img --no-reboot[/CODE]
+Omit --resume in a fresh session. Leave recovery, vendor_boot and vbmeta alone.
+
+[B]After a successful flash[/B] — Hold Volume Down + Power until the screen goes black. Release both to boot Android. Open Magisk, complete setup and check the installed version after a reboot. Keep modules disabled initially. Confirm [ICODE]adb shell getenforce[/ICODE] says Enforcing and disable USB debugging when finished.
+[/SPOILER]
+
+[SPOILER="KernelSU Next • Optional install and restore ZIPs"]
+[B]Experimental. Neither method has been tested on a phone.[/B] This optional update changes BOOT only. Skip it for normal installs. The ROM and OTA channel stay unrooted. Use only the exact December 29 release for your model. The SM-G998N alpha has no confirmed first boot.
+
+[B]SM-G998B / DS[/B]
+[URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/kernelsu-next/SM-G998B-20261229-KernelSU-Next.zip']Install ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/kernelsu-next/SM-G998B-20261229-restore-boot.zip']Restore ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/kernelsu-next/SHA256SUMS']KernelSU checksums[/URL] • [URL='https://sourceforge.net/projects/evolutionx-p3s/files/p3s/v12.5-20261229-p3s/kernelsu-next/']SourceForge mirror[/URL]
+Install [ICODE]adb sideload SM-G998B-20261229-KernelSU-Next.zip[/ICODE]
+Restore [ICODE]adb sideload SM-G998B-20261229-restore-boot.zip[/ICODE]
+
+[B]SM-G998N (alpha)[/B]
+[URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SM-G998N-20261229-KernelSU-Next.zip']Install ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SM-G998N-20261229-restore-boot.zip']Restore ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SHA256SUMS']KernelSU checksums[/URL] • [URL='https://sourceforge.net/projects/evolutionx-p3s/files/p3sks/v12.5-20261229-p3sks/kernelsu-next/']SourceForge mirror[/URL]
+Install [ICODE]adb sideload SM-G998N-20261229-KernelSU-Next.zip[/ICODE]
+Restore [ICODE]adb sideload SM-G998N-20261229-restore-boot.zip[/ICODE]
+
+[LIST=1]
+[*]Test the unmodified ROM first. Remove Magisk and other custom kernels. Confirm model and firmware in the guide above. Keep an off-device backup.
+[*]Save both ZIPs and the separate KernelSU checksum list for your model in a new folder. Verify both ZIPs against SHA-256. These files use public test keys.
+[*]Open the matching Evolution X Recovery and choose Apply update → Apply from ADB. Connect just this phone. Run the install command for your model. The ZIP checks the model, bootloader and starting BOOT, vendor_boot and dtbo. Stop on any rejection or signature warning. Reboot only after recovery reports success.
+[*]After a successful boot, install the [URL='https://github.com/KernelSU-Next/KernelSU-Next/releases/tag/v3.4.2']standard KernelSU Next v3.4.2 Manager[/URL] (33355). Verify the driver, enforcing SELinux, calls, data, Wi-Fi, fingerprint and cameras. If Manager reports Unsupported, restore the original BOOT.
+[*]To undo this exact modification, use Apply update → Apply from ADB again and run only the matching restore command. Verify a clean boot before updating Android.
+[/LIST]
+[B]Odin TARs and raw BOOT images[/B] — [URL='https://evolutionx.appaiproxy.com/p3s#ksu-direct']Global[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks#ksu-direct']Korea[/URL]. Direct writes skip the ZIP checks. Never use them to override a rejected ZIP.
+
+The driver and 284 indexed vendor modules passed build-host checks. Install and rollback passed Android host simulation only. The driver needs a kernel rebuild on Linux 5.4. Rebuilding Android is unnecessary for these packages. [URL='https://github.com/akshaynexus/evolutionx-p3s/blob/main/docs/KERNELSU.md']Source build, compatibility and rollback[/URL]
+[/SPOILER]
+
+[SIZE=5][B]Recovery and troubleshooting[/B][/SIZE]
+[SPOILER="Removing root, updating or recovering from a bootloop"]
+[LIST]
+[*]If Magisk works, use its complete uninstall option and confirm a normal boot before updating.
+[*]If only BOOT changed and Android won't boot, use your verified original BOOT for the installed model and release. For KernelSU use the matching restore ZIP above. For Magisk use the saved original-boot.tar in Odin AP or the original boot.img with Heimdall in Download Mode. This rollback still needs a physical test.
+[*]If you replaced the kernel and modules, restore the complete matching unmodified ROM through recovery. Never mix individual stock Samsung partitions into a custom installation.
+[*]The full update rewrites BOOT. Boot the new release unmodified before considering root again. Never reuse a previous patched image.
+[*]If recovery rejects the ZIP, stop. Recheck model, firmware, download and signature. For a full return to stock, use the matching official BL, AP, CP and CSC together. Expect data loss. Do not downgrade the bootloader.
+[/LIST]
+[/SPOILER]
+
+[B]Reference docs[/B] — [URL='https://github.com/akshaynexus/evolutionx-p3s/blob/main/docs/INSTALL.md']Install and restore[/URL] • [URL='https://github.com/akshaynexus/evolutionx-p3s/blob/main/docs/INSTALL.md#optional-root']Magisk[/URL] • [URL='https://github.com/akshaynexus/evolutionx-p3s/blob/main/docs/KERNELSU.md']KernelSU Next build guide[/URL] • [URL='https://github.com/akshaynexus/evolutionx-p3s/blob/main/docs/HARDWARE_STATUS.md']Testing status[/URL]
+
+[SIZE=5][B]Bug reports[/B][/SIZE]
+
+Please reply with your exact model, firmware, build date, installation method and steps to reproduce the issue. Mention any root modules or custom kernel. For calls, include your country, carrier and whether you used the earpiece, speaker or Bluetooth. For Android Auto, include the car or head unit and whether you connected by USB or wirelessly. Remove phone numbers, device identifiers, Wi-Fi names and other personal details before sharing logs.
+
+[SIZE=5][B]Source code[/B][/SIZE]
+[LIST]
+[*][URL='https://github.com/Evolution-X/manifest/tree/cnb']Evolution X ROM source (cnb)[/URL]
+[*][URL='https://github.com/EvolutionXS21UE/kernel_samsung_universal2100/tree/3203d47eb2ff140d9e1ed2859c48bd86efcbba4e']Kernel source for both December 29 builds[/URL]
+[*][URL='https://github.com/EvolutionXS21UE/device_samsung_p3s/tree/463884cbc7b5ca6be252b7bb0b85060ad62142ce']Galaxy S21 Ultra device tree[/URL] • [URL='https://github.com/EvolutionXS21UE/device_samsung_p3s/tree/463884cbc7b5ca6be252b7bb0b85060ad62142ce/korea']Korean variant support[/URL]
+[*][URL='https://github.com/EvolutionXS21UE/device_samsung_universal2100-common/tree/3316a59c442e4ecc91b4935b0718df6bff399b5f']Common device tree (universal2100-common)[/URL]
+[*][URL='https://github.com/EvolutionXS21UE/hardware_samsung/tree/abd9d2ad51489f17ac8c8dbce6dd70cbd00df938']Samsung hardware[/URL]
+[*][URL='https://github.com/EvolutionXS21UE/hardware_samsung_slsi-linaro_exynos/tree/ea2a09285df7c9a13f718abaaa32c6abb37e1a60']Exynos hardware[/URL]
+[*][URL='https://github.com/EvolutionXS21UE/device_samsung_slsi_sepolicy/tree/4c196749f0dd32110ed2fd001a8c6e604f4178d9']Samsung SLSI SELinux policies[/URL]
+[*][URL='https://github.com/akshaynexus/evolutionx-p3s']Build scripts, manifests, patches and documentation[/URL]
+[*][URL='https://github.com/EvolutionXS21UE']All device-related repositories[/URL]
+[/LIST]
+
+[SIZE=5][B]Credits and acknowledgements[/B][/SIZE]
+
+A special thanks to [B][USER=12869735]@jonte1809[/USER][/B] for his work on [URL='https://github.com/jonte1809/lineage24-p3s']LineageOS 24.0 for the Galaxy S21 Ultra[/URL]. His work bringing Android 17 to this device made porting Evolution X much easier and saved me a considerable amount of time.
+
+[LIST]
+[*][B][URL='https://github.com/Evolution-X']Evolution X Team[/URL][/B] — ROM source and features
+[*][B][URL='https://github.com/LineageOS']LineageOS Team[/URL][/B] — Android platform, hardware support and SELinux policies
+[*][B][URL='https://github.com/sino-Git379/android_device_samsung_p3s']sino-Git379[/URL][/B] — Original p3s device tree
+[*][B][URL='https://github.com/exy2100']exy2100[/URL][/B] — Common device trees, vendor trees and Exynos hardware support
+[*][B][URL='https://github.com/salvogiangri/UN1CA/commit/653461ec0129b2c60e3933e119d9e6542efe4a80']UN1CA contributors[/URL][/B] — Reference for Korean Exynos 2100 support
+[*][B][URL='https://github.com/FlopKernel-Series/flop_exynos2100_kernel']FlopKernel-Series[/URL][/B] — FloppyKernel for Exynos 2100
+[*][B][URL='https://github.com/krazey/ims']krazey[/URL][/B] — Open-source VoLTE and VoWiFi IMS implementation
+[*][B][URL='https://github.com/Macktherealonereally']Macktherealonereally[/URL][/B] — Exynos hardware and device tree fixes
+[*][B][URL='https://github.com/exy2100/android_hardware_samsung_slsi-linaro_exynos/commit/92e2a5380c42e68f0bd9dfba613ef7c504b8afd1']mst8981[/URL][/B] — Exynos EPIC AIDL implementation
+[*][B][URL='https://github.com/exy2100/android_device_samsung_slsi_sepolicy/commit/776eaec37c8306245d3543704159ab8f2776f6ef']Atakan[/URL][/B] — Fingerprint SELinux fix
+[/LIST]
