@@ -1,6 +1,8 @@
 """Exercise the CDN keyring integration without accessing a real vault or account."""
 from contextlib import redirect_stdout
 import io
+from pathlib import Path
+import tempfile
 import os
 import subprocess
 import sys
@@ -14,7 +16,9 @@ class CdnAccessTests(unittest.TestCase):
     def setUp(self):
         self.saved = {"account": "a" * 32, "worker": "mock-worker-secret",
                       "r2": "mock-key-id\nmock-secret-access-key"}
-        self.real_environment = patch.dict(os.environ, {"PATH": "/usr/bin", "HOME": "/tmp"}, clear=True)
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.real_environment = patch.dict(os.environ, {"PATH": "/usr/bin", "HOME": directory.name}, clear=True)
         self.real_environment.start()
         self.addCleanup(self.real_environment.stop)
         self.run = patch.object(subprocess, "run", side_effect=self.secret_tool)
@@ -58,6 +62,47 @@ class CdnAccessTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Missing or locked worker"):
             cdn.deploy()
         self.assertTrue(all(call.args[0][0] == "secret-tool" for call in self.command.call_args_list))
+
+    def test_systemd_rotation_is_atomic_and_keeps_plaintext_off_disk(self):
+        calls = []
+
+        def fake(group, action, data):
+            calls.append((group, action))
+            return bytes(byte ^ 0xa5 for byte in data)
+
+        path = cdn.encrypted_path("r2")
+        with patch.object(cdn, "systemd_creds", side_effect=fake):
+            out = io.StringIO()
+            with redirect_stdout(out), patch.object(sys, "stdin", io.StringIO("mock-id\nmock-secret\n")):
+                cdn.store("r2", systemd=True)
+            self.assertNotIn("mock-", out.getvalue())
+            self.assertTrue(path.is_relative_to(Path.home()))
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            protected = path.read_bytes()
+            self.assertNotIn(b"mock-", protected)
+            self.assertEqual(cdn.keyring("r2")["AWS_SECRET_ACCESS_KEY"], "mock-secret")
+            with patch.object(cdn, "systemd_creds", side_effect=[b"encrypted", b"mismatch"]):
+                with self.assertRaisesRegex(RuntimeError, "Previous entry retained"):
+                    cdn.save_encrypted("r2", ["new-key", "new-secret"])
+            self.assertEqual(path.read_bytes(), protected)
+            self.assertEqual(calls[:2], [("r2", "encrypt"), ("r2", "decrypt")])
+            self.command.assert_not_called()
+
+    def test_systemd_has_no_prompt_or_credential_arguments(self):
+        self.command.side_effect = None
+        self.command.return_value = subprocess.CompletedProcess([], 0, b"output")
+        for action, required in (("encrypt", "--with-key=host"), ("decrypt", "--refuse-null")):
+            self.assertEqual(cdn.systemd_creds("r2", action, b"input"), b"output")
+            cmd = self.command.call_args.args[0]
+            self.assertEqual(cmd[0], "systemd-creds")
+            self.assertIn("--no-ask-password", cmd)
+            self.assertIn(required, cmd)
+            self.assertNotIn("input", " ".join(cmd))
+            self.assertEqual(self.command.call_args.kwargs["input"], b"input")
+        self.command.return_value = subprocess.CompletedProcess([], 1, stdout=b"", stderr=b"mock-secret")
+        with self.assertRaises(RuntimeError) as failed:
+            cdn.systemd_creds("r2", "decrypt", b"input")
+        self.assertNotIn("mock-secret", str(failed.exception))
 
     def test_deploy_only_loads_the_worker_entry_and_account(self):
         os.environ.update(AWS_SECRET_ACCESS_KEY="unrelated", AKCODE_PROGRESS_TOKEN="unrelated")

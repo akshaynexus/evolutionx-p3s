@@ -11,9 +11,11 @@ The [Worker](../ota/worker.mjs) serves the website and the phone Updater on [evo
 
 Both models report `p3s` to Android. Validate the variant in the URL, ZIP name and release record before presenting any files. An empty channel shows compatibility information only. A read error or an inconsistent record shows a retry page with HTTP 503.
 
-The full ROM ZIP comes from the selected feed. The matching SourceForge folder supplies `SHA256SUMS`, the Windows Odin archive and the two Linux images. Keep those files together when publishing. The [on-page guide](../ota/downloads.mjs) follows [INSTALL.md](INSTALL.md) and the firmware bases in [RELEASING.md](RELEASING.md). Check them together when the firmware, signing keys or update procedure changes.
+Each page renders **Downloads**, **Install**, **Root** and **Docs** in HTML. A reader can switch sections with the keyboard, keep the current section when changing models, follow a fragment link, or read the guides with JavaScript disabled. The desktop layout keeps the ROM beside matching device files. On smaller screens the same panels stack in reading order.
 
-During the December rollout the web page offers the verified [December 28 international package](https://sourceforge.net/projects/evolutionx-p3s/files/p3s/v12.5-20261228-p3s/) when the feed still names the exact December 26 ZIP, size and SHA-256. This exception affects only the website. A new or empty feed disables it automatically. Remove the exception and its test after promotion. If the package must be withdrawn before promotion, remove the exception as well.
+Both December 29 releases are untested on hardware. The SM-G998N build is an alpha with first boot unconfirmed. The main download and phone update APIs always point to the unrooted ROM. The optional KernelSU section only appears for an exact, inspected ROM SHA-256. [International](https://evolutionx.appaiproxy.com/p3s#kernelsu) and [Korean](https://evolutionx.appaiproxy.com/p3sks#kernelsu) packages live under each release’s separate `kernelsu-next/` folder. The Worker checks the [allowlist and object hashes](../ota/kernelsu.json) before serving those files.
+
+Keep the [rendered guide](../ota/downloads.mjs), [installation instructions](INSTALL.md), [KernelSU guide](KERNELSU.md), [release process](RELEASING.md) and [XDA post](XDA_POST_20261229.txt) consistent. Firmware, hashes, release date and model guards must match the actual ROM when adding another file set.
 
 ## Save access once
 
@@ -28,18 +30,20 @@ Use separate credentials for each task. The account ID is an identifier shared b
 
 Only `account` and `worker` are needed to deploy the website. The current Worker reads R2 through the `ROM` binding. Leave the bucket private. An unchanged custom domain needs no route edit. Changing the domain or routes also requires Workers Routes Write for the affected zone. Avoid a global API key.
 
-On Linux, unlock the login keyring and install [secret-tool](https://manpages.debian.org/unstable/libsecret-tools/secret-tool.1.en.html). Run each required command from the repository root in a private terminal. Values are entered at hidden prompts. Repeating a store command replaces that entry. Save the two R2 fields together when rotating a key.
+On a Linux host with systemd user credentials, store the account ID and R2 pair once. Only store a Worker token if you use token-based site deployment. A current Wrangler sign-in can deploy the site without that extra token. Run only the commands for entries that are missing or need rotation.
 
 ```bash
-python3 scripts/cdn_access.py store account
-python3 scripts/cdn_access.py store worker
-python3 scripts/cdn_access.py store r2
 python3 scripts/cdn_access.py status
+python3 scripts/cdn_access.py store account --systemd
+python3 scripts/cdn_access.py store r2 --systemd
+python3 scripts/cdn_access.py store worker --systemd
 ```
 
-Status reports availability only. The helper uses the local Secret Service with public attributes `service=evolutionx.appaiproxy.com` and `usage=account`, `worker` or `r2`. It does not sync to other computers. Keep a backup in a trusted password manager, especially the R2 secret shown when creating the pair. Replace expired or revoked credentials. Never paste secrets into chat, command arguments, build logs or repository files.
+Enter values at the hidden prompts. The helper verifies an encrypt/decrypt round trip, then replaces each complete entry atomically in `~/.config/evolutionx-p3s/credentials`. It stores only encrypted bytes with mode 0600. These credentials are tied to the user and host. Keep a separate password-manager backup. The helper checks systemd before requesting input, so an unavailable service does not leave a prompt waiting for a desktop unlock.
 
-For a tested, separately approved ROM release, prefix the usual [publication command](RELEASING.md#publish) with `EVO_CDN_KEYRING=1` to let `scripts/ota.py` pass only the saved R2 pair to boto3. Existing CI environments can keep using their configured account ID and boto3 credentials. Neither mode needs a Worker API token for ROM uploads.
+A desktop user can use [Secret Service](https://manpages.debian.org/unstable/libsecret-tools/secret-tool.1.en.html) by installing `secret-tool`, unlocking the keyring and omitting `--systemd`. Existing encrypted entries take priority. Status reports availability without printing values.
+
+For [approved uploads](RELEASING.md#publish), set only the lookup flag in the shell. For Fish, run `set -Ux EVO_CDN_KEYRING 1` once. For Bash, add `export EVO_CDN_KEYRING=1` to `~/.bashrc`. Keep API keys and SSH keys out of profiles, chat, command arguments and build logs. CI can use its own secret manager and boto3 credentials. SourceForge uses a separate authenticated SSH identity.
 
 ## Check and deploy the site
 
@@ -63,7 +67,7 @@ After reviewing the dry run and approving a website deployment, run the followin
 PATH="$qa/node_modules/.bin:$PATH" python3 scripts/cdn_access.py deploy
 ```
 
-Check both model pages, a stylesheet, each feed, release notes and a ZIP byte range on the custom hostname. See the [endpoint table](RELEASING.md#update-service). An unpublished model should have no file links. Check Android Updater separately before promoting a new ZIP.
+An existing account session can instead use `"$qa/node_modules/.bin/wrangler" deploy --keep-vars --config ota/wrangler.jsonc` for the approved deployment. Check both model pages, CSS and JS, the two feeds, release notes and the [API views](RELEASING.md#update-service). Check binary availability with HTTP HEAD, preserving HEAD across mirror redirects. Compare the local hashes, R2 metadata and the remote rsync checksum results. Never pull a ROM back to the build machine just to verify a transfer. Test Updater on hardware separately.
 
 ## Assets and credits
 

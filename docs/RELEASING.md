@@ -59,32 +59,47 @@ Include the [December 24 follow-up checks](HARDWARE_STATUS.md#december-24-follow
 
 ## Publish
 
-The December 26 and [December 28 releases](https://sourceforge.net/projects/evolutionx-p3s/files/p3s/v12.5-20261228-p3s/) use the same public Android test key. Its signature can check compatibility but cannot establish who created an update. Plan a migration to privately controlled release keys and test the trust transition in both the running system and recovery. Never disable signature checks. See [Android build signing](https://source.android.com/docs/core/ota/sign_builds).
+The public December builds use Android test keys. These establish signing compatibility with recovery but cannot establish publisher identity. Plan a separately tested transition to controlled release keys. See [Android build signing](https://source.android.com/docs/core/ota/sign_builds). Never disable signature, model or rollback checks.
 
-1. Write release notes in `ota/changelogs/p3s.txt` or `ota/changelogs/p3sks.txt`. Put the ZIP's eight-digit date on the first line. The Korean channel stays empty until a tested release is explicitly published.
-2. Configure SourceForge SSH access for `SF_USER` (default `akshaynexus`). For OTA publication use Python 3.11+ with `boto3>=1.40` and either use the [login keyring](CDN.md#save-access-once) with `EVO_CDN_KEYRING=1` or export `CLOUDFLARE_ACCOUNT_ID`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` from a secret manager. Use an [R2 object read/write key](https://developers.cloudflare.com/r2/api/tokens/) scoped to `evolutionx-p3s-cnb`. Routine releases need no DNS or Workers credentials.
-3. Choose the tested variant. Use `both` only when both builds are ready. Each channel publishes independently.
+The December 29 international and Korean releases are available on the [CDN](https://evolutionx.appaiproxy.com/) and [SourceForge](https://sourceforge.net/projects/evolutionx-p3s/files/). Both need hardware validation. The Korean alpha has no confirmed first boot.
+
+### Prepare and verify
+
+1. Write release notes in `ota/changelogs/p3s.txt` and/or `ota/changelogs/p3sks.txt`. Put the eight-digit ZIP date on the first line. Confirm the model and firmware, verify the original unmodified kernel and test the [phone checks](#phone-checks).
+2. Set `EVO_ROOT` to the stable checkout and select `p3s`, `p3sks` or `both`. The release command checks every selected variant before uploading. Use Python 3.11+, the Android host tools including `fsck.erofs` and `check_ota_package_signature`, `boto3>=1.40` and [stored credentials](CDN.md#save-access-once).
+3. Run `./scripts/release.sh verify both`. Review model guards, recovery trust, standalone image payloads and the kernel/module report. Stop on missing, incompatible, stale or unindexed modules. Rebuild only the affected product’s kernel and partition staging in a clean output tree when necessary. The shared Make patch prunes stale module files for both branch profiles.
+4. To inspect a release locally, run `./scripts/upload-sourceforge.sh v12.5-YYYYMMDD-p3s /path/to/product/p3s --stage /path/to/new-staging`. The command assembles a model subfolder and never uploads. Keep the original outputs available while inspecting the symbolic links. Review `SHA256SUMS` and save it under `ota/checksums/<tag>.sha256` to pin the exact file set before release.
+
+The December 29 international ZIP has [unindexed older modules](HARDWARE_STATUS.md#december-29-releases). The new check rejects them for future publication. The current releases remain immutable. A local stage of those exact historical bytes can still reproduce both manifests.
+
+### Transfer only an authorized release
+
+Set `EVO_CDN_KEYRING=1` when using the local vault. Configure the SourceForge project key in your SSH agent or a dedicated local SSH configuration. Verify the host identity before enabling non-interactive access. The default project is `evolutionx-p3s` and uploader is `akshaynexus`. Run **one** action.
+
+| Command | Effect |
+| --- | --- |
+| `./scripts/release.sh cdn both` | Upload the complete CDN sets and promote each verified feed. Keep any previously verified mirror for the same ZIP. |
+| `./scripts/release.sh sourceforge both` | Mirror local files with authenticated rsync and verify remote checksums. Leave update feeds untouched. |
+| `./scripts/release.sh publish both` | Publish both CDN sets first. After each SourceForge copy passes verification, advertise its mirror on the corresponding feed. |
+
+Replace `both` with a single model when appropriate. Uploads run sequentially by model and file. R2 can send parallel 32 MiB parts of the active file. Adjust `EVO_R2_WORKERS` from 1 through 16 (default 4). The uploader reads one sequential stream and checks the SHA-256 of the transmitted parts before completing the object. An existing object must match the reviewed size and SHA-256 metadata. A conflicting object or failed remote check stops promotion. Release ZIPs, recovery files, partition images, metadata and checksums each have immutable paths. The December 26 ZIP retains its legacy CDN path.
+
+A release contains nine files under `<variant>/<tag>/`. The archived JSON is a snapshot with an empty mirrors list. Only the live feed gains a verified mirror and `cdn_files` flag. The publisher uses a conditional R2 write to avoid overwriting a concurrent feed change. It checks public availability with HTTP HEAD. SourceForge retries skip existing names and use a read-only rsync checksumming pass to catch different bytes at the same size. If a verified upload was interrupted before promotion, rerun the same authorized action after checking its status. Confirm the public mirror has propagated first.
+
+AK Code uses the [pinned Rust reporter](../AGENTS.md) for redirected jobs. The active filename, whole-transfer percentage, speed and ETA appear together. A 100% byte counter can precede the remote checksum check. Wait for the final command result.
+
+### Optional KernelSU files
+
+Follow the [BOOT-only procedure](KERNELSU.md) using the exact reviewed ROM. A regular ROM release never includes these files. For a separately approved optional release, `python3 -B tools/kernelsu-next/release.py review p3s out/optional --source out/ksu-p3s` prints the proposed catalog record. Review signatures, rollback and host simulation before recording hashes in `ota/kernelsu.json`. The Worker serves only those paths. Do not replace bytes at published URLs.
 
 ```bash
-./scripts/release.sh verify p3s
-./scripts/release.sh publish p3s
+python3 -B tools/kernelsu-next/release.py stage p3s out/optional --source out/ksu-p3s
+python3 -B tools/kernelsu-next/release.py check p3s out/optional
 ```
 
-For SourceForge alone use `./scripts/release.sh sourceforge both`. To inspect staging without contacting SourceForge, pass the matching tag and product directory to `scripts/upload-sourceforge.sh` followed by `--stage` and a fresh directory. Staging links the existing files and builds the Odin tar and checksum list.
+The separate `cdn` and `sourceforge` actions accept the same model and staging root as `check`. Use `scripts/ak-progress.sh` around each transfer. Upload the CDN set first, then the same bytes to SourceForge. Deploy the reviewed Worker after the files are verified. Use the `headers` action to check both public hosts. Repeat separately for `p3sks`. A normal ROM update replaces BOOT.
 
-The SourceForge uploader skips existing names and compares remote file contents to the staged release with a read-only rsync checksum pass. A retry can fill missing files. If a file already exists with different bytes, inspect the remote release before proceeding. The script leaves that file untouched and stops before promoting the OTA feed.
-
-Publication uploads each variant's bundle to SourceForge, verifies ranged reads, then uploads a single ZIP to R2 in four concurrent 32 MiB parts. The publisher checks the primary download before conditionally replacing that device's feed object. It rejects rollbacks, incremental packages, mismatched models and changed bytes under an existing filename. If SourceForge is still replicating, retry only the R2 step after it finishes.
-
-```bash
-(
-  export EVO_VARIANT=p3s  # Choose p3sks for a Korean release.
-  source scripts/branch-config.sh || exit 1
-  ./scripts/ota.py "$OUT_PROD" --publish
-)
-```
-
-The original December 26 international ZIP keeps its pre-existing path and is pinned by SHA-256. New releases always have a variant prefix. Keep older ZIPs available for downloads already in progress. Remove unreferenced releases deliberately after checking retention and account usage.
+For an explicitly approved off-host transfer of a regular ROM, see the [private relay](../tools/sourceforge-relay/README.md). Using local staging is the default. The relay has no permanent deployment or credential.
 
 ## Update service
 
@@ -101,13 +116,14 @@ The private [APAC bucket](https://developers.cloudflare.com/r2/reference/data-lo
 
 Browsers can fetch a complete file. The Updater runs four 8 MiB ranges in parallel, writes a contiguous prefix for resume and retries a failed range at the same path on SourceForge. Aligned blocks share the [local Cloudflare cache](https://developers.cloudflare.com/workers/runtime-apis/cache/). Check `X-OTA-Cache` on a repeated aligned range. Metadata always bypasses the cache.
 
-One 3.07 GB ZIP costs an estimated $0 while the account remains within [R2 Standard's free allowances](https://developers.cloudflare.com/r2/pricing/). Three such ZIPs take about 9.22 GB before any other objects. A complete update uses 367 Worker requests and up to 734 R2 reads before retries and feed checks. [Workers Free](https://developers.cloudflare.com/workers/platform/limits/) permits 100,000 requests per day across the account, about 272 downloads before other traffic. Check daily usage before a large release. A direct SourceForge link remains available if the Worker hits its daily quota.
+Check the account’s [Worker usage](https://developers.cloudflare.com/workers/platform/limits/) and [R2 usage](https://developers.cloudflare.com/r2/pricing/) before a large release. A single update can use hundreds of HTTP requests. The [SourceForge folders](https://sourceforge.net/projects/evolutionx-p3s/files/) provide a fallback independent of the site.
 
 ## Tests
 
 ```bash
 python3 -m unittest discover -s tests -v
 node tests/ota-worker.test.mjs
+node tests/relay-worker.test.mjs
 python3 tests/p3s-config.py
 python3 tests/sae-offload.py
 python3 tests/ssp-path.py

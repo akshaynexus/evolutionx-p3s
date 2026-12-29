@@ -12,7 +12,6 @@ import subprocess
 import sys
 import tempfile
 from zipfile import ZipFile, ZIP_DEFLATED
-import zlib
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -39,20 +38,14 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def config(kernel):
-    pos = kernel.index(b"IKCFG_ST") + 8
-    return set(line for line in zlib.decompress(kernel[pos:], 31).splitlines()
-               if line.startswith(b"CONFIG_"))
-
-
 def validate_kernel(boot, candidate):
     stock, _ = check_boot.boot_parts(boot)
     require(check_modules.kernel_release(stock) == check_modules.kernel_release(candidate) == RELEASE,
             "Wrong kernel revision or module release suffix")
-    base = config(stock)
+    base = check_modules.kernel_config(stock)
     require(not any(line.startswith(b"CONFIG_KSU") for line in base), "Original kernel already modified")
     expected = base | {b"CONFIG_KSU=y", b"CONFIG_KSU_NEXT=y", b"CONFIG_KSU_MANUAL_HOOK=y"}
-    require(config(candidate) == expected, "Unexpected changes in the private kernel configuration")
+    require(check_modules.kernel_config(candidate) == expected, "Unexpected changes in the private kernel configuration")
     require(candidate[56:60] == b"ARM\x64" and 0 < len(candidate) < check_boot.BOOT_SIZE,
             "Expected an uncompressed ARM64 Image")
 

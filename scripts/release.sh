@@ -4,8 +4,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 action="${1:-}"
 case "$action" in
-  build|verify|sourceforge|publish) ;;
-  *) echo "Usage: $0 {build|verify|sourceforge|publish} {p3s|p3sks|both}" >&2; exit 1 ;;
+  build|verify|cdn|sourceforge|publish) ;;
+  *) echo "Usage: $0 {build|verify|cdn|sourceforge|publish} {p3s|p3sks|both}" >&2; exit 1 ;;
 esac
 case "${2:-}" in
   p3s|p3sks) variants=("$2") ;;
@@ -39,17 +39,30 @@ run_variant() (
     { echo "Unexpected build filename $file" >&2; exit 1; }
   tag="v12.5-${BASH_REMATCH[1]}-$EVO_VARIANT"
   rom="$OUT_PROD/$file"
-  if [[ $2 == check ]]; then
-    flags=(--verify --check-images)
-    if [[ $action == publish ]]; then flags+=(--preflight); fi
-    "$SCRIPT_DIR/ota.py" "$rom" "${flags[@]}"
-  else
-    "$SCRIPT_DIR/upload-sourceforge.sh" "$tag" "$OUT_PROD"
-    if [[ $action == publish ]]; then "$SCRIPT_DIR/ota.py" "$rom" --publish; fi
-  fi
+  case "$2" in
+    check)
+      flags=(--verify --check-images)
+      if [[ $action == publish || $action == cdn ]]; then flags+=(--preflight); fi
+      "$SCRIPT_DIR/ota.py" "$rom" "${flags[@]}"
+      ;;
+    cdn)
+      bash "$SCRIPT_DIR/ak-progress.sh" "Cloudflare R2 · $MODEL · $tag" -- \
+        "$SCRIPT_DIR/ota.py" "$rom" --publish-cdn
+      ;;
+    mirror)
+      "$SCRIPT_DIR/upload-sourceforge.sh" "$tag" "$OUT_PROD"
+      if [[ $action == publish ]]; then
+        bash "$SCRIPT_DIR/ak-progress.sh" "Cloudflare R2 · $MODEL · $tag" -- \
+          "$SCRIPT_DIR/ota.py" "$rom" --publish
+      fi
+      ;;
+  esac
 )
 # Validate all selected releases before making the first one public.
 for variant in "${variants[@]}"; do run_variant "$variant" check; done
+if [[ $action == cdn || $action == publish ]]; then
+  for variant in "${variants[@]}"; do run_variant "$variant" cdn; done
+fi
 if [[ $action == sourceforge || $action == publish ]]; then
-  for variant in "${variants[@]}"; do run_variant "$variant" upload; done
+  for variant in "${variants[@]}"; do run_variant "$variant" mirror; done
 fi

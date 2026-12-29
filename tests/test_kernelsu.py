@@ -5,6 +5,7 @@ import hashlib
 from importlib.util import module_from_spec, spec_from_file_location
 import json
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -14,11 +15,14 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = spec_from_file_location("ksu_package", ROOT / "tools/kernelsu-next/package.py")
 ksu = module_from_spec(spec)
 spec.loader.exec_module(ksu)
+release_spec = spec_from_file_location("ksu_release", ROOT / "tools/kernelsu-next/release.py")
+release = module_from_spec(release_spec)
+release_spec.loader.exec_module(release)
 
 
 def image(options=b"", release=ksu.RELEASE):
     return (bytes(56) + b"ARM\x64Linux version " + release.encode() + b" build\nIKCFG_ST"
-            + gzip.compress(b"CONFIG_SECURITY_SELINUX=y\nCONFIG_MODVERSIONS=y\n" + options))
+            + gzip.compress(b"CONFIG_SECURITY_SELINUX=y\nCONFIG_MODVERSIONS=y\n" + options) + b"IKCFG_ED")
 
 
 class KernelChecks(unittest.TestCase):
@@ -62,6 +66,11 @@ class KernelChecks(unittest.TestCase):
             pin = (ROOT / "ota/checksums" / (tag + ".sha256")).read_text().split()[0]
             record = catalog[v]
             self.assertEqual(pin, record["rom"])
+            files = record["files"]
+            self.assertEqual(set(files), {"README.txt", "SHA256SUMS", *release.filenames(v)})
+            self.assertEqual(hashlib.sha256(release.readme(v).encode()).hexdigest(), files["README.txt"])
+            manifest = "".join(f"{digest}  {name}\n" for name, digest in files.items() if name != "SHA256SUMS")
+            self.assertEqual(hashlib.sha256(manifest.encode()).hexdigest(), files["SHA256SUMS"])
             self.assertEqual(record["folder"], f"{v}/{tag}/kernelsu-next")
             for name, digest in record["files"].items():
                 self.assertRegex(digest, r"^[a-f0-9]{64}$")
@@ -75,6 +84,48 @@ class KernelChecks(unittest.TestCase):
                         self.assertIn(url, text)
                         self.assertIn("adb sideload " + name, text)
                         self.assertIn(bl, text)
+
+
+class ReleaseChecks(unittest.TestCase):
+    def test_separate_stages_reject_unreviewed_bytes_links_and_extra_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            catalog = root / "catalog.json"
+            for variant in ksu.MODELS:
+                source = root / ("source-" + variant)
+                source.mkdir()
+                original = variant.encode()
+                (source / "original-boot.img").write_bytes(original)
+                with patch.object(release, "CATALOG", catalog), \
+                        patch.dict(check_boot.PINS, {variant: hashlib.sha256(original).hexdigest()}):
+                    for local in release.filenames(variant).values():
+                        (source / local).write_text(variant + local)
+                    record, _ = release.describe(variant, source)
+                    catalog.write_text(json.dumps({variant: record}))
+                    release.stage(root, variant, source)
+                    self.assertEqual(len(release.staged_files(root, variant)), 7)
+                    with self.assertRaises(FileExistsError):
+                        release.stage(root, variant, source)
+                    stage = root / record["folder"]
+                    extra = stage / ".unreviewed"
+                    extra.touch()
+                    with self.assertRaises(ValueError):
+                        release.staged_files(root, variant)
+                    extra.unlink()
+                    catalog.write_text(json.dumps({variant: dict(record, rom="0" * 64)}))
+                    with self.assertRaises(ValueError):
+                        release.staged_files(root, variant)
+                    catalog.write_text(json.dumps({variant: record}))
+                    name, local = next(iter(release.filenames(variant).items()))
+                    file = stage / name
+                    file.unlink()
+                    file.symlink_to(source / local)
+                    with self.assertRaises(ValueError):
+                        release.staged_files(root, variant)
+                    file.unlink()
+                    file.write_text("different model")
+                    with self.assertRaises(ValueError):
+                        release.staged_files(root, variant)
 
 
 if __name__ == "__main__":

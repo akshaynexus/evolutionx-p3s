@@ -38,43 +38,16 @@ else
   exit 1
 fi
 RELATIVE="$EVO_VARIANT/$TAG"
-# Keep the URL of the already published, byte-pinned international release.
-if [[ $TAG == v12.5-20261226-p3s ]]; then RELATIVE="$TAG"; fi
 STAGE="$STAGE_ROOT/$RELATIVE"
-mkdir -p "$(dirname "$STAGE")"
-mkdir "$STAGE"
+checks=(--check-images)
+if [[ $# == 0 ]]; then
+  export EVO_ROOT
+  checks+=(--verify)
+fi
 echo "Staging $MODEL at $RELATIVE"
 unzip -tq "$ROM_ZIP"
-"$SCRIPT_DIR/ota.py" "$ROM_ZIP" --check-images --output "$STAGE/$EVO_VARIANT.json"
-ln -s "$ROM_ZIP" "$STAGE/$ZIP_NAME"
-for image in recovery.img vbmeta.img boot.img vendor_boot.img dtbo.img; do
-  [[ -s "$OUT_PROD/$image" ]] || { echo "Missing $image" >&2; exit 1; }
-  ln -s "$OUT_PROD/$image" "$STAGE/$image"
-done
-tar -H ustar -C "$OUT_PROD" -cf "$STAGE/recovery-vbmeta-odin.tar" recovery.img vbmeta.img
-(
-  cd "$STAGE"
-  sha256sum "$ZIP_NAME" *.tar *.img "$EVO_VARIANT.json" > SHA256SUMS
-  cat SHA256SUMS
-)
+"$SCRIPT_DIR/ota.py" "$ROM_ZIP" "${checks[@]}" --stage-files "$STAGE"
+cat "$STAGE/SHA256SUMS"
 if [[ $# == 2 ]]; then echo "Staged in $STAGE"; exit 0; fi
 
-# Transfer each file directly. FRS can accept a delayed rename batch while
-# leaving the release directory empty. A retry must preserve existing files.
-remote="${SF_USER}@frs.sourceforge.net:/home/frs/project/${SF_PROJ}"
-export RSYNC_RSH="${RSYNC_RSH:-ssh -o BatchMode=yes}"
-echo "=== Uploading to SourceForge ==="
-upload=(rsync -rtL --ignore-existing --partial-dir=.partial --no-inc-recursive --info=progress2 --outbuf=L)
-if [[ -t 1 ]]; then
-  "${upload[@]}" "$STAGE_ROOT/" "$remote/"
-else
-  "${upload[@]}" "$STAGE_ROOT/" "$remote/" | tr '\r' '\n'
-fi
-
-echo "=== Verifying SourceForge files ==="
-changes="$(rsync -rLc --dry-run --itemize-changes --out-format='%i %n' "$STAGE/" "$remote/$RELATIVE/")"
-if [[ -n $changes ]]; then
-  printf 'SourceForge has missing or different files in %s\n%s\n' "$RELATIVE" "$changes" >&2
-  exit 1
-fi
-echo "https://sourceforge.net/projects/${SF_PROJ}/files/$RELATIVE/"
+SF_USER="$SF_USER" SF_PROJ="$SF_PROJ" bash "$SCRIPT_DIR/sf-transfer.sh" "$STAGE_ROOT" "$RELATIVE"

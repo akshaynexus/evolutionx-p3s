@@ -1,4 +1,4 @@
-"""Keep the Evolution X Worker and R2 publisher credentials in the Linux login keyring."""
+"""Keep Evolution X credentials in systemd user credentials or the Linux login keyring."""
 
 import argparse
 from getpass import getpass, GetPassWarning
@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import warnings
 
 SERVICE = "evolutionx.appaiproxy.com"
@@ -25,7 +26,49 @@ def validate(group, values):
         raise ValueError("Expected a 32-character lowercase hexadecimal Cloudflare account ID.")
 
 
+def encrypted_path(group):
+    return Path.home() / ".config" / "evolutionx-p3s" / "credentials" / (group + ".cred")
+
+
+def systemd_creds(group, action, data):
+    # No interactive unlock. Do not allow credentials encrypted with a null key.
+    flag = "--with-key=host" if action == "encrypt" else "--refuse-null"
+    args = ["systemd-creds", "--user", "--no-ask-password", "--name=" + SERVICE + "." + group,
+            flag, action, "-", "-"]
+    try:
+        result = subprocess.run(args, input=data, capture_output=True, timeout=12)
+    except (OSError, subprocess.TimeoutExpired):
+        raise RuntimeError("The systemd user credential service is unavailable.") from None
+    if result.returncode or not result.stdout:
+        raise RuntimeError(f"Could not {action} the {group} entry with systemd-creds.")
+    return result.stdout
+
+
+def save_encrypted(group, values):
+    validate(group, values)
+    path = encrypted_path(group)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    plain = "\n".join(values).encode()
+    protected = systemd_creds(group, "encrypt", plain)
+    if systemd_creds(group, "decrypt", protected) != plain:
+        raise RuntimeError("Encrypted entry failed verification. Previous entry retained.")
+    # Only ciphertext touches disk. Replace a key pair as a single mode-0600 file.
+    with tempfile.TemporaryDirectory(dir=path.parent) as staging:
+        with tempfile.NamedTemporaryFile(dir=staging, delete=False) as tmp:
+            tmp.write(protected)
+            tmp.flush()
+            os.fsync(tmp.fileno())
+        os.replace(tmp.name, path)
+
+
 def keyring(group, values=None):
+    path = encrypted_path(group)
+    if path.exists():
+        if values is not None:
+            return save_encrypted(group, values)
+        parts = systemd_creds(group, "decrypt", path.read_bytes()).decode().split("\n")
+        validate(group, parts)
+        return dict(zip(FIELDS[group], parts))
     # Attributes and labels are searchable. Only the payload may contain credentials.
     args = ["secret-tool"]
     if values is None:
@@ -59,7 +102,16 @@ def credentials(group):
     return result
 
 
-def store(group):
+def store(group, *, systemd=False):
+    # Once the account uses systemd, new keys use the same store.
+    systemd = systemd or encrypted_path(group).exists() or encrypted_path("account").exists()
+    if systemd:
+        probe = systemd_creds(group, "encrypt", b"check")
+        if systemd_creds(group, "decrypt", probe) != b"check":
+            raise RuntimeError("Credential service unavailable. No key was requested.")
+        print("Using systemd user credentials.", flush=True)
+    elif sys.stdin.isatty():
+        print("Using the desktop login keyring. Unlock it first or use --systemd.", flush=True)
     # Store both halves of an R2 key together, including when replacing a key.
     with warnings.catch_warnings():
         warnings.simplefilter("error", GetPassWarning)
@@ -67,7 +119,10 @@ def store(group):
             values = [getpass(name + " (hidden): ") for name in FIELDS[group]]
         else:
             values = sys.stdin.read().removesuffix("\n").split("\n")
-    keyring(group, values)
+    if systemd:
+        save_encrypted(group, values)
+    else:
+        keyring(group, values)
     print("Saved " + ", ".join(FIELDS[group]))
 
 
@@ -84,11 +139,12 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     save = commands.add_parser("store", help="Save or replace one entry using hidden input")
     save.add_argument("group", choices=FIELDS)
+    save.add_argument("--systemd", action="store_true", help="Use user-scoped systemd encryption without a desktop prompt")
     commands.add_parser("status", help="Report availability without showing values")
     commands.add_parser("deploy", help="Deploy the website to the live Worker using the saved token")
     args = parser.parse_args()
     if args.command == "store":
-        store(args.group)
+        store(args.group, systemd=args.systemd)
     elif args.command == "deploy":
         return deploy()
     else:
