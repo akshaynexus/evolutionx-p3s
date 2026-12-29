@@ -141,6 +141,52 @@ esac
             result = self.script("build.sh", "all", EVO_VARIANT="p3sks", **invalid)
             self.assertNotEqual(result.returncode, 0)
 
+    def test_korean_nfc_cache_migrates_only_the_known_prebuilt(self):
+        tree = self.base / "evox-cnb"
+        korea = tree / "device/samsung/p3s/korea"
+        korea.mkdir(parents=True)
+        (korea / "prepare.py").touch()
+        template = korea / "Android.bp.in"
+        template.write_text('filegroup { name: "sn100u_fw_p3sks" }\n')
+        stage = tree / "vendor/samsung/p3sks"
+        fw = stage / "firmware/nfc/libsn100u_fw.so"
+        fw.parent.mkdir(parents=True)
+        fw.write_bytes(b"regional")
+        for name in ("variant.mk", "dtbo.img", "releasetools.py"):
+            (stage / name).write_bytes(b"prepared")
+        bp = stage / "Android.bp"
+        old = """// SPDX-License-Identifier: Apache-2.0
+
+soong_namespace {
+    imports: ["vendor/samsung/universal2100-common"],
+}
+
+cc_prebuilt_library_shared {
+    name: "libsn100u_fw_p3sks",
+    stem: "libsn100u_fw",
+    overrides: ["libsn100u_fw"],
+    srcs: ["firmware/nfc/libsn100u_fw.so"],
+    compile_multilib: "64",
+    strip: {
+        none: true,
+    },
+    soc_specific: true,
+}
+"""
+        bp.write_text(old)
+        for _ in range(2):
+            result = self.script("fetch-and-extract-blobs.sh", EVO_VARIANT="p3sks")
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertEqual(bp.read_bytes(), template.read_bytes())
+            self.assertEqual(fw.read_bytes(), b"regional")
+            self.assertEqual([p.read_text() for p in stage.glob("Android.bp.~*~")], [old])
+        bp.write_text(old + "// local edits\n")
+        self.assertNotEqual(self.script("fetch-and-extract-blobs.sh", EVO_VARIANT="p3sks").returncode, 0)
+        self.assertEqual(bp.read_text(), old + "// local edits\n")
+        bp.write_text(template.read_text())
+        fw.unlink()
+        self.assertNotEqual(self.script("fetch-and-extract-blobs.sh", EVO_VARIANT="p3sks").returncode, 0)
+
     def test_stable_patches_do_not_leak_into_qpr2(self):
         git = self.base / "git"
         git.write_text('#!/bin/sh\necho "$@" >> "$BASE_DIR/git.calls"\n')

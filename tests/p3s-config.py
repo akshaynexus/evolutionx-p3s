@@ -23,6 +23,29 @@ def props(directory):
 
 
 class P3sConfig(unittest.TestCase):
+    def test_one_sn100u_installer_for_both_products(self):
+        vendor = ROOT / "vendor/samsung/universal2100-common"
+        template = (DEVICE / "korea/Android.bp.in").read_text()
+        shared = (COMMON / "Android.bp").read_text()
+        default = (vendor / "Android.bp").read_text()
+        self.assertEqual(shared.count('name: "libsn100u_fw"'), 1)
+        self.assertIn('soong_config_variable("universal2100", "sn100u_firmware")', shared)
+        self.assertRegex((COMMON / "common.mk").read_text(), r"(?m)^\s+libsn100u_fw$")
+        self.assertNotIn("libsn100u_fw", (vendor / "universal2100-common-vendor.mk").read_text())
+        self.assertIn(";EXTRACT_ONLY;FILEGROUP=sn100u_fw_default",
+                      (COMMON / "proprietary-files.txt").read_text())
+        # Soong's SrcIsModuleWithTag treats ://namespace:name as a literal
+        # filename. Check the namespace syntax and which product selects it.
+        for bp, product, namespace, name, path in (
+            (default, "default", "universal2100-common", "sn100u_fw_default",
+             "proprietary/vendor/lib64/libsn100u_fw.so"),
+            (template, '"p3sks"', "p3sks", "sn100u_fw_p3sks", "firmware/nfc/libsn100u_fw.so"),
+        ):
+            with self.subTest(name=name):
+                self.assertIn(f'{product}: ["//vendor/samsung/{namespace}:{name}"]', shared)
+                self.assertRegex(bp, rf'filegroup\s*\{{\s*name: "{name}",[^}}]*"{re.escape(path)}"')
+                self.assertNotRegex(bp, r'(?:name|stem): "libsn100u_fw"')
+
     def test_camera_targets(self):
         overlays = ROOT / "vendor/pixel-style/rro_overlays"
         camera = "com.google.android.GoogleCamera"

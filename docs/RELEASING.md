@@ -7,7 +7,7 @@ The stable server at [evolutionx.appaiproxy.com](https://evolutionx.appaiproxy.c
 | SM-G998B or SM-G998B/DS | `p3s` | `p3sxxx` | `out/target/product/p3s` | `p3s/v12.5-YYYYMMDD-p3s/` |
 | SM-G998N, Korea | `p3sks` | `p3sksx` | `out-p3sks/target/product/p3s` | `p3sks/v12.5-YYYYMMDD-p3sks/` |
 
-Both products use `PRODUCT_DEVICE=p3s`. The [Korean device definition](https://github.com/EvolutionXS21UE/device_samsung_p3s/blob/f973d4b1befdf3d4712d2982400edbf70f23f44c/lineage_p3sks.mk) selects a different model, one SIM slot, Korean vendor files and stock DTBO. The Android Updater reads the system model to choose the feed. Check model assertions in recovery as well, including for manual installs.
+Both products use `PRODUCT_DEVICE=p3s`. The [Korean device definition](https://github.com/EvolutionXS21UE/device_samsung_p3s/blob/14d2192cd234cdd28daca141b6a4885868474d11/lineage_p3sks.mk) selects a different model, one SIM slot, Korean vendor files and stock DTBO. The Android Updater reads the system model to choose the feed. Check model assertions in recovery as well, including for manual installs.
 
 ## Build
 
@@ -22,7 +22,9 @@ export EVO_ROOT=/mnt/seagate/builds/evox-cnb
 
 With an existing synced tree, skip sync. Use `build p3s` or `build p3sks` for a single target. The script applies the matching patches, builds sequentially and verifies each full ZIP. It leaves the outputs local. Set `BASE_DIR` to choose a parent for the firmware and artifact directories. For `both`, leave per-variant paths and lunch targets unset.
 
-The international build uses the existing SM-G998B vendor repositories. The Korean build stages private files under `vendor/samsung/p3sks` from Samsung KOO firmware with AP/BL `G998NKSSCHZA9` and CP `G998NKOSCHZA5`. Allow space for the stock download, extraction and a second Android output tree. See [Korean device preparation](https://github.com/EvolutionXS21UE/device_samsung_p3s/blob/f973d4b1befdf3d4712d2982400edbf70f23f44c/korea/README.md) for the stock file checks. Keep stock dumps, signing keys and build outputs private.
+The international build uses the existing SM-G998B vendor repositories. The Korean build stages private files under `vendor/samsung/p3sks` from Samsung KOO firmware with AP/BL `G998NKSSCHZA9` and CP `G998NKOSCHZA5`. Allow space for the stock download, extraction and a second Android output tree. See [Korean device preparation](https://github.com/EvolutionXS21UE/device_samsung_p3s/blob/14d2192cd234cdd28daca141b6a4885868474d11/korea/README.md) for the stock file checks. Keep stock dumps, signing keys and build outputs private.
+
+The common device tree installs `vendor/lib64/libsn100u_fw.so` once, selecting the NFC firmware for the requested model. If you previously staged Korean files and run `build.sh` directly, run `EVO_VARIANT=p3sks ./scripts/fetch-and-extract-blobs.sh` first. It upgrades the original generated `Android.bp` with a numbered backup and stops if it finds local edits. The release script already runs this step.
 
 The [optional Ultra Fox build](ULTRAFOX.md) uses its own checkout and output directories. Keep its files out of the release staging directory, OTA metadata and default recovery packages. Its recovery kernel and source record differ from the ROM's.
 

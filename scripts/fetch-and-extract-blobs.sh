@@ -16,9 +16,25 @@ if [[ "$EVO_VARIANT" == p3sks ]]; then
   fi
   REGION=KOO
   VERSION=G998NKSSCHZA9/G998NOKRCHZA9/G998NKOSCHZA5/G998NKSSCHZA9
-  if [[ -s "$EVO_ROOT/vendor/samsung/p3sks/variant.mk" &&
-        -s "$EVO_ROOT/vendor/samsung/p3sks/dtbo.img" &&
-        -s "$EVO_ROOT/vendor/samsung/p3sks/releasetools.py" ]]; then
+  stage="$EVO_ROOT/vendor/samsung/p3sks"
+  if [[ -s "$stage/variant.mk" && -s "$stage/dtbo.img" && -s "$stage/releasetools.py" ]]; then
+    template="$EVO_ROOT/device/samsung/p3s/korea/Android.bp.in"
+    bp="$stage/Android.bp"
+    if [[ ! -s "$stage/firmware/nfc/libsn100u_fw.so" || ! -s "$template" || ! -f "$bp" ]]; then
+      echo "Incomplete SM-G998N NFC inputs. Check the synced trees and staged firmware." >&2
+      exit 1
+    fi
+    # Upgrade only the exact former generated prebuilt. It installs a second
+    # copy of libsn100u_fw.so even though it declares a package override.
+    if ! cmp -s "$template" "$bp"; then
+      legacy=480587a3ad92de07ba315acd189271fccb529d4c517e9c2b3b655acf45d27219
+      if [[ -L "$bp" || $(sha256sum < "$bp" | cut -d' ' -f1) != "$legacy" ]]; then
+        echo "Preserving changed $bp. Review it against $template before building." >&2
+        exit 1
+      fi
+      cp --backup=numbered -- "$template" "$bp"
+      echo "Updated the generated SM-G998N NFC filegroup and kept a numbered backup."
+    fi
     echo "Using previously staged SM-G998N firmware"
     exit 0
   fi

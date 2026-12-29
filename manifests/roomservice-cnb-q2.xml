@@ -11,12 +11,12 @@
   <project path="device/samsung/p3s"
            name="device_samsung_p3s"
            remote="evox-p3s"
-           revision="b0862b1b868c80de0eeeb635013f683d793e5b2e"
+           revision="804a8046ca0ff354214cb9ae6fd093dd18a6044f"
            upstream="refs/heads/cnb-q2" />
   <project path="device/samsung/universal2100-common"
            name="device_samsung_universal2100-common"
            remote="evox-p3s"
-           revision="87584bd72857ab9692161ca42f81de952838832e"
+           revision="196ed3040d3af1808a6a6387ce8b781caeee9502"
            upstream="refs/heads/cnb-q2" />
   <project path="device/samsung_slsi/sepolicy"
            name="device_samsung_slsi_sepolicy"
@@ -32,7 +32,7 @@
   <project path="vendor/samsung/universal2100-common"
            name="vendor_samsung_universal2100-common"
            remote="evox-p3s"
-           revision="f0bc1b0f84e85f7fc9da7f3b581459f987fdb51e"
+           revision="b6803b77cf4ad604a440d6abded8a1d34e85a169"
            upstream="refs/heads/cnb-q2" />
 
   <project path="kernel/samsung/universal2100"

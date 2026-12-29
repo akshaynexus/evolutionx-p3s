@@ -343,10 +343,10 @@
   <project name="external_piex" path="external/piex" remote="evo" revision="f036cb56369c876cd9b03b5acfa60d2511837b17" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb" groups="pdk"/>
   <project name="external_steam-audio" path="external/steam-audio" remote="evo" revision="1540a227e3d34d84734e3aebddb655753170778c" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb"/>
   <project name="external_zstd" path="external/zstd" remote="evo" revision="72f8b7d8a2aa3c28a3b7484bd78926baf991a912" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb"/>
-  <project name="device_samsung_universal2100-common" path="device/samsung/universal2100-common" remote="evox-p3s" revision="e0dcf1d35b68678a712fd3f62a7ef59b229f702a" upstream="refs/heads/cnb" groups="local::roomservice"/>
+  <project name="device_samsung_universal2100-common" path="device/samsung/universal2100-common" remote="evox-p3s" revision="3316a59c442e4ecc91b4935b0718df6bff399b5f" upstream="refs/heads/cnb" groups="local::roomservice"/>
   <project name="hardware_samsung" path="hardware/samsung" remote="evox-p3s" revision="5b4096cf4524998613e4923ddae6f605677789bb" upstream="refs/heads/cnb" groups="local::roomservice"/>
   <project name="kernel_samsung_universal2100" path="kernel/samsung/universal2100" remote="evox-p3s" revision="3203d47eb2ff140d9e1ed2859c48bd86efcbba4e" upstream="refs/heads/cnb" groups="local::roomservice"/>
-  <project name="vendor_samsung_universal2100-common" path="vendor/samsung/universal2100-common" remote="evox-p3s" revision="f0bc1b0f84e85f7fc9da7f3b581459f987fdb51e" upstream="refs/heads/cnb" groups="local::roomservice"/>
+  <project name="vendor_samsung_universal2100-common" path="vendor/samsung/universal2100-common" remote="evox-p3s" revision="b6803b77cf4ad604a440d6abded8a1d34e85a169" upstream="refs/heads/cnb" groups="local::roomservice"/>
   <project name="vendor_samsung_p3s" path="vendor/samsung/p3s" remote="evox-p3s" revision="69d24c7517d542421c1aec3e4f13c59731273b3f" upstream="refs/heads/cnb" groups="local::roomservice"/>
   <project name="frameworks_av" path="frameworks/av" remote="evo" revision="72b194fa30cfebf7ee305c34307872d03aea6889" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb" groups="pdk,sysui-studio"/>
   <project name="frameworks_base" path="frameworks/base" remote="evo" revision="04287d168358adb85c67e77cf897dadf1eec216f" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb" groups="pdk-cw-fs,pdk-fs,sysui-studio"/>
@@ -1268,7 +1268,7 @@
   <project name="platform/tools/tradefederation/prebuilts" path="tools/tradefederation/prebuilts" remote="aosp" revision="cff1e97158caa95de4919a38abf6f3ac10409f37" upstream="refs/tags/android-17.0.0_r1" dest-branch="refs/tags/android-17.0.0_r1" groups="pdk,tradefed" clone-depth="1"/>
   <project name="platform/tools/treble" path="tools/treble" remote="aosp" revision="07f855c5b283a77b04617322aea8990d9d3cdf52" upstream="refs/tags/android-17.0.0_r1" dest-branch="refs/tags/android-17.0.0_r1" groups="pdk,tools"/>
   <project name="platform/tools/trebuchet" path="tools/trebuchet" remote="aosp" revision="fb475730e55c847362a51b1978b16a633267deb9" upstream="refs/tags/android-17.0.0_r1" dest-branch="refs/tags/android-17.0.0_r1" groups="cts,pdk,pdk-cw-fs,pdk-fs,tools"/>
-  <project name="device_samsung_p3s" path="device/samsung/p3s" remote="evox-p3s" revision="6d58534b3e806e874bd6636ed4b5c04e3cea5a8a" upstream="refs/heads/cnb" groups="local::roomservice"/>
+  <project name="device_samsung_p3s" path="device/samsung/p3s" remote="evox-p3s" revision="14d2192cd234cdd28daca141b6a4885868474d11" upstream="refs/heads/cnb" groups="local::roomservice"/>
   <project name="system_core" path="system/core" remote="evo" revision="9d8ab25829c1b0e0e0d8570afc1a33806e333f3a" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb" groups="pdk"/>
   <project name="system_fs_fs_mgr" path="system/fs/fs_mgr" remote="evo" revision="0472f120038c831c27eed7fbd3745131ce18a74c" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb" groups="pdk"/>
   <project name="system_libhwbinder" path="system/libhwbinder" remote="evo" revision="3a07e34e48a56b2c6ba0ae80090be3ec9c77bc19" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb" groups="pdk"/>
