@@ -13,6 +13,7 @@ use std::time::Duration;
 #[derive(Default)]
 struct AndroidLog {
     setup: Option<&'static str>,
+    transfer_percent: Option<u8>,
     ninja: bool,
     rom: bool,
     recovery: bool,
@@ -25,6 +26,9 @@ impl AndroidLog {
     // descriptions, never the device paths or arguments from Make and Soong.
     fn setup_detail(line: &str) -> Option<&'static str> {
         match line {
+            "=== Staging SourceForge files ===" => Some("Staging SourceForge files"),
+            "=== Uploading to SourceForge ===" => Some("Uploading to SourceForge"),
+            "=== Verifying SourceForge files ===" => Some("Verifying SourceForge files"),
             "Running product configuration..." => Some("Configuring Android"),
             "TARGET_PRODUCT=twrp_p3s" => Some("Configuring recovery"),
             "Running globs..." | "Globs changed, rerunning soong..." => {
@@ -85,11 +89,21 @@ impl AndroidLog {
             return true;
         }
         if !self.ninja {
+            if self.setup == Some("Uploading to SourceForge") {
+                if let Some(percent) = parse_progress_line(line).and_then(|p| p.percent) {
+                    if self.transfer_percent.is_some_and(|old| old >= percent) {
+                        return false;
+                    }
+                    self.transfer_percent = Some(percent);
+                    return true;
+                }
+            }
             let detail = Self::setup_detail(line);
             if detail.is_none() || detail == self.setup {
                 return false;
             }
             self.setup = detail;
+            self.transfer_percent = None;
             return true;
         }
         if !line.starts_with('[') {
@@ -155,9 +169,14 @@ impl Job {
             if done == total {
                 self.build.set_detail("Checking outputs");
             }
+        } else if let Some(percent) = log.transfer_percent {
+            self.lane.set_percent(percent.into());
         } else if log.ninja {
             self.build.set_detail("Building with Ninja");
         } else if let Some(detail) = log.setup {
+            if detail == "Verifying SourceForge files" {
+                self.lane.set_state(BuildState::Indeterminate);
+            }
             self.build.set_detail(detail);
         }
     }
@@ -355,6 +374,24 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reports_rsync_only_during_the_sourceforge_transfer() {
+        let mut log = AndroidLog::default();
+        let progress = b"   893,517,824B  26%   5.40MB/s    0:07:34";
+        assert!(!log.observe(progress));
+        assert!(log.observe(b"=== Uploading to SourceForge ==="));
+        assert!(log.observe(progress));
+        assert_eq!(log.transfer_percent, Some(26));
+        assert!(!log.observe(progress));
+        assert!(log.observe(b"3,348,894,702B 100%   3.21MB/s    0:17:24 (xfr#9, to-chk=0/11)"));
+        assert_eq!(log.transfer_percent, Some(100));
+        assert!(!log.verified);
+        assert!(log.observe(b"=== Verifying SourceForge files ==="));
+        assert_eq!(log.transfer_percent, None);
+        assert!(!log.observe(progress));
+        assert!(log.counts.is_none());
+    }
 
     #[test]
     fn reports_setup_stages_without_counting_their_targets() {

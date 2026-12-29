@@ -28,6 +28,9 @@ ROM_ZIP="$OUT_PROD/$ZIP_NAME"
 if [[ $# == 2 && $1 == --stage && -n $2 ]]; then
   STAGE_ROOT="$(realpath -m "$2")"
 elif [[ $# == 0 ]]; then
+  source "$SCRIPT_DIR/ak-progress.sh"
+  evox_ak_build "SourceForge · $MODEL · $TAG" bash "$SCRIPT_DIR/upload-sourceforge.sh" "$TAG" "$OUT_PROD"
+  echo "=== Staging SourceForge files ==="
   STAGE_ROOT="$(mktemp -d /tmp/sf-upload-XXXXXX)"
   trap 'rm -rf "$STAGE_ROOT"' EXIT
 else
@@ -56,7 +59,22 @@ tar -H ustar -C "$OUT_PROD" -cf "$STAGE/recovery-vbmeta-odin.tar" recovery.img v
 )
 if [[ $# == 2 ]]; then echo "Staged in $STAGE"; exit 0; fi
 
-# rsync copies the variant directory as well as the tag, creating both on first upload.
-rsync -avL --partial-dir=.partial -e "ssh -o BatchMode=yes" \
-  "$STAGE_ROOT/" "${SF_USER}@frs.sourceforge.net:/home/frs/project/${SF_PROJ}/"
+# Transfer each file directly. FRS can accept a delayed rename batch while
+# leaving the release directory empty. A retry must preserve existing files.
+remote="${SF_USER}@frs.sourceforge.net:/home/frs/project/${SF_PROJ}"
+export RSYNC_RSH="${RSYNC_RSH:-ssh -o BatchMode=yes}"
+echo "=== Uploading to SourceForge ==="
+upload=(rsync -rtL --ignore-existing --partial-dir=.partial --no-inc-recursive --info=progress2 --outbuf=L)
+if [[ -t 1 ]]; then
+  "${upload[@]}" "$STAGE_ROOT/" "$remote/"
+else
+  "${upload[@]}" "$STAGE_ROOT/" "$remote/" | tr '\r' '\n'
+fi
+
+echo "=== Verifying SourceForge files ==="
+changes="$(rsync -rLc --dry-run --itemize-changes --out-format='%i %n' "$STAGE/" "$remote/$RELATIVE/")"
+if [[ -n $changes ]]; then
+  printf 'SourceForge has missing or different files in %s\n%s\n' "$RELATIVE" "$changes" >&2
+  exit 1
+fi
 echo "https://sourceforge.net/projects/${SF_PROJ}/files/$RELATIVE/"

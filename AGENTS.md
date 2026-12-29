@@ -15,6 +15,8 @@ AKCODE_PROGRESS_DEBUG=1 bash scripts/build.sh all >"$build_log" 2>&1
 
 For another logged Android command use `scripts/ak-progress.sh "$label" -- command args...`. For an existing job, confirm its PID and dedicated log and check whether a reporter is already attached. Use `scripts/ak-progress.sh "$label" --follow "$build_log" "$build_pid"` only when needed. It observes the Linux process without signaling it. An attached job needs a final success marker because its exit status is unavailable. Never restart or resume a build just to show progress.
 
+For an authorized release, `scripts/upload-sourceforge.sh` reports staging, transfer progress and remote verification in one AK Code entry. Wait for the remote checksum comparison before announcing the link. The `--stage` option stays local and never starts an upload.
+
 When viewing a session through Tailscale or T3 Connect, keep the injected local settings if the job runs on that session's host. For a separate worker, use the [crate's remote settings](https://github.com/akshaynexus/akcode-progress/tree/5385d54e9c0c254259044b744e0156fbebd73038#reporting-from-another-build-machine) with an explicitly trusted destination and its own progress token and thread ID. Never forward credentials implicitly. Leave shell profiles and existing jobs alone.
 
 The helper uses Rust 1.87 or newer and tries the locked Cargo cache first. HTTPS support is enabled only for an HTTPS destination. For host checks, run `cargo test --locked --manifest-path tools/android-progress/Cargo.toml` and `python3 -B tests/ak-progress.py` after fetching the dependency. The integration tests use a temporary loopback receiver and mock jobs.

@@ -207,6 +207,29 @@ class ProgressTest(unittest.TestCase):
                 if worker.poll() is None:
                     worker.kill()
 
+    def test_sourceforge_verification_can_fail_after_a_full_transfer(self):
+        with subprocess.Popen([WRAPPER, "SourceForge fixture", "--", "bash", "-c", "cat; exit 12"],
+                              env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE) as worker:
+            try:
+                worker.stdin.write(b"=== Uploading to SourceForge ===\nprivate-build-path\n"
+                                   b"893,517,824B  26%   5.40MB/s    0:07:34\n")
+                worker.stdin.flush()
+                self.wait_for(lambda row: row.get("percent") == 26
+                              and row.get("detail") == "Uploading to SourceForge")
+                worker.stdin.write(b"3,348,894,702B 100%   3.21MB/s    0:17:24\n"
+                                   b"=== Verifying SourceForge files ===\n")
+                worker.stdin.flush()
+                self.wait_for(lambda row: row.get("detail") == "Verifying SourceForge files"
+                              and row["state"] == "indeterminate")
+                worker.communicate(timeout=8)
+                self.assertEqual(worker.returncode, 12)
+                self.assert_delivery("error")
+                self.assertFalse(any(row["state"] == "completed" for _, _, row in self.server.rows))
+            finally:
+                if worker.poll() is None:
+                    worker.kill()
+
     def test_reattaching_to_the_same_worker_keeps_its_lane(self):
         log = self.work / "build.log"
         with log.open("wb") as out, subprocess.Popen(["cat"], stdin=subprocess.PIPE, stdout=out) as child:

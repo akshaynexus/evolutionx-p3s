@@ -51,6 +51,8 @@ The [December 26 release](https://evolutionx.appaiproxy.com/p3s) uses a public A
 
 For SourceForge alone use `./scripts/release.sh sourceforge both`. To inspect staging without contacting SourceForge, pass the matching tag and product directory to `scripts/upload-sourceforge.sh` followed by `--stage` and a fresh directory. Staging links the existing files and builds the Odin tar and checksum list.
 
+The SourceForge uploader skips existing names and compares remote file contents to the staged release with a read-only rsync checksum pass. A retry can fill missing files. If a file already exists with different bytes, inspect the remote release before proceeding. The script leaves that file untouched and stops before promoting the OTA feed.
+
 Publication uploads each variant's bundle to SourceForge, verifies ranged reads, then uploads a single ZIP to R2 in four concurrent 32 MiB parts. The publisher checks the primary download before conditionally replacing that device's feed object. It rejects rollbacks, incremental packages, mismatched models and changed bytes under an existing filename. If SourceForge is still replicating, retry only the R2 step after it finishes.
 
 ```bash

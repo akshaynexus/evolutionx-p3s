@@ -66,6 +66,52 @@ class OtaTests(unittest.TestCase):
                 self.assertTrue((folder / "recovery-vbmeta-odin.tar").is_file())
                 subprocess.run(["sha256sum", "--check", "--quiet", "SHA256SUMS"], cwd=folder, check=True)
 
+    @unittest.skipUnless(shutil.which("rsync"), "requires rsync for the local mirror")
+    def test_sourceforge_checks_received_bytes_before_reporting_success(self):
+        archive = self.archive()
+        tag = "v12.5-20261227-p3s"
+        target = self.base / "mirror" / "p3s" / tag
+        target.mkdir(parents=True)
+        # Exercise real rsync on local paths. Simulate an empty remote directory
+        # after a successful upload, then a retry and a same-size wrong file.
+        fake = self.base / "rsync"
+        fake.write_text("""#!/bin/bash
+set -eu
+remote=fixture@frs.sourceforge.net:/home/frs/project/fixture/
+last=${!#}
+[[ $last == "$remote"* ]]
+if [[ $last == "$remote" && ${DROP_UPLOAD:-} == 1 ]]; then exit 0; fi
+dest="$BASE_DIR/mirror/${last#"$remote"}"
+[[ "$dest" != *:* ]]
+exec "$LOCAL_RSYNC" "${@:1:$#-1}" "$dest"
+""")
+        fake.chmod(0o755)
+        env = dict(os.environ, PATH=f"{self.base}:{os.environ['PATH']}", AKCODE_PROGRESS="0",
+                   SF_USER="fixture", SF_PROJ="fixture", RSYNC_RSH="/bin/false",
+                   LOCAL_RSYNC=shutil.which("rsync"))
+        command = [ota.ROOT / "scripts/upload-sourceforge.sh", tag, "."]
+
+        def run(**overrides):
+            return subprocess.run(command, cwd=self.base, env={**env, **overrides},
+                                  capture_output=True, text=True)
+
+        missing = run(DROP_UPLOAD="1")
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn("missing or different", missing.stderr)
+        self.assertNotIn("https://sourceforge.net/", missing.stdout)
+        uploaded = run()
+        self.assertEqual(uploaded.returncode, 0, uploaded.stderr)
+        self.assertIn(f"https://sourceforge.net/projects/fixture/files/p3s/{tag}/", uploaded.stdout)
+        self.assertEqual((target / archive.name).read_bytes(), archive.read_bytes())
+        self.assertEqual(run().returncode, 0)
+        bad = target / "boot.img"
+        replacement = b"x" * bad.stat().st_size
+        bad.write_bytes(replacement)
+        changed = run()
+        self.assertNotEqual(changed.returncode, 0)
+        self.assertIn("boot.img", changed.stderr)
+        self.assertEqual(bad.read_bytes(), replacement)
+
     def test_pair_release_checks_both_models_before_uploading(self):
         scripts = self.base / "scripts"
         scripts.mkdir()
