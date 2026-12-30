@@ -126,12 +126,15 @@ node tests/ota-worker.test.mjs
 node tests/relay-worker.test.mjs
 python3 tests/p3s-config.py
 python3 tests/exynos-resolution.py
+python3 tests/exynos-otg.py
 python3 tests/sae-offload.py
 python3 tests/ssp-path.py
 ./tests/download.sh
 python3 -B "$EVO_ROOT/device/samsung/p3s/korea/test_variant.py"
 ```
 
-Set `EVO_ROOT` to the patched Android source directory for the last six commands. The configuration, resolution, SAE and SSP tests work on both profiles. The resolution test uses a host C++17 compiler to exercise the patched composer and kernel mode selection. The other three check panel calibration, framework brightness interpolation, mixer routes, power hints, keystore declarations, camera overlays, the kernel SAE attribute gate and SSP resource cleanup. Run the downloader and Korean staging tests on the patched stable tree. The brightness and downloader tests need a host JDK. The downloader test uses simulated HTTPS responses.
+Set `EVO_ROOT` to the patched Android source directory for the device tests. The configuration, resolution, SAE and SSP tests work on both profiles. The resolution test uses a host C++17 compiler to exercise the patched composer and kernel mode selection. The other three check panel calibration, framework brightness interpolation, mixer routes, power hints, keystore declarations, camera overlays, the kernel SAE attribute gate and SSP resource cleanup. Run the downloader and Korean staging tests on the patched stable tree. The brightness and downloader tests need a host JDK. The downloader test uses simulated HTTPS responses.
+
+The OTG test compiles the Samsung notification functions with a host C compiler. It checks that a host event reaches the notifier after an AOSP boot without a Samsung policy update. To reproduce the [5.10 comparison](HARDWARE_STATUS.md#floppykernel-20-and-linux-510), run `python3 tests/exynos-otg.py --compare /path/to/flop_exynos2100_kernel-5.10` against the linked revision. The optional comparison simulates notification delivery only.
 
 After building, run `atest FrameworksTelephonyTests:com.android.internal.telephony.data.PhoneSwitcherTest` from the configured Android tree on a dedicated test device. Include the [physical SIM, camera and keystore checks](HARDWARE_STATUS.md#december-24-gapps-logs-on-sm-g998b) in the hardware pass. Record the build, model, firmware and app versions alongside a reviewed `scripts/check_device.py` summary. Avoid sharing raw dumps or certificate data.

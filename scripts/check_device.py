@@ -215,13 +215,21 @@ def typec_role(name, choices):
     return role if role in choices else None
 
 
+def usb_lock_initial(value):
+    # Report only whether Samsung's policy state is still at its boot default.
+    if value in ("SKY_DEFAULT", "SUNNY_WORK_MODE", "CLOUDY_WORK_MODE", "RAINY_RESTRICT_MODE"):
+        return value == "SKY_DEFAULT"
+
+
 def hardware(display, log):
     version = re.match(r"Linux version (5\.(?:4|10)\.\d{1,3})\b", shell("cat", "/proc/version") or "")
     modules = shell("cut -d ' ' -f1 /proc/modules")
-    drivers = {"fingerprint", "fingerprint_sysfs", "fp_qbt2000", "tzdev",
+    drivers = {"fingerprint", "fingerprint_sysfs", "fp_qbt2000", "tzdev", "usb_notify_layer",
                "dwc3", "dwc3_exynos_usb", "xhci_hcd", "xhci_plat_hcd", "xhci_exynos"}
     # Include null to distinguish an inaccessible listing from no visible QBT nodes.
-    nodes = (shell("ls -1 /dev | grep -E '^(null|qbt2000_fd|qbt2000_ipc|qbtspi)$'") or "").splitlines()
+    nodes = (shell("ls -1 /dev | grep -E '^(null|qbt2000_fd|qbt2000_ipc|qbtspi|tzdev|tziwsock|tziwshmem)$'")
+             or "").splitlines()
+    control = "/sys/devices/virtual/usb_notify/usb_control/"
     usb = shell("ls", "-1", "/sys/bus/usb/devices")
     volumes = shell("sm", "list-volumes", "public")
     return {
@@ -231,17 +239,22 @@ def hardware(display, log):
         "fingerprint_service": vendor_service("fingerprint-default"),
         "visible_qbt_nodes": sorted({"qbt2000_fd", "qbt2000_ipc", "qbtspi"}.intersection(nodes))
                              if "null" in nodes else None,
+        "visible_tee_nodes": sorted({"tzdev", "tziwsock", "tziwshmem"}.intersection(nodes))
+                             if "null" in nodes else None,
         "usb_service": vendor_service("usb_default"),
         "usb_data_role": typec_role("data_role", ("host", "device")),
         "usb_power_role": typec_role("power_role", ("source", "sink")),
-        "usb_data_enabled": number(shell("cat", "/sys/devices/virtual/usb_notify/usb_control/usb_data_enabled"),
-                                   r"^([01])$"),
+        "usb_data_enabled": number(shell("cat", control + "usb_data_enabled"), r"^([01])$"),
+        "usb_lock_initial": usb_lock_initial(shell("cat", control + "usb_sl")),
         "usb_device_count": len(re.findall(r"^\d+-\d+(?:\.\d+)*$", usb, re.M)) if usb is not None else None,
         "mounted_public_volumes": len(re.findall(r"^public:\S+ mounted(?:_ro)? ", volumes, re.M))
                                   if volumes is not None else None,
         "recent_markers": markers(log, {
             "resolution_mismatch": r"DECON reports \d+x\d+ after requesting \d+x\d+",
             "restore_failed": r"Could not restore \d+x\d+ after failed mode change",
+            "fingerprint_open_failed": r"Can't open fingerprint, error:",
+            "fingerprint_callback_failed": r"Can't register fingerprint module callback, error:",
+            "fingerprint_calibration_timeout": r"Capture ready wait: \d+ ms since calibration request \(timed out",
             "fingerprint_failed": r"ss_fingerprint_(?:enroll|authenticate)\b.*?failed",
         }),
     }

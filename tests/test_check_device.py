@@ -15,8 +15,8 @@ class DeviceReport(unittest.TestCase):
             "getprop ro.build.date.utc": "1798070400",
             "cat /proc/version": "Linux version 5.10.276-Floppy (secret@secret-host) #1",
             "cut -d ' ' -f1 /proc/modules": "fp_qbt2000\nxhci_exynos\nsecret_module",
-            "ls -1 /dev | grep -E '^(null|qbt2000_fd|qbt2000_ipc|qbtspi)$'":
-                "null\nqbt2000_fd\nqbt2000_ipc\nsecret-node",
+            "ls -1 /dev | grep -E '^(null|qbt2000_fd|qbt2000_ipc|qbtspi|tzdev|tziwsock|tziwshmem)$'":
+                "null\nqbt2000_fd\nqbt2000_ipc\ntzdev\ntziwsock\nsecret-node",
             "cat /sys/class/lcd/panel/display_mode":
                 "pdm:0 1080x2400_60HS\ncpdm:0 1440x3200_120HS\ncpdm:4 1080x2400_120HS\npanel_mode:0",
             "getprop init.svc.vendor.fingerprint-default": "restarting",
@@ -24,6 +24,7 @@ class DeviceReport(unittest.TestCase):
             "cat /sys/class/typec/port0/data_role": "[host] device",
             "cat /sys/class/typec/port0/power_role": "source [sink]",
             "cat /sys/devices/virtual/usb_notify/usb_control/usb_data_enabled": "1",
+            "cat /sys/devices/virtual/usb_notify/usb_control/usb_sl": "SKY_DEFAULT",
             "ls -1 /sys/bus/usb/devices": "1-0:1.0\n1-2\n1-2:1.0\n1-2.1\nusb1\nsecret",
             "sm list-volumes public": "public:8,1 mounted secret-id\npublic:8,2 unmounted secret-id",
             "dumpsys battery": "  Max charging voltage: 9000000\n  voltage: 4100\n  technology: secret",
@@ -147,6 +148,10 @@ Killing 322:com.twitter.android/u0a333 (adj 900): excessive binder traffic durin
 Killing 323:ch.protonvpn.android:service/u0a321 (adj 900): excessive binder traffic during cached
 ExynosCamera: CAMERA3_MSG_ERROR_REQUEST secret-frame
 DECON reports 1440x3200 after requesting 1080x2400
+Can't open fingerprint, error: secret-init
+Can't register fingerprint module callback, error: secret-callback
+Capture ready wait: 5000 ms since calibration request (timed out, continuing)
+Capture ready wait: 132 ms since calibration request
 ss_fingerprint_authenticate failed secret-template"""
             else:
                 result = data[" ".join(args[2:])]
@@ -166,13 +171,17 @@ ss_fingerprint_authenticate failed secret-template"""
         self.assertEqual(hw["resolution"], {"android": "1080x2400", "panel": "1440x3200", "match": False})
         self.assertEqual(hw["fingerprint_service"], "restarting")
         self.assertEqual(hw["visible_qbt_nodes"], ["qbt2000_fd", "qbt2000_ipc"])
+        self.assertEqual(hw["visible_tee_nodes"], ["tzdev", "tziwsock"])
         self.assertIsNone(hw["usb_service"])
         self.assertEqual(hw["usb_data_role"], "host")
         self.assertEqual(hw["usb_power_role"], "sink")
         self.assertEqual(hw["usb_data_enabled"], 1)
+        self.assertIs(hw["usb_lock_initial"], True)
         self.assertEqual(hw["usb_device_count"], 2)
         self.assertEqual(hw["mounted_public_volumes"], 1)
         self.assertEqual(hw["recent_markers"], {"resolution_mismatch": 1, "restore_failed": 0,
+                                               "fingerprint_open_failed": 1, "fingerprint_callback_failed": 1,
+                                               "fingerprint_calibration_timeout": 1,
                                                "fingerprint_failed": 1})
         self.assertEqual(report["charging"], {
             "current_now_ua": 3_000_000, "current_average_ua": 2_750_000,
@@ -249,6 +258,9 @@ ss_fingerprint_authenticate failed secret-template"""
                 check.main()
 
     def test_current_panel_mode_and_otg_without_exposing_device_strings(self):
+        for state in ("SUNNY_WORK_MODE", "CLOUDY_WORK_MODE", "RAINY_RESTRICT_MODE"):
+            self.assertIs(check.usb_lock_initial(state), False)
+        self.assertIsNone(check.usb_lock_initial("SKY_DEFAULT secret"))
         display = ('DisplayDeviceInfo{"External": uniqueId="private", 1440 x 3200, modeId 1, type EXTERNAL}\n'
                    'DisplayDeviceInfo{"Internal": uniqueId="local:123", 720 x 1600, modeId 9, type INTERNAL}')
         panel = "cpdm:8 720x1600_60HS_120HS_TE_SW_SKIP_1\npanel_mode:8"
