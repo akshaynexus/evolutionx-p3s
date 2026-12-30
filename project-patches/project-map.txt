@@ -1,5 +1,6 @@
 frameworks/opt/telephony frameworks_opt_telephony.patch
 frameworks/opt/telephony phoneswitcher-no-sim-retry.patch
+hardware/samsung_slsi-linaro/graphics exynos2100-fb-resolution.patch
 vendor/pixel-style pixel-camera-targets.patch
 vendor/lineage kernel-out-dir.patch
 vendor/lineage kernel-stale-modules.patch

@@ -1,0 +1,137 @@
+diff --git a/base/libhwc2.1/display/ExynosDisplay.cpp b/base/libhwc2.1/display/ExynosDisplay.cpp
+--- a/base/libhwc2.1/display/ExynosDisplay.cpp
++++ b/base/libhwc2.1/display/ExynosDisplay.cpp
+@@ -3451,7 +3451,12 @@ int32_t ExynosDisplay::setActiveConfigWithConstraints(hwc2_config_t config,
+                  outTimeline->newVsyncAppliedTimeNanos);
+
+     if (mDisplayConfigs[mActiveConfig].groupId != mDisplayConfigs[config].groupId) {
+-        setActiveConfigInternal(config);
++        ret = setActiveConfigInternal(config);
++        if (ret != HWC2_ERROR_NONE) {
++            mDesiredConfig = mActiveConfig;
++            resetConfigRequestState();
++            return ret;
++        }
+         outTimeline->newVsyncAppliedTimeNanos = systemTime(SYSTEM_TIME_MONOTONIC);
+         outTimeline->refreshRequired = false;
+         return HWC2_ERROR_NONE;
+diff --git a/base/libhwc2.1/display/ExynosDisplayFbInterface.cpp b/base/libhwc2.1/display/ExynosDisplayFbInterface.cpp
+--- a/base/libhwc2.1/display/ExynosDisplayFbInterface.cpp
++++ b/base/libhwc2.1/display/ExynosDisplayFbInterface.cpp
+@@ -147,7 +147,7 @@ int32_t ExynosDisplayFbInterface::getDisplayConfigs(uint32_t *outNumConfigs,
+ }
+
+ int32_t ExynosDisplayFbInterface::getDPUConfig(hwc2_config_t *config) {
+-    int32_t _config;
++    int32_t _config = -1;
+     int ret = ioctl(mDisplayFd, EXYNOS_GET_DISPLAY_CURRENT_MODE, &_config);
+     HDEBUGLOGD(eDebugDisplayConfig, "%s, %d", __func__, _config);
+
+@@ -188,6 +188,7 @@ int32_t ExynosDisplayFbInterface::setActiveConfig(ExynosDisplay &exynosDisplay,
+
+     if (ret < 0) {
+         ALOGE("%s S3CFB_WIN_CONFIG failed errno : %d, ret: %d", __func__, errno, ret);
++        return ret;
+     } else {
+         exynosDisplay.invalidate();
+     }
+diff --git a/base/libhwc2.1/platform/exynos2100/primarydisplay/ExynosPrimaryDisplayFbInterfaceModule.cpp b/base/libhwc2.1/platform/exynos2100/primarydisplay/ExynosPrimaryDisplayFbInterfaceModule.cpp
+--- a/base/libhwc2.1/platform/exynos2100/primarydisplay/ExynosPrimaryDisplayFbInterfaceModule.cpp
++++ b/base/libhwc2.1/platform/exynos2100/primarydisplay/ExynosPrimaryDisplayFbInterfaceModule.cpp
+@@ -14,6 +14,7 @@
+  * limitations under the License.
+  */
+
++#include "ExynosDisplay.h"
+ #include "ExynosDisplayFbInterfaceModule.h"
+ #include "ExynosPrimaryDisplayFbInterfaceModule.h"
+
+@@ -26,6 +27,67 @@ ExynosPrimaryDisplayFbInterfaceModule::~ExynosPrimaryDisplayFbInterfaceModule()
+ {
+ }
+
++int32_t ExynosPrimaryDisplayFbInterfaceModule::setResolution(uint32_t width, uint32_t height)
++{
++    // DPU30 routes zero-window submissions to VRR, even with an MRESOL
++    // command. A solid frame switches the panel without reusing old buffers.
++    decon_win_config_data data;
++    clearFbWinConfigData(data);
++    auto &win = data.config[mDisplayInfo.baseWindowIndex];
++    win.state = decon_win_config::DECON_WIN_STATE_COLOR;
++    win.idma_type = mDisplayInfo.defaultDMA < ODMA_WB ? mDisplayInfo.defaultDMA : IDMA_G0;
++    win.color = 0;
++    win.plane_alpha = 255;
++    win.dst.w = win.dst.f_w = width;
++    win.dst.h = win.dst.f_h = height;
++    auto &update = data.config[DECON_WIN_UPDATE_IDX];
++    update.state = decon_win_config::DECON_WIN_STATE_MRESOL;
++    update.dst.f_w = width;
++    update.dst.f_h = height;
++
++    const int ret = ioctl(mDisplayFd, S3CFB_WIN_CONFIG, &data);
++    if (data.present_fence >= 0)
++        mFenceTracer.fence_close(data.present_fence, mDisplayIdentifier,
++                                 FENCE_TYPE_PRESENT, FENCE_IP_DPP, "setResolution");
++    if (ret < 0)
++        return ret;
++
++    // The resolution ioctl is blocking, but DECON can silently skip a
++    // request. Verify geometry before letting the composer resize its layers.
++    decon_display_mode mode = {};
++    if (getDPUConfig(&mode.index) < 0 ||
++        ioctl(mDisplayFd, EXYNOS_GET_DISPLAY_MODE, &mode) < 0 ||
++        mode.width != width || mode.height != height) {
++        ALOGE("DECON reports %ux%u after requesting %ux%u", mode.width, mode.height,
++              width, height);
++        return -EIO;
++    }
++    return NO_ERROR;
++}
++
++int32_t ExynosPrimaryDisplayFbInterfaceModule::setActiveConfig(
++        ExynosDisplay &display, hwc2_config_t config, displayConfigs_t &target)
++{
++    if (mXres == target.width && mYres == target.height)
++        return ExynosDisplayFbInterface::setActiveConfig(display, config, target);
++
++    if (!mXres || !mYres || !target.width || !target.height ||
++        mDisplayInfo.baseWindowIndex >= MAX_DECON_WIN)
++        return -EINVAL;
++
++    // MRESOL keeps the current refresh rate. Apply the requested VRR mode
++    // separately, then let the base class update its geometry and DSC slices.
++    int32_t ret = setResolution(target.width, target.height);
++    if (ret == NO_ERROR)
++        ret = ExynosDisplayFbInterface::setActiveConfig(display, config, target);
++    if (ret < 0) {
++        if (setResolution(mXres, mYres) < 0)
++            ALOGE("Could not restore %ux%u after failed mode change", mXres, mYres);
++        display.invalidate();
++    }
++    return ret;
++}
++
+ decon_idma_type ExynosPrimaryDisplayFbInterfaceModule::getDeconDMAType(
+         uint32_t type, uint32_t index)
+ {
+diff --git a/base/libhwc2.1/platform/exynos2100/primarydisplay/ExynosPrimaryDisplayFbInterfaceModule.h b/base/libhwc2.1/platform/exynos2100/primarydisplay/ExynosPrimaryDisplayFbInterfaceModule.h
+--- a/base/libhwc2.1/platform/exynos2100/primarydisplay/ExynosPrimaryDisplayFbInterfaceModule.h
++++ b/base/libhwc2.1/platform/exynos2100/primarydisplay/ExynosPrimaryDisplayFbInterfaceModule.h
+@@ -24,6 +24,8 @@ class ExynosPrimaryDisplayFbInterfaceModule : public ExynosPrimaryDisplayFbInter
+     public:
+         ExynosPrimaryDisplayFbInterfaceModule();
+         virtual ~ExynosPrimaryDisplayFbInterfaceModule();
++        int32_t setActiveConfig(ExynosDisplay &display, hwc2_config_t config,
++                                displayConfigs_t &target) override;
+         virtual decon_idma_type getDeconDMAType(
+                 uint32_t type, uint32_t index) override;
+
+@@ -35,5 +37,8 @@ class ExynosPrimaryDisplayFbInterfaceModule : public ExynosPrimaryDisplayFbInter
+         virtual decon_idma_type getSubDeconDMAType(decon_idma_type channel);
+         virtual int32_t preProcessForVirtual8K(struct decon_win_config* savedVirtualWinConfig);
+         virtual int32_t postProcessForVirtual8K(struct decon_win_config savedVirtualWinConfig);
++
++    private:
++        int32_t setResolution(uint32_t width, uint32_t height);
+ };
+ #endif
