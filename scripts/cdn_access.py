@@ -2,6 +2,7 @@
 
 import argparse
 from getpass import getpass, GetPassWarning
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -126,10 +127,49 @@ def store(group, *, systemd=False):
     print("Saved " + ", ".join(FIELDS[group]))
 
 
-def deploy():
+def worker_environment(*, wrangler_login=False):
     # No R2 credentials, progress tokens, shell profile or arbitrary command arguments.
     env = {key: os.environ[key] for key in ("HOME", "PATH", "LANG", "TERM") if key in os.environ}
-    env.update(credentials("worker"), WRANGLER_SEND_METRICS="false")
+    access = keyring("account") if wrangler_login else credentials("worker")
+    if not access:
+        raise RuntimeError("Missing Cloudflare account. Check scripts/cdn_access.py status.")
+    env.update(access, WRANGLER_SEND_METRICS="false")
+    return env
+
+
+def statistics_hash(password):
+    """Return the salted verifier expected by ota/statistics.mjs."""
+    if (not password.strip() or len(password.encode("utf-16-le")) > 512
+            or any(c in password for c in "\n\r\0")):
+        raise ValueError("Choose a non-empty, single-line password of at most 256 characters.")
+    salt = os.urandom(16)
+    result = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=16384, r=8, p=5, dklen=32)
+    return f"scrypt$16384$8$5${salt.hex()}${result.hex()}"
+
+
+def rotate_statistics_password(*, wrangler_login=False):
+    env = worker_environment(wrangler_login=wrangler_login)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", GetPassWarning)
+        if sys.stdin.isatty():
+            password = getpass("New statistics password (hidden): ")
+            if password != getpass("Confirm statistics password (hidden): "):
+                raise ValueError("Passwords differ. No change made.")
+        else:
+            password = sys.stdin.read(1026).removesuffix("\n")
+    verifier = statistics_hash(password)
+    # Wrangler reads the verifier via stdin. Suppress CLI diagnostics that
+    # could reproduce the request payload on failure.
+    result = subprocess.run(["wrangler", "secret", "put", "STATS_PASSWORD_HASH",
+                             "--config", "ota/wrangler.jsonc"], env=env, cwd=ROOT,
+                            input=verifier.encode("ascii"), capture_output=True)
+    if result.returncode:
+        raise RuntimeError("Could not confirm the password change. Check the live Worker version before retrying.")
+    print("Updated the statistics password. Previous sessions will no longer authenticate.")
+
+
+def deploy():
+    env = worker_environment()
     return subprocess.run(["wrangler", "deploy", "--config", "ota/wrangler.jsonc"],
                           env=env, cwd=ROOT).returncode
 
@@ -142,11 +182,15 @@ def main():
     save.add_argument("--systemd", action="store_true", help="Use user-scoped systemd encryption without a desktop prompt")
     commands.add_parser("status", help="Report availability without showing values")
     commands.add_parser("deploy", help="Deploy the website to the live Worker using the saved token")
+    stats = commands.add_parser("stats-password", help="Rotate the live statistics password and expire sessions")
+    stats.add_argument("--wrangler-login", action="store_true", help="Use the current Wrangler session")
     args = parser.parse_args()
     if args.command == "store":
         store(args.group, systemd=args.systemd)
     elif args.command == "deploy":
         return deploy()
+    elif args.command == "stats-password":
+        rotate_statistics_password(wrangler_login=args.wrangler_login)
     else:
         for group, names in FIELDS.items():
             print(", ".join(names), "available" if keyring(group) else "missing or locked")

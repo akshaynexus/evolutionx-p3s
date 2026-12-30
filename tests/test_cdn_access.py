@@ -121,6 +121,41 @@ class CdnAccessTests(unittest.TestCase):
         self.assertNotIn("AKCODE_PROGRESS_TOKEN", env)
         self.assertNotIn(self.saved["worker"], str(command.args))
 
+    def test_statistics_hash_is_salted_and_rejects_invalid_input(self):
+        value = "test password with spaces and unicode \N{LOCK}"
+        a = cdn.statistics_hash(value)
+        b = cdn.statistics_hash(value)
+        self.assertRegex(a, r"^scrypt\$16384\$8\$5\$[a-f0-9]{32}\$[a-f0-9]{64}$")
+        self.assertNotEqual(a, b)
+        for bad in ("", "   ", "multi\nline", "a" * 257, "\0", "\N{LOCK}" * 129):
+            with self.assertRaises(ValueError):
+                cdn.statistics_hash(bad)
+
+    def test_rotation_only_passes_verifier_via_stdin_and_hides_diagnostics(self):
+        password = "a long test password"
+        os.environ.update(AWS_SECRET_ACCESS_KEY="unrelated", AKCODE_PROGRESS_TOKEN="unrelated")
+        self.command.side_effect = None
+        self.command.return_value = subprocess.CompletedProcess([], 0)
+        out = io.StringIO()
+        with patch.object(cdn, "keyring", return_value={"CLOUDFLARE_ACCOUNT_ID": "a" * 32}) as lookup, \
+                redirect_stdout(out), patch.object(sys, "stdin", io.StringIO(password + "\n")):
+            cdn.rotate_statistics_password(wrangler_login=True)
+            lookup.assert_called_once_with("account")
+        cmd = self.command.call_args
+        self.assertEqual(cmd.args[0][:4], ["wrangler", "secret", "put", "STATS_PASSWORD_HASH"])
+        self.assertTrue(cmd.kwargs["capture_output"])
+        self.assertNotIn(password, str(cmd))
+        self.assertNotIn("unrelated", str(cmd))
+        verifier = cmd.kwargs["input"].decode()
+        self.assertTrue(verifier.startswith("scrypt$"))
+        self.assertNotIn(verifier, out.getvalue())
+        self.assertNotIn(password, out.getvalue())
+        self.command.return_value = subprocess.CompletedProcess([], 1, stderr=verifier.encode())
+        with patch.object(cdn, "credentials", return_value={"CLOUDFLARE_API_TOKEN": "test"}), \
+                patch.object(sys, "stdin", io.StringIO(password)), self.assertRaises(RuntimeError) as failed:
+            cdn.rotate_statistics_password()
+        self.assertNotIn(verifier, str(failed.exception))
+
     def test_publisher_uses_only_the_r2_pair_and_preserves_the_normal_boto_path(self):
         boto3 = Mock()
         with patch.dict(sys.modules, {"boto3": boto3, "botocore": Mock(), "botocore.config": Mock()}):

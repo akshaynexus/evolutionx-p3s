@@ -1,7 +1,8 @@
 {
   "name": "evolutionx-p3s-cnb",
-  "main": "worker.mjs",
+  "main": "main.mjs",
   "compatibility_date": "2026-06-01",
+  "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
   "preview_urls": false,
   "assets": {
@@ -14,5 +15,14 @@
   ],
   "r2_buckets": [
     { "binding": "ROM", "bucket_name": "evolutionx-p3s-cnb" }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "STATS", "class_name": "ReleaseStatistics" }]
+  },
+  "migrations": [
+    { "tag": "release-statistics-v1", "new_sqlite_classes": ["ReleaseStatistics"] }
+  ],
+  "ratelimits": [
+    { "name": "STATS_LOGINS", "namespace_id": "21003629", "simple": { "limit": 5, "period": 60 } }
   ]
 }

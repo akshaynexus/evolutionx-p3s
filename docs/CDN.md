@@ -11,11 +11,31 @@ The [Worker](../ota/worker.mjs) serves the website and the phone Updater on [evo
 
 Both models report `p3s` to Android. Validate the variant in the URL, ZIP name and release record before presenting any files. An empty channel shows compatibility information only. A read error or an inconsistent record shows a retry page with HTTP 503.
 
-Each page renders **Downloads**, **Install**, **Root** and **Docs** in HTML. A reader can switch sections with the keyboard, keep the current section when changing models, follow a fragment link, or read the guides with JavaScript disabled. The desktop layout keeps the ROM beside matching device files. On smaller screens the same panels stack in reading order.
+Each release page renders **Downloads**, **Install**, **Root** when supported, **Docs** and a locked **Statistics** tab. A reader can switch sections with the keyboard, keep the current section when changing models, follow a fragment link, or read the guides with JavaScript disabled. The desktop layout keeps the ROM beside matching device files. On smaller screens the same panels stack in reading order.
 
 Both December 29 releases are untested on hardware. The SM-G998N build is an alpha with first boot unconfirmed. The main download and phone update APIs always point to the unrooted ROM. The optional KernelSU section only appears for an exact, inspected ROM SHA-256. [International](https://evolutionx.appaiproxy.com/p3s#kernelsu) and [Korean](https://evolutionx.appaiproxy.com/p3sks#kernelsu) packages live under each release’s separate `kernelsu-next/` folder. The Worker checks the [allowlist and object hashes](../ota/kernelsu.json) before serving those files.
 
 Keep the [rendered guide](../ota/downloads.mjs), [installation instructions](INSTALL.md), [KernelSU guide](KERNELSU.md), [release process](RELEASING.md) and [XDA post](XDA_POST_20261229.txt) consistent. Firmware, hashes, release date and model guards must match the actual ROM when adding another file set.
+
+## Private statistics
+
+Open [Statistics](https://evolutionx.appaiproxy.com/#statistics) on the production HTTPS site. Both variant pages share the same dashboard. Sign in with the maintainer password and choose 7, 14 or 30 UTC days, including today. Select **Daily counts** for the chart values. **Refresh** retrieves a new report. **Lock** revokes the current session. The HTTP preview only links to the secure site.
+
+The [Worker](../ota/worker.mjs) counts successful page views, requests for either update API, ROM starts, device file requests, KernelSU files and restores. Downloads count when the Worker answers a whole-file GET or the first range. Subsequent ranges add to traffic. HEAD, single-byte probes, errors, checksums and metadata files are excluded. A retry of the first range can count again. The size reflects the response offered to the client, including any part lost on disconnect.
+
+These are CDN requests. They cannot identify users, prove installation, measure completion or include direct SourceForge downloads. Counting starts with deployment. The [SQLite-backed Durable Object](../ota/main.mjs) aggregates by UTC day, model, category and published file path, pruning days outside the 30-day window on new traffic. Writes run in the background so a storage outage can undercount activity without breaking downloads. There is no public API for submitting counters. No raw IP addresses, user agents, query parameters, device identifiers or visitor cookies are stored in the counters.
+
+The [authentication handler](../ota/statistics.mjs) verifies a salted [scrypt](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#scrypt) hash stored in the [Worker secret](https://developers.cloudflare.com/workers/configuration/secrets/) `STATS_PASSWORD_HASH`. It rejects access if configuration is missing. A [Cloudflare rate limit](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) allows five login requests per minute per source at each location, using a keyed digest of the connecting address. Only the authenticated response contains the report. The Worker stores a digest of each short-lived session, sends a Secure, HttpOnly, SameSite=Strict cookie and checks the 15-minute expiry on the server. Changing the secret invalidates earlier sessions. Private responses have caching disabled.
+
+### Change the statistics password
+
+Use a new password of at least 16 characters from a password manager. Save it there before rotation. On a machine with the stored account ID, a signed-in Wrangler and the QA tools described below, run this **live change** once.
+
+```bash
+PATH="$qa/node_modules/.bin:$PATH" python3 scripts/cdn_access.py stats-password --wrangler-login
+```
+
+Omit `--wrangler-login` to use the saved Worker token. The command prompts twice, derives a new verifier locally and feeds it to Wrangler through standard input. It creates a new live Worker version. Keep the password and verifier out of command arguments, repository files, shell profiles and logs. Do not send a password via a URL. A normal code deployment preserves the secret. Keep the `ReleaseStatistics` class, database binding and migration history when updating the Worker.
 
 ## Save access once
 
@@ -51,6 +71,7 @@ Node 24 and the following development tools were used for local checks. The opti
 
 ```bash
 node tests/ota-worker.test.mjs
+node tests/ota-statistics.test.mjs
 python3 -B -m unittest discover -s tests -p 'test_cdn_access.py' -v
 
 qa="$PWD/out/cdn-qa"
@@ -58,7 +79,9 @@ npm install --prefix "$qa" --no-save --ignore-scripts --no-audit --no-fund \
   wrangler@4.168.0 playwright-core@1.64.1 axe-core@4.11.1
 "$qa/node_modules/.bin/playwright-core" install --only-shell chromium
 NODE_PATH="$qa/node_modules" node tests/ota-browser.mjs
-"$qa/node_modules/.bin/wrangler" deploy --dry-run --config ota/wrangler.jsonc
+bundle="$(mktemp -d "$qa/bundle.XXXXXX")"
+"$qa/node_modules/.bin/wrangler" deploy --dry-run --config ota/wrangler.jsonc --outdir "$bundle"
+NODE_PATH="$qa/node_modules" node tests/ota-statistics-runtime.mjs "$bundle/main.js"
 ```
 
 After reviewing the dry run and approving a website deployment, run the following **live deployment** command. It supplies the stored account ID and Worker token to Wrangler.

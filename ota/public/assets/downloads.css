@@ -236,7 +236,7 @@ code { font: .83rem/1.6 ui-monospace, "SFMono-Regular", Consolas, monospace; ove
 button.copy.copied { background: var(--positive) }
 .files .heading { margin-bottom: 14px }
 .files .heading span { color: var(--muted); font-size: .89rem; font-weight: 520 }
-/* Four destinations share a stable model selection. The active tab has
+/* The sections share a stable model selection. The active tab has
    a text indicator as well as color and can be reached with arrow keys. */
 .sections {
   display: flex;
@@ -692,6 +692,140 @@ footer a { text-decoration: none }
   .options a, .options a:last-child { border-radius: 16px; overflow-wrap: anywhere }
   .build, .source { flex-direction: column; align-items: start }
   .primary span { margin-left: 0; padding-left: 0; border-left: none }
+}
+/* The login and report use the same surface and type system as the guides. */
+.statistics {
+  --teal: light-dark(#006e62, #67dccc);
+  margin-top: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.stats-gate, .stats-toolbar, .stats-controls, .stats-fields, .stats-period, .stats-cards dt,
+.stats-key, .stats-key span, .stats-welcome .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stats-gate { gap: clamp(20px, 6vw, 86px); padding: clamp(24px, 4vw, 50px) }
+.stats-welcome { flex: 1; max-width: 26rem }
+.stats-welcome h2 { margin: 13px 0 9px; font-size: clamp(1.65rem, 3vw, 2.18rem) }
+.stats-gate p, .stats-toolbar p, .stats-note, .stats-files p { color: var(--muted) }
+#stats-login { flex: 1.15; min-width: 0 }
+#stats-login label { font-size: .95rem; font-weight: 600 }
+#stats-login p, .stats-toolbar p, .stats-note { font-size: .86rem }
+.stats-fields { margin: 7px 0 9px }
+#stats-password {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--muted);
+  color: var(--ink);
+  background: var(--surface);
+}
+.stats-unlock, .stats-lock { padding: 0 20px; min-height: 50px; border-radius: 28px; font-weight: 630 }
+.stats-unlock { background: var(--accent); color: var(--on-accent) }
+.stats-unlock:disabled { opacity: .7; cursor: wait }
+#stats-message:not(:empty) {
+  color: var(--on-alert); background: var(--alert);
+  padding: 12px 18px; margin-top: 14px; border-radius: 16px;
+}
+.statistics[aria-busy] #stats-message { color: var(--link); background: var(--tint) }
+#stats-message button { min-height: 32px; font-weight: 620; text-decoration: underline }
+.stats-toolbar { justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 0 4px }
+.stats-toolbar p { margin-top: 4px }
+#dashboard-title { width: fit-content; border-radius: 6px; outline-offset: 2px }
+.stats-controls { flex-wrap: wrap }
+.stats-period, .stats-controls > button { background: var(--surface); border-radius: 50px }
+.stats-period { padding: 4px; gap: 2px; flex-wrap: wrap }
+.stats-period button, .stats-lock { min-height: 44px; padding: 0 15px; border-radius: 30px; font-size: .92rem }
+.stats-period button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 620 }
+.stats-controls button:not([aria-pressed="true"]):hover { background: var(--tint); color: var(--link) }
+.stats-cards, .stats-grid { display: grid; gap: 14px; margin-top: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)) }
+.stats-cards > div { border-radius: 24px; background: var(--tint); padding: 18px 22px }
+.stats-cards > div:nth-child(2) { background: var(--positive) }
+.stats-cards > div:nth-child(3) { background: var(--secondary) }
+.stats-cards > div:last-child { background: var(--alert) }
+.stats-cards dt { font-size: .92rem; font-weight: 560 }
+.stats-cards dd { font-size: clamp(1.5rem, 2.6vw, 2.15rem); font-weight: 640; letter-spacing: -.035em; margin-top: 7px }
+.stats-grid { grid-template-columns: 1.4fr 1fr }
+.stats-trend { display: flex; flex-direction: column }
+.stats-key, .stats-axis, .stats-scale, .stats-since { font-size: .8rem; color: var(--muted) }
+.stats-key { flex-wrap: wrap; gap: 12px }
+.stats-key span { gap: 5px }
+.stats-key span::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent) }
+.stats-key span:last-child::before { border-radius: 3px; background: var(--teal) }
+.stats-plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 6px 10px;
+  flex: 1 0 auto;
+  margin: 20px 0 15px;
+}
+.stats-scale { display: flex; flex-direction: column; justify-content: space-between; text-align: right; line-height: 1 }
+.stats-since { margin-bottom: 15px }
+.stats-empty {
+  display: grid;
+  flex: 1 0 120px;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  text-align: center;
+  background: var(--soft);
+  border-radius: 18px;
+  padding: 16px;
+  margin: 16px 0;
+  color: var(--muted);
+}
+.stats-chart { display: block; width: 100%; height: 100%; min-height: 140px }
+.stats-chart path { stroke: var(--line); stroke-dasharray: 5 4; fill: none }
+.global-bar { fill: var(--accent) }
+.korea-bar { fill: var(--teal) }
+.empty-bar { fill: var(--muted) }
+.stats-axis { grid-column: 2; display: flex; justify-content: space-between }
+.stats-grid:has(details[open]) { align-items: start }
+.stats-trend summary { font-size: .91rem; padding-bottom: 0 }
+.statistics table { width: 100%; font-size: .92rem; text-align: right; border-collapse: collapse; margin-top: 12px }
+.statistics :is(th, td) { padding: 7px 0 7px 8px; font-weight: 520 }
+.statistics thead th { color: var(--muted); font-size: .8rem }
+.statistics tr > :first-child { text-align: left; padding-left: 0 }
+.statistics tbody tr { border-top: 1px solid var(--line) }
+.statistics td { font-weight: 620 }
+.stats-files { margin-top: 16px }
+.stats-files p { margin-top: 12px }
+.stats-files th { overflow-wrap: anywhere }
+.stats-files small { display: block; color: var(--muted); margin-top: 2px; font-weight: 460 }
+.stats-note { margin: 16px 4px 0 }
+@container (max-width: 56rem) {
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .stats-cards > div { padding: 16px }
+  .stats-gate { gap: 24px }
+}
+@container (max-width: 46rem) {
+  .stats-gate { flex-direction: column; align-items: stretch }
+  .stats-grid { grid-template-columns: 100% }
+  .stats-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px }
+  .stats-cards > div { padding: 14px; border-radius: 18px; overflow-wrap: anywhere }
+  .stats-cards dt { font-size: .84rem; gap: 5px }
+}
+@container (max-width: 27rem) {
+  .stats-gate { padding: 24px 18px }
+  .stats-fields { flex-direction: column; align-items: stretch }
+  .stats-unlock { min-height: 46px }
+  .stats-controls { width: 100%; gap: 5px }
+  .stats-period { flex-grow: 1 }
+  .stats-period button, .stats-lock { font-size: .8rem; padding-inline: 8px; flex: auto }
+  .statistics table { font-size: .8rem }
+  .statistics thead th { font-size: .74rem }
+  .stats-files th:first-child { width: 54% }
+  .stats-cards dd { font-size: 1.36rem }
+  .stats-cards dt .icon { display: none }
+  .stats-chart { min-height: 122px }
+}
+@container (max-width: 19.5rem) {
+  .stats-period { flex-basis: 100% }
+  .stats-cards > div { padding: 12px 10px }
 }
 @media (forced-colors: active) {
   .primary, .options a, .switch input:checked + span { border: 2px solid ButtonText }

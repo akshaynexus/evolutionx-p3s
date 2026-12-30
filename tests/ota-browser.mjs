@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { randomBytes, scryptSync } from "node:crypto";
 import worker from "../ota/worker.mjs";
 import kernels from "../ota/kernelsu.json" with { type: "json" };
 
@@ -21,7 +22,7 @@ const assets = new URL("../ota/public/assets/", import.meta.url);
 const mime = { css: "text/css", js: "text/javascript", svg: "image/svg+xml", woff2: "font/woff2" };
 
 // Run the actual Worker without a browser server, network access or cloud credentials.
-async function openPage(t, options = {}, feeds = { "builds/p3s.json": feed }) {
+async function openPage(t, options = {}, feeds = { "builds/p3s.json": feed }, stats = {}) {
   const browser = await chromium.launch({ chromiumSandbox: true });
   t.after(() => browser.close());
   const context = await browser.newContext({ colorScheme: "light", reducedMotion: "reduce",
@@ -38,14 +39,22 @@ async function openPage(t, options = {}, feeds = { "builds/p3s.json": feed }) {
       return route.fulfill({ body: await readFile(new URL(file[1], assets)), contentType: mime[file[2]] });
     }
     const ROM = { get: async key => feeds[key] ? { json: async () => feeds[key] } : null };
-    const response = await worker.fetch(new Request(url), { ROM }, {});
+    const request = route.request();
+    const http = new Request(url, { method: request.method(), headers: await request.allHeaders(),
+      body: request.postDataBuffer() });
+    const response = await worker.fetch(http, { ROM, ...stats }, { waitUntil: p => p.catch(e => failures.push(e.message)) });
     return route.fulfill({ body: await response.text(), status: response.status,
       headers: Object.fromEntries(response.headers) });
   });
   const page = await context.newPage();
   page.setDefaultTimeout(4000);
   page.on("pageerror", error => failures.push(error.message));
-  page.on("console", message => { if (message.type() === "error") failures.push(message.text()); });
+  page.on("console", message => {
+    if (message.type() !== "error") return;
+    if (message.location().url.startsWith(origin + "/api/statistics?") &&
+        /Failed to load resource.*401/.test(message.text())) return;
+    failures.push(message.text());
+  });
   t.after(() => assert.deepEqual(failures, []));
   await page.goto(origin + "/p3s");
   await page.evaluate(() => document.fonts.ready);
@@ -225,7 +234,7 @@ test("a focused two-column layout keeps the release and its files together", asy
   await checkLayout(page);
   await audit(page);
   await page.locator("#nav-root").focus();
-  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowRight");
   assert.equal(await selected("docs"), "true");
   await page.locator("#rollback summary").click();
   assert.match(await page.locator("#rollback").textContent(), /p3s-20261229-original-boot.tar/);
@@ -241,6 +250,120 @@ test("a focused two-column layout keeps the release and its files together", asy
   await page.locator("#nav-docs").focus();
   await page.keyboard.press("Home");
   assert.equal(await selected("downloads"), "true");
+});
+
+test("Statistics stays private through tab switches, wrong passwords, refresh and logout", async t => {
+  const password = randomBytes(20).toString("hex");
+  const salt = randomBytes(16);
+  const hash = scryptSync(password, salt, 32, { N: 16384, r: 8, p: 5 }).toString("hex");
+  const secret = `scrypt$16384$8$5$${salt.toString("hex")}$${hash}`;
+  const sessions = new Map();
+  const store = {
+    record() {},
+    signIn(digest, previous, expires) { sessions.delete(previous); sessions.set(digest, expires); },
+    signOut(digest) { sessions.delete(digest); },
+    report(digest, days) {
+      if (!sessions.has(digest)) return null;
+      const now = Date.UTC(2026, 11, 30, 12);
+      const rows = [];
+      for (let i = 0; i < days; i++) {
+        const day = Math.floor(now / 86400000) - i;
+        for (const [model, n] of [["p3s", 27], ["p3sks", 12]]) {
+          const starts = n - i % 6;
+          const folder = `${model}/v12.5-20261229-${model}/`;
+          const file = folder + name.replace("p3s", model);
+          rows.push({ model, day, kind: "rom", starts, bytes: starts * 3071894970, file },
+            { model, day, kind: "kernel", starts: 2, bytes: 2300000, file: folder + "kernelsu-next/fixture-boot.tar" },
+            { model, day, kind: "page", starts: n * 12, bytes: 0, file: "" },
+            { model, day, kind: "update", starts: n * 4, bytes: 0, file: "" });
+        }
+      }
+      return { now, since: now - 31 * 86400000, expires: now + 900000, rows };
+    },
+  };
+  const stats = { STATS: { getByName: () => store }, STATS_PASSWORD_HASH: secret,
+    STATS_LOGINS: { limit: async () => ({ success: true }) } };
+  const page = await openPage(t, { viewport: { width: 1366, height: 768 } }, undefined, stats);
+  const input = page.locator("#stats-password");
+  const submit = page.locator(".stats-unlock");
+  assert.ok(!(await page.content()).includes(secret));
+  assert.equal(await page.locator("#dashboard-title").count(), 0);
+  await page.locator("#nav-root").focus();
+  await page.keyboard.press("End");
+  await page.waitForURL(origin + "/p3s#statistics");
+  await page.locator("#stats-password:enabled").waitFor();
+  assert.equal(await page.locator("#nav-statistics").getAttribute("aria-selected"), "true");
+  await audit(page);
+  await checkLayout(page);
+  await input.fill("incorrect");
+  const rejected = page.waitForResponse(r => r.url().startsWith(origin + "/api/statistics?") && r.request().method() === "POST");
+  await submit.click();
+  assert.equal((await rejected).status(), 401);
+  await page.locator("#stats-message").filter({ hasText: "Incorrect" }).waitFor();
+  assert.equal(await input.inputValue(), "");
+  assert.equal(await page.locator("#stats-report").textContent(), "");
+  await input.fill(password);
+  await input.press("Enter");
+  await page.locator("#dashboard-title").waitFor();
+  assert.equal(await input.inputValue(), "");
+  assert.equal(sessions.size, 1);
+  assert.equal(await page.evaluate(() => document.cookie), "");
+  assert.ok(!(await page.content()).includes(password));
+  assert.ok(!(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).includes(password));
+  assert.equal(await page.locator(".stats-chart g").count(), 7);
+  await page.locator("[data-days='30']").click();
+  await page.locator("[data-days='30'][aria-pressed=true]").waitFor();
+  assert.equal(await page.locator(".stats-chart g").count(), 30);
+  await page.locator(".stats-trend summary").click();
+  await checkLayout(page);
+  await audit(page);
+  await page.locator(".theme").click();
+  await page.setViewportSize({ width: 360, height: 830 });
+  await audit(page);
+  await page.locator("#nav-downloads").click();
+  assert.equal(await page.locator("#stats-report").textContent(), "");
+  await page.locator("#nav-statistics").click();
+  await page.locator("[data-refresh]").click();
+  await page.locator("#statistics:not([aria-busy]) [data-lock]").waitFor();
+  await page.evaluate(() => {
+    const other = new BroadcastChannel("evox-statistics");
+    other.postMessage("locked");
+    other.close();
+  });
+  await page.locator("#stats-message").filter({ hasText: "locked" }).waitFor();
+  assert.equal(await page.locator("#stats-report").textContent(), "");
+  await page.reload();
+  await page.locator("#statistics:not([aria-busy]) [data-lock]").click();
+  await page.locator("#stats-message").filter({ hasText: "locked" }).waitFor();
+  assert.equal(sessions.size, 0);
+  assert.equal(await page.locator("#stats-report").textContent(), "");
+  await page.reload();
+  await page.locator("#stats-password:enabled").waitFor();
+  assert.equal(await page.locator("#dashboard-title").count(), 0);
+});
+
+test("an HTTP preview never prompts for credentials or fetches a private report", async t => {
+  const page = await openPage(t);
+  const preview = "http://127.0.0.1:8787";
+  const requested = [];
+  await page.route(preview + "/**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    requested.push(path);
+    if (path === "/") {
+      const ROM = { get: async () => ({ json: async () => feed }) };
+      const response = await worker.fetch(new Request(preview), { ROM }, {});
+      return route.fulfill({ body: await response.text(), headers: Object.fromEntries(response.headers) });
+    }
+    if (!path.startsWith("/assets/")) return route.abort();
+    const name = path.split("/").at(-1);
+    return route.fulfill({ body: await readFile(new URL(name, assets)), contentType: mime[name.split(".").at(-1)] });
+  });
+  await page.goto(preview + "/#statistics");
+  await page.locator("#stats-preview").waitFor();
+  assert.ok(await page.locator("#stats-login").isHidden());
+  assert.ok(await page.locator("#stats-password").isDisabled());
+  assert.equal(await page.locator("#stats-preview a").getAttribute("href"), origin + "/#statistics");
+  assert.ok(requested.every(path => path === "/" || path.startsWith("/assets/")));
 });
 
 test("direct links render model-specific guides without any remote documentation fetch", async t => {

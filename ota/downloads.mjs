@@ -8,7 +8,7 @@ export const MODELS = {
   p3sks: { name: "Korean", model: "SM-G998N", label: "SM-G998N", firmware: "G998NKSSCHZA9", cp: "G998NKOSCHZA5" },
 };
 
-function escape(value) {
+export function escape(value) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
@@ -45,16 +45,42 @@ function header(hasRelease) {
   </header>`;
 }
 
-function navigation(hasRoot) {
+function navigation(hasRoot, available) {
   const tabs = [
     ["downloads", "download", "Downloads"],
-    ["guide", "guide", "Install"],
+    ...(available ? [["guide", "guide", "Install"]] : []),
     ...(hasRoot ? [["root", "shield", "Root"]] : []),
-    ["docs", "notes", "Docs"],
+    ...(available ? [["docs", "notes", "Docs"]] : []),
+    ["statistics", "chart", "Statistics"],
   ];
   return `<nav class="sections" aria-label="Release sections">
     ${tabs.map(([id, symbol, label]) => `<a class="${id}-link" id="nav-${id}" href="#${id}">${icon(symbol, 21)}<span>${label}</span></a>`).join("")}
   </nav>`;
+}
+
+function statisticsPanel() {
+  return `<div id="statistics" class="statistics" data-view>
+    <section class="panel stats-gate" aria-labelledby="stats-heading">
+      <div class="stats-welcome">
+        <div class="eyebrow">${icon("lock", 16)} Maintainers only</div>
+        <h2 id="stats-heading">Release statistics</h2>
+        <p>View downloads and update checks for both Galaxy S21 Ultra variants.</p>
+      </div>
+      <form id="stats-login" method="post" action="/api/statistics" hidden>
+        <label for="stats-password">Password</label>
+        <div class="stats-fields">
+          <input type="password" id="stats-password" autocomplete="current-password" required
+            maxlength="256" aria-describedby="stats-message" disabled>
+          <button type="submit" class="stats-unlock">Unlock ${icon("arrow", 19)}</button>
+        </div>
+        <p>Access expires after 15 minutes.</p>
+      </form>
+      <noscript><p>Enable JavaScript on the secure download site to sign in.</p></noscript>
+      <p id="stats-preview" hidden>For private access, <a href="https://evolutionx.appaiproxy.com/#statistics">open the secure site</a>.</p>
+    </section>
+    <p id="stats-message" aria-live="polite"></p>
+    <div id="stats-report" hidden></div>
+  </div>`;
 }
 
 function hero(variant) {
@@ -463,10 +489,11 @@ export function downloadPage(variant, entry, notes, status) {
   ${header(!!release)}
   <main id="main">
     ${hero(variant)}
-    ${release ? navigation(release.inspected)
-      + downloads(variant, release) + guide(variant, release)
+    ${navigation(release?.inspected, !!release)}
+    ${release ? downloads(variant, release) + guide(variant, release)
       + rootGuide(variant, release) + documentation(variant, release)
-      : `<div class="panels">${unavailable(variant, status !== 200)}</div>`}
+      : `<div id="downloads" data-view class="panels">${unavailable(variant, status !== 200)}</div>`}
+    ${statisticsPanel()}
   </main>
   <footer>
     <span>Community build by <a href="${PROJECT}">akshaynexus</a> · ${model} · ${variant}</span>

@@ -1,5 +1,6 @@
 import { downloadPage, MODELS, releaseDate, SOURCEFORGE } from "./downloads.mjs";
 import kernels from "./kernelsu.json" with { type: "json" };
+import { count, countFile, statistics } from "./statistics.mjs";
 
 // Optional BOOT files are explicitly pinned. They never enter either OTA API.
 const optional = new Map(Object.values(kernels).flatMap(({ folder, files }) =>
@@ -106,12 +107,15 @@ async function download(request, bucket, ctx, key) {
 
 export default {
   async fetch(request, env, ctx) {
+    const key = new URL(request.url).pathname.slice(1);
+    if (key === "api/statistics") return statistics(request, env);
     if (!["GET", "HEAD"].includes(request.method)) {
       return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     }
-    const key = new URL(request.url).pathname.slice(1);
     if (key === LEGACY || ZIP.test(key) || RELEASE_FILE.test(key) || optional.has(key)) {
-      return download(request, env.ROM, ctx, key);
+      const response = await download(request, env.ROM, ctx, key);
+      if (request.method === "GET") countFile(env, ctx, key, response);
+      return response;
     }
     const variant = Object.keys(MODELS).find(v => [
       v, v + "/", "builds/" + v + ".json", "changelogs/" + v + ".txt", "api/v2/devices/" + v + "/builds",
@@ -149,10 +153,13 @@ export default {
       type = "text/html";
       body = downloadPage(variant, response[0], changelog, status);
     }
+    if (status === 200 && request.method === "GET" && (isPage || type === "application/json")) {
+      count(env, ctx, variant, isPage ? "page" : "update");
+    }
     return new Response(request.method === "HEAD" ? null : body, { status, headers: {
       "Content-Type": type + "; charset=utf-8",
       "Cache-Control": "no-store",
-      "Content-Security-Policy": "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      "Content-Security-Policy": "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
       "Referrer-Policy": "no-referrer",
       "X-Content-Type-Options": "nosniff",
     } });
