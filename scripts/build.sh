@@ -157,21 +157,56 @@ if [ -n "${WITH_DEXPREOPT:-}" ]; then
   M_ARGS+=("WITH_DEXPREOPT=${WITH_DEXPREOPT}")
 fi
 
+# Kbuild runs setlocalversion for the kernel, DTB, DTBO and modules. Resolve
+# the Git suffix once as the checkout owner, before Ninja enters its sandbox.
+# The subshell keeps this cleanup separate from the RAM ccache EXIT trap.
+build_p3s_images() (
+  local kernel="$PWD/kernel/samsung/universal2100"
+  local cache="$kernel/.scmversion" work="$kernel/.evox-scm" lock
+  if [[ ${EVOX_CACHE_KERNEL_VERSION:-1} == 1 && -e "$kernel/.git" &&
+        -f "$kernel/scripts/setlocalversion" && -w "$kernel" &&
+        -z ${BRANCH:-} && -z ${KMI_GENERATION:-} ]] && command -v flock >/dev/null; then
+    exec {lock}<"$kernel"
+    flock -n "$lock" || { echo "Another build is using $kernel" >&2; exit 1; }
+
+    cleanup_kernel_version() {
+      # Only remove our own hard link, including after a killed prior build.
+      if [[ ! -L "$cache" && "$cache" -ef "$work/.scmversion" ]]; then
+        unlink "$cache"
+      fi
+      if [[ -f "$work/.scmversion" ]]; then unlink "$work/.scmversion"; fi
+      rmdir "$work"
+    }
+
+    if [[ -d "$work" && ! -L "$work" && ! -L "$cache" &&
+          ! -L "$work/.scmversion" && "$cache" -ef "$work/.scmversion" ]]; then
+      cleanup_kernel_version
+    fi
+    if [[ ! -e "$cache" && ! -L "$cache" && ! -e "$work" ]] && mkdir "$work"; then
+      trap cleanup_kernel_version EXIT
+      (cd "$work" && sh "$kernel/scripts/setlocalversion" --save-scmversion "$kernel")
+      ln -T "$work/.scmversion" "$cache"
+      echo "Kernel SCM suffix for this build: $(cat "$cache")"
+    fi
+  fi
+  m -j"$JOBS" "${M_ARGS[@]}" "$@"
+)
+
 case "${1:-evolution}" in
   env)
     exec bash
     ;;
   boot)
-    m -j"$JOBS" "${M_ARGS[@]}" bootimage vendorbootimage dtboimage
+    build_p3s_images bootimage vendorbootimage dtboimage
     ;;
   recovery)
-    m -j"$JOBS" "${M_ARGS[@]}" recoveryimage
+    build_p3s_images recoveryimage
     ;;
   all)
-    m -j"$JOBS" "${M_ARGS[@]}" evolution recoveryimage bootimage vendorbootimage dtboimage vbmetaimage
+    build_p3s_images evolution recoveryimage bootimage vendorbootimage dtboimage vbmetaimage
     ;;
   evolution)
-    m -j"$JOBS" "${M_ARGS[@]}" evolution
+    build_p3s_images evolution
     ;;
   *)
     m -j"$JOBS" "${M_ARGS[@]}" "$@"

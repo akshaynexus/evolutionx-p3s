@@ -115,6 +115,9 @@ Requires Linux, ~300+ GB free disk, and 64 GB RAM (or 32 GB RAM + 48 GB NVMe swa
 ./scripts/apply-patches.sh  # applies shared and stable-only patches, skipping changes already present
 ./scripts/build.sh all      # lunch lineage_p3s-cp2a-userdebug && m evolution + recovery + images
 ```
+
+For `all`, `evolution`, `boot` and `recovery`, the build helper runs the kernel's `setlocalversion` once on the host. Kbuild reuses the resulting Git suffix through a temporary `.scmversion`, avoiding repeated scans of the kernel tree on slow disks. The helper preserves any existing `.scmversion` and removes its own on exit. Set `EVOX_CACHE_KERNEL_VERSION=0` to let Kbuild compute the suffix on every invocation.
+
 *(To re-extract `vendor/samsung/p3s` fresh from Samsung FUS `G998BXXSJHZC2`, run `./scripts/fetch-and-extract-blobs.sh`.)*
 
 ## Repository Layout
