@@ -1,6 +1,7 @@
 import { icon } from "./icons.mjs";
 import kernels from "./kernelsu.json" with { type: "json" };
 
+const XDA = "https://xdaforums.com/t/rom-17-unofficial-p3s-evolution-x-12-5-for-samsung-galaxy-s21-ultra-5g-exynos.4815060/";
 const PROJECT = "https://github.com/akshaynexus/evolutionx-p3s";
 export const SOURCEFORGE = "https://downloads.sourceforge.net/project/evolutionx-p3s/";
 export const MODELS = {
@@ -181,7 +182,7 @@ function rootGuide(variant, release) {
   </div>`;
   const bootSet = MODELS[variant].model + "-20261229";
   const options = { files: release.files + "kernelsu-next/" };
-  const ksuFiles = `<p class="alpha">${icon("info", 18)}<span><strong>Untested · ${MODELS[variant].label} only</strong><br>Optional BOOT update for the December 29 ROM. Skip it for normal installs. ${variant === "p3sks" ? "First boot of the Korean alpha is unconfirmed. " : ""}Start with a working unmodified ROM and save the restore ZIP first.</span></p>
+  const ksuFiles = `<p class="notice">${icon("info", 18)}<span><strong>Untested · ${MODELS[variant].label} only</strong><br>Optional BOOT update for the December 29 ROM. Skip it for normal installs. Start with a working unmodified ROM and save the restore ZIP first.</span></p>
     ${file(options, bootSet + "-KernelSU-Next.zip", "Install · Recovery ZIP")}
     ${file(options, bootSet + "-restore-boot.zip", "Restore · Recovery ZIP")}
     ${file(options, "SHA256SUMS", "KernelSU checksums")}
@@ -200,7 +201,7 @@ function rootGuide(variant, release) {
     <p>The ZIP checks the model, bootloader and original BOOT, vendor_boot and dtbo partitions, then writes only BOOT. Stop on any error or signature warning. Reboot after recovery reports success.</p>
     <p>To undo this exact update, repeat the recovery procedure with the <a href="#rollback">restore ZIP</a>.</p>
     ${command("kernel-restore", "adb sideload " + bootSet + "-restore-boot.zip")}`;
-  const direct = `<p class="alpha">${icon("info", 18)}<span><strong>Advanced · ${MODELS[variant].label}</strong><br>Direct BOOT writes skip the recovery checks. Only use these after independently verifying all the same prerequisites. Never override a rejected ZIP.</span></p>
+  const direct = `<p class="notice">${icon("info", 18)}<span><strong>Advanced · ${MODELS[variant].label}</strong><br>Direct BOOT writes skip the recovery checks. Only use these after independently verifying all the same prerequisites. Never override a rejected ZIP.</span></p>
     <p>Choose one route. Check the <a href="#kernelsu">KernelSU checksums</a> and confirm the model in <a href="#download-mode">Download Mode</a>. Leave recovery, vendor_boot, dtbo, vbmeta and the PIT unchanged.</p>
     <p><b>Windows · Odin</b> · Put just one matching TAR in AP. Leave Re-Partition and Auto Reboot off. Wait for PASS.</p>
     ${file(options, bootSet + "-KernelSU-Next-boot.tar", "Install · Odin AP")}
@@ -233,16 +234,43 @@ function rootGuide(variant, release) {
         ${disclosure("ksu-manager", "check", "3. Verify the Manager", `<p>After a successful boot, install the standard <a href="https://github.com/KernelSU-Next/KernelSU-Next/releases/tag/v3.4.2">KernelSU Next v3.4.2 Manager</a> (build 33355). Its signing certificate matches the pinned kernel. The app alone cannot root the standard ROM.</p><p>If Manager says Unsupported, stop and <a href="#rollback">restore the original BOOT</a>. Otherwise confirm that the driver is active and <code>adb shell getenforce</code> returns Enforcing. Test permissions, calls, data, camera and fingerprint again after a reboot.</p>`)}
         ${disclosure("ksu-direct", "phone", "Odin TARs and raw boot image", direct)}
         ${disclosure("ksu-build", "folder", "Build from source", ksuSource)}
-        ${disclosure("ksu-compatibility", "info", "Kernel and module checks", `<p>The kernel links with the same release suffix and exported symbol versions. All 284 indexed vendor modules passed host checks. The international ZIP also contains older unindexed files. Actual module loading needs a phone test. See the <a href="${PROJECT}/blob/main/docs/KERNELSU.md">build and rollback guide</a> for exact hashes. No phone tests have established compatibility with <a href="https://github.com/xfwdrev/android_kernel_samsung_ex2100/releases/tag/v7.1">Chiclet v7.1</a> or other <a href="https://github.com/FlopKernel-Series/flop_exynos2100_kernel/releases">FlopKernel releases</a>.</p>`)}
+        ${disclosure("ksu-compatibility", "info", "Kernel and module checks", `<p>The kernel links with the same release suffix and exported symbol versions. All 284 indexed vendor modules passed host checks. The international ZIP also contains older unindexed files. Actual module loading needs a phone test. See the <a href="${PROJECT}/blob/main/docs/KERNELSU.md">build and rollback guide</a> for exact hashes. This guide does not cover <a href="https://github.com/xfwdrev/android_kernel_samsung_ex2100/releases/tag/v7.1">Chiclet v7.1</a> or other <a href="https://github.com/FlopKernel-Series/flop_exynos2100_kernel/releases">FloppyKernel releases</a>. A BOOT-only restore cannot undo changes to vendor_boot or DTBO.</p>`)}
       </section>
     </div>
     <p class="root-risk">${icon("info", 20)}<span><strong>Back up off the phone.</strong> Save the original boot image, recovery, ROM and stock firmware. Check <a href="#rollback">how to undo root</a> before flashing. Root may erase data, permanently trip Knox or break payments. <a href="https://wiki.evolution-x.org/installing-evolution-x">Evolution X does not support root.</a></span></p>
   </div>`;
 }
 
+function testingStatus(variant) {
+  const korean = variant === "p3sks";
+  const source = korean ? XDA + "post-90884843" : XDA;
+  const report = korean ? {
+    summary: "One SM-G998N tester reported a clean boot after installing through TWRP. The December 29 Beta worked well at the default WQHD+ resolution.",
+    working: "Fingerprint setup, camera, mobile data, Wi-Fi, Bluetooth, hotspot sharing, sound and haptics.",
+    issues: "Switching to FHD+ breaks full-screen display. One tester restored it with FloppyKernel 2.0 (5.10) but lost fingerprint and USB OTG. Full-resolution 108 MP photos are unavailable.",
+    retest: "Calls, VoLTE, Wi-Fi calling, NFC, USB OTG on the bundled kernel, fingerprint unlock, 10× zoom and video recording.",
+  } : {
+    summary: "Testers reported smooth daily use on earlier international builds. The December 29 update includes changes for several reported issues, with follow-up tests still pending.",
+    working: "LTE, LTE+, 5G, regular 2.4 and 5 GHz Wi-Fi, hotspot sharing, Bluetooth pairing, speakers, S Pen, haptics, Dolby Atmos and SoundBoosterPlus. Fingerprint setup and unlock worked on the lock screen and Always On Display. Front and rear photos worked, and earlier tests found all lenses, including 3× and 10× telephoto.",
+    issues: "Full-resolution 108 MP photos are unavailable. One user reported only BASIC Play Integrity. No verdict is guaranteed.",
+    retest: "Joining phone hotspots, adaptive brightness, earpiece volume, Google app and Pixel Launcher battery use, charging readings and Android Auto projection. VoLTE, Wi-Fi calling and NFC also need checks on this build.",
+  };
+  return `<section class="panel testing" id="testing" tabindex="-1" aria-labelledby="testing-title">
+    <div class="heading"><h2 id="testing-title">Testing status · ${MODELS[variant].label}</h2>
+      <a href="${source}">XDA ${korean ? "report #21" : "reports"} ${icon("external", 15)}</a></div>
+    <p>${report.summary}</p>
+    <dl>
+      <div><dt>${icon("check", 18)}Reported working</dt><dd>${report.working}</dd></div>
+      <div><dt>${icon("info", 18)}Known issues</dt><dd>${report.issues}</dd></div>
+      <div><dt>${icon("time", 18)}Needs testing</dt><dd>${report.retest}</dd></div>
+    </dl>
+    <a href="#known-issues">More about known issues ${icon("arrow", 17)}</a>
+  </section>`;
+}
+
 function downloads(variant, release) {
   const { url, size, sha256, version, date, notes, mirror } = release;
-  const alpha = variant === "p3sks" && date === "2026-12-29";
+  const koreanBeta = variant === "p3sks" && release.inspected;
   const display = new Date(date + "T00:00:00Z").toLocaleDateString("en-US",
     { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   const verify = `<p><strong>ROM ZIP</strong><code class="full">${release.filename}</code></p>
@@ -275,12 +303,11 @@ function downloads(variant, release) {
     </div>
     <div class="build">
       <div class="rosette">${icon("android", 37)}</div>
-      <div><h3>Unofficial Evolution X ${version}</h3><p>Android 17 <span>·</span> Google apps included${date === "2026-12-29" ? "<br>Public test keys · Phone tests pending" : ""}</p></div>
+      <div><h3>Unofficial Evolution X ${version}</h3><p>Android 17 <span>·</span> Google apps included${date === "2026-12-29" ? "<br>Public test keys" : ""}${release.inspected ? ' · <a href="#testing">Testing status</a>' : ""}</p></div>
     </div>
-    ${alpha
-      ? `<p id="alpha" class="alpha">${icon("info", 18)}<span><strong>Korean alpha</strong> · First boot unconfirmed</span></p>` : ""}
+    ${koreanBeta ? `<p id="resolution-warning" class="notice">${icon("info", 18)}<span><strong>Korean Beta · Boot confirmed</strong><br>Keep WQHD+ (1440p). Switching to FHD+ can leave only one corner of the screen usable. <a href="#known-issues">Kernel options and risks</a></span></p>` : ""}
     <span class="sr-only" id="download-model">${MODELS[variant].name} · ${MODELS[variant].label} · ${release.filename}</span>
-    <a href="${url}" class="primary" download aria-describedby="download-model${alpha ? " alpha" : ""}" title="${release.filename}">
+    <a href="${url}" class="primary" download aria-describedby="download-model${koreanBeta ? " resolution-warning" : ""}" title="${release.filename}">
       ${icon("download", 23)}Download ROM<span>${(size / 1e9).toFixed(2)} GB</span>
     </a>
     <div class="source">
@@ -307,6 +334,7 @@ function downloads(variant, release) {
     ${release.inspected ? `<a class="optional-link" href="#kernelsu">${icon("shield", 21)}KernelSU Next<span>Optional root</span>${icon("arrow", 18)}</a>` : ""}
     <a class="action-link" href="#guide" data-method="install">First install guide ${icon("arrow", 19)}</a>
   </section>
+  ${release.inspected ? testingStatus(variant) : ""}
   </div>`;
 }
 
@@ -353,7 +381,7 @@ function guide(variant, release) {
       ${method}
       <div class="update-steps">
         <p class="intro">${firstKoreanBuild
-          ? "This is the first public Korean release, an alpha. Use First install when coming from One UI or another ROM."
+          ? "This is the first public Korean release. Use First install when coming from One UI or another ROM."
           : `Already using this ROM on ${model}${variant === "p3s" ? " or SM-G998B/DS" : ""}? Back up before a compatible in-place update.`}</p>
         ${upgrade}
       </div>
@@ -404,9 +432,6 @@ function guide(variant, release) {
 function documentation(variant, release) {
   const model = MODELS[variant].label;
   const inspected = release.inspected;
-  const status = variant === "p3sks"
-    ? "This Korean alpha follows earlier Exynos 2100 work. First boot is unconfirmed. SIM, mobile data, NFC, cameras and fingerprint need testing on an SM-G998N."
-    : "Earlier international builds booted and supported fingerprint unlock, Wi-Fi, Bluetooth and camera lenses. This build needs fresh testing, especially earpiece volume, phone hotspots, Android Auto and charging readings.";
   const rollback = inspected ? `<p>Before updating, uninstall root and confirm a normal unmodified boot. A full OTA rewrites BOOT. Never reuse a patched image on a newer build.</p>
     <p><b>Only BOOT changed?</b> For this exact custom ROM, recheck your original boot.img against the checksum list. If Magisk still opens, try its complete uninstall first.</p>
     <p><b>KernelSU Next</b> · Use the <a href="#kernelsu">matching restore ZIP</a> with Apply update → Apply from ADB in Evolution X Recovery. Run <code>adb sideload ${MODELS[variant].model}-20261229-restore-boot.zip</code> only on that exact test kernel. Stop on any error.</p>
@@ -430,8 +455,12 @@ function documentation(variant, release) {
     <section class="panel" aria-labelledby="support-title">
       <h2 id="support-title">Help & recovery</h2>
       <p class="intro">${model} · ${release.date}</p>
-      ${disclosure("known-issues", "info", "Testing status and known issues", `${inspected ? `<p><strong>Phone testing pending.</strong> ${status}</p>
-        <p>Use Aperture first. Pixel Camera 11.3 can crash at startup and interrupt Google Photos. If Android restores the incompatible package, remove that version and keep working camera apps. Full-resolution camera mode is unavailable.</p>
+      ${disclosure("known-issues", "info", "Testing status and known issues", `${inspected ? `<p><a href="#testing">See what works on ${model}</a> and what still needs testing.</p>
+        ${variant === "p3sks" ? `<p><strong>Stay on WQHD+ with the bundled kernel.</strong> Switching to FHD+ on this build can shrink the usable display into one corner. Select WQHD+ again in Settings → Display → Screen resolution if this happens.</p>
+        <p><strong>Optional experiment</strong> · You can try flashing FloppyKernel 2.0 (Linux 5.10). <a href="${XDA}post-90884843">One SM-G998N tester</a> got full-screen FHD+ back but lost <strong>fingerprint and USB OTG</strong>. This kernel is unsupported. Back up off the phone and keep the complete matching Korean ROM ready. The installer can replace vendor_boot and DTBO, so restoring BOOT alone can leave incompatible files in place.</p>`
+          : `<p><strong>Earlier reports</strong> · Regular Wi-Fi and sharing a hotspot worked. Joining another phone’s hotspot could fail with a password error, including on 5 GHz WPA3. Android Auto could connect while the car display stayed blank. The December 29 build includes changes for both issues. Check WPA2 and WPA3 separately and confirm projection on the car display.</p>
+        <p>Users also reported stuck adaptive brightness, quiet earpiece audio, heavy Google app and Pixel Launcher battery use and a BASIC-only Play Integrity result. The release includes changes in these areas. Fresh reports are welcome.</p>`}
+        <p>Use Aperture first. Pixel Camera 11.3 can crash at startup and interrupt Google Photos. If Android restores the incompatible package, remove that version and keep working camera apps. Full-resolution 108 MP capture is unavailable.</p>
         <p>Wattage is calculated from battery current and voltage. The adapter’s rating can be higher. Play Integrity and payment app support are not guaranteed.</p>` : ""}
         <p><a href="#notes">Read this build’s changelog</a> for the reported changes.</p>`)}
       ${disclosure("troubleshooting", "help", "Sideload errors or a failed boot", `<p>If ADB cannot see the device, check the cable, driver and Platform Tools. In recovery choose <b>Apply update → Apply from ADB</b> and confirm <code>adb devices</code> reports sideload. Do not start another transfer if the first is still running.</p>

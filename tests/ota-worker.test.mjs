@@ -171,8 +171,25 @@ test("verified mirrors retain CDN images and the changelog summary escapes text"
     const base = new URL(".", current.download).href;
     assert.ok(filesIn(html).has(current.mirrors[0]));
     assert.ok(filesIn(html).has(base + "boot.img"));
-    assert.ok(html.includes("Phone tests pending") && html.includes("Public test keys"));
-    assert.equal(html.includes("First boot unconfirmed"), variant === "p3sks");
+    assert.ok(html.includes("Public test keys"));
+    assert.doesNotMatch(html, /alpha|first boot (?:is )?unconfirmed|phone test(?:s|ing) pending/i);
+    assert.match(html, /href="#testing".*Testing status/);
+    assert.match(html, /Reported working[\s\S]+Known issues[\s\S]+Needs testing/);
+    assert.match(html, /108 MP/);
+    if (variant === "p3sks") {
+      assert.match(html, /Korean Beta · Boot confirmed/);
+      assert.match(html, /WQHD\+.*FHD\+.*one corner/);
+      assert.match(html, /TWRP.*worked well/);
+      assert.match(html, /Fingerprint setup, camera, mobile data, Wi-Fi, Bluetooth, hotspot sharing, sound and haptics/);
+      assert.match(html, /FloppyKernel 2\.0 \(Linux 5\.10\).*post-90884843.*fingerprint and USB OTG/);
+      assert.doesNotMatch(html, /earlier international builds/);
+    } else {
+      assert.match(html, /earlier international builds/);
+      assert.match(html, /LTE, LTE\+, 5G.*hotspot sharing.*Bluetooth pairing/);
+      assert.match(html, /Joining another phone’s hotspot.*WPA3/);
+      assert.match(html, /Android Auto.*car display/);
+      assert.doesNotMatch(html, /Korean Beta|post-90884843|resolution-warning|FloppyKernel 2\.0/);
+    }
     assert.ok(html.includes("check_boot.py " + variant + " boot.img --patched magisk-patched.img --odin"));
     assert.ok(html.includes("tar.exe -tf " + variant + "-20261229-magisk-boot.tar"));
     assert.ok(html.includes("heimdall flash --resume --BOOT magisk-patched.img --no-reboot"));
@@ -189,6 +206,19 @@ test("verified mirrors retain CDN images and the changelog summary escapes text"
     assert.ok(html.includes("https://sourceforge.net/projects/evolutionx-p3s/files/" + variant + "/v12.5-20261229-" + variant + '/"'));
     assert.match(html, /What changed[\s\S]+Fixed &lt;b&gt;watts&lt;\/b&gt;[\s\S]+Camera &amp; calls/);
     assert.doesNotMatch(html, /<b>watts|<li>Four/);
+  }
+});
+
+test("phone reports never carry over to a different ZIP or a new build", async () => {
+  for (const variant of ["p3s", "p3sks"]) {
+    for (const stamp of ["20261229", "20270101"]) {
+      const other = { ...release(variant, stamp), cdn_files: true, sha256: "cd".repeat(32) };
+      const feed = { response: [other] };
+      const { request } = variant === "p3s" ? fixture(feed) : fixture(null, feed);
+      const html = await (await request("/" + variant)).text();
+      assert.ok(html.includes(other.download));
+      assert.doesNotMatch(html, /Boot confirmed|Korean Beta|id="testing"|post-90884843|earlier international builds/);
+    }
   }
 });
 

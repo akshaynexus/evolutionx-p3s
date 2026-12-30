@@ -178,7 +178,7 @@ h1 { font-size: clamp(2.45rem, 5.25vw, 4rem); letter-spacing: -.038em; margin: 5
 .build h3 { font-size: clamp(1.23rem, 2.04vw, 1.48rem); letter-spacing: -.026em }
 .build p { margin-top: 5px; font-size: .94rem; color: var(--muted) }
 .build p span { margin: 0 2px }
-.alpha {
+.notice {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -189,8 +189,20 @@ h1 { font-size: clamp(2.45rem, 5.25vw, 4rem); letter-spacing: -.038em; margin: 5
   font-size: .87rem;
   border-radius: 16px;
 }
-.alpha strong { color: inherit }
-.alpha ~ .primary { margin-top: 10px }
+.notice strong { color: inherit }
+.notice ~ .primary { margin-top: 10px }
+.testing { grid-column: 1 / -1 }
+.testing p { margin-top: 12px; max-width: 86ch }
+.testing dl { display: grid; gap: 18px; margin: 22px 0 }
+.testing dt { display: flex; align-items: center; gap: 8px; font-weight: 620 }
+.testing dt svg { width: 28px; height: 28px; padding: 5px; border-radius: 50%; background: var(--tint); color: var(--link) }
+.testing dl div:first-child svg { background: var(--positive); color: var(--on-positive) }
+.testing dl div:nth-child(2) svg { background: var(--alert); color: var(--on-alert) }
+.testing dd { margin-top: 8px; font-size: .96rem; color: var(--muted) }
+.testing a { font-size: .94rem }
+@media (min-width: 851px) {
+  .testing dl { grid-template-columns: repeat(3, 1fr); gap: clamp(22px, 3vw, 48px) }
+}
 .rosette {
   width: 66px;
   height: 66px;
@@ -303,7 +315,7 @@ button.copy.copied { background: var(--positive) }
 .optional-link:hover { text-decoration: underline }
 #kernelsu .file span, #ksu-direct .file span { min-width: 0 }
 #kernelsu .file small, #ksu-direct .file small { margin-top: 4px }
-#kernelsu .alpha, #ksu-direct .alpha { align-items: flex-start }
+#kernelsu .notice, #ksu-direct .notice { align-items: flex-start }
 #root { margin-top: 18px }
 .root-intro { display: flex; align-items: center; gap: 25px; margin: 22px 6px }
 .root-intro h2 { flex: none }

@@ -21,7 +21,12 @@ Included from December 28
 • Updated USB accessory switching for Android Auto. Car display behavior still needs verification.
 • Added model checks in recovery and resumable downloads in the Updater.
 
-Host checks passed for the ZIP signature, model checks, recovery files and charging code. Boot, in-place upgrades, charging readings, phone hotspots and Android Auto still need testing on the phone. This build uses public Android test keys. Verify every downloaded file against SHA256SUMS.
+Earlier international phone reports
+LTE, LTE+, 5G, regular 2.4 and 5 GHz Wi-Fi, hotspot sharing, Bluetooth pairing, speakers, front and rear photos, S Pen, haptics, Dolby Atmos and SoundBoosterPlus worked. Fingerprint enrollment and unlock worked on the lock screen and Always On Display. Earlier tests found all camera lenses, including 3× and 10×. Full-resolution 108 MP capture remains unavailable.
+
+Retest adaptive brightness, earpiece volume, joining WPA2 and WPA3 phone hotspots, Google app and Pixel Launcher battery use, charging readings and Android Auto projection on this update. VoLTE, Wi-Fi calling, NFC and in-place upgrades need verification too.
+
+Host checks passed for the ZIP signature, model checks, recovery files and charging code. This build uses public Android test keys. Verify every downloaded file against SHA256SUMS.
 
 ROM SHA-256
 511b9d40619b2bdfeffaab939feae2402086dcb3fcfeaf4caf56053a60430b37

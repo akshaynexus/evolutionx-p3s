@@ -1,5 +1,5 @@
 Unofficial Evolution X 12.5 • Android 17 • 20261229
-Galaxy S21 Ultra Exynos • SM-G998N only (Korea)
+Galaxy S21 Ultra Exynos • SM-G998N only (Korea, Beta)
 Google apps included • December 1, 2026 security patch
 
 This is the first public Korean build. Confirm SM-G998N in Download Mode and use the Korean KOO bootloader G998NKSSCHZA9 and modem G998NKOSCHZA5. Never install SM-G998B firmware or recovery on this model.
@@ -21,7 +21,12 @@ Other changes in this build
 • Updated USB accessory switching for Android Auto. Car display behavior still needs verification.
 • Added model checks in recovery and resumable downloads in the Updater.
 
-Host checks passed for the ZIP signature, model checks, recovery files and charging code. Boot, mobile service, SIM, NFC and charging still need testing on an SM-G998N. This build uses public Android test keys. Verify every downloaded file against SHA256SUMS.
+Korean Beta • XDA report #21
+A tester confirmed a clean boot after installing through TWRP. Fingerprint setup, the camera, mobile data, Wi-Fi, Bluetooth, hotspot sharing, sound and haptics worked well. Calls, VoLTE, Wi-Fi calling, NFC, 10× zoom, video and charging readings still need testing. Full-resolution 108 MP capture is unavailable.
+
+Keep the default WQHD+ (1440p). Switching to FHD+ can leave only a corner of the screen usable. The tester restored full-screen FHD+ by flashing FloppyKernel 2.0 (5.10) but lost fingerprint and USB OTG. This optional kernel is unsupported. Keep a backup and the complete matching Korean ROM before experimenting.
+
+Host checks passed for the ZIP signature, model checks, recovery files and charging code. This build uses public Android test keys. Verify every downloaded file against SHA256SUMS.
 
 ROM SHA-256
 91e4f0e587c8f5b9ddfad91262d757901d675f37985d4e3b1951d33ad2f4b67c
