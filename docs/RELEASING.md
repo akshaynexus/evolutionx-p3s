@@ -61,7 +61,7 @@ Include the [December 24 follow-up checks](HARDWARE_STATUS.md#december-24-follow
 
 The public December builds use Android test keys. These establish signing compatibility with recovery but cannot establish publisher identity. Plan a separately tested transition to controlled release keys. See [Android build signing](https://source.android.com/docs/core/ota/sign_builds). Never disable signature, model or rollback checks.
 
-The December 29 international and Korean releases are available on the [CDN](https://evolutionx.appaiproxy.com/) and [SourceForge](https://sourceforge.net/projects/evolutionx-p3s/files/). Both need hardware validation. The Korean alpha has no confirmed first boot.
+The December 29 international and Korean releases are available on the [CDN](https://evolutionx.appaiproxy.com/) and [SourceForge](https://sourceforge.net/projects/evolutionx-p3s/files/). The [SM-G998N Beta report](HARDWARE_STATUS.md#december-29-releases) confirms boot and routine use at WQHD+. Verify resolution changes on both models before marking the display fix as working on hardware.
 
 ### Prepare and verify
 
@@ -125,12 +125,13 @@ python3 -m unittest discover -s tests -v
 node tests/ota-worker.test.mjs
 node tests/relay-worker.test.mjs
 python3 tests/p3s-config.py
+python3 tests/exynos-resolution.py
 python3 tests/sae-offload.py
 python3 tests/ssp-path.py
 ./tests/download.sh
 python3 -B "$EVO_ROOT/device/samsung/p3s/korea/test_variant.py"
 ```
 
-Set `EVO_ROOT` to the patched Android source directory for the last five commands. The configuration, SAE and SSP tests work on both profiles. They check panel calibration, framework brightness interpolation, mixer routes, power hints, keystore declarations, camera overlays, the kernel SAE attribute gate and SSP resource cleanup. Run the downloader and Korean staging tests on the patched stable tree. The brightness and downloader tests need a host JDK. The downloader test uses simulated HTTPS responses.
+Set `EVO_ROOT` to the patched Android source directory for the last six commands. The configuration, resolution, SAE and SSP tests work on both profiles. The resolution test uses a host C++17 compiler to exercise the patched composer and kernel mode selection. The other three check panel calibration, framework brightness interpolation, mixer routes, power hints, keystore declarations, camera overlays, the kernel SAE attribute gate and SSP resource cleanup. Run the downloader and Korean staging tests on the patched stable tree. The brightness and downloader tests need a host JDK. The downloader test uses simulated HTTPS responses.
 
 After building, run `atest FrameworksTelephonyTests:com.android.internal.telephony.data.PhoneSwitcherTest` from the configured Android tree on a dedicated test device. Include the [physical SIM, camera and keystore checks](HARDWARE_STATUS.md#december-24-gapps-logs-on-sm-g998b) in the hardware pass. Record the build, model, firmware and app versions alongside a reviewed `scripts/check_device.py` summary. Avoid sharing raw dumps or certificate data.

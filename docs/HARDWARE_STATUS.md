@@ -2,7 +2,37 @@
 
 ## December 29 releases
 
-**No on-device results yet for either December 29 build.** The international build is for SM-G998B and SM-G998B/DS. The Korean SM-G998N build is an alpha with first boot unconfirmed. Use the [correct release and firmware](INSTALL.md) and an off-device backup. The Korean device tree follows [an Exynos 2100 reference](https://github.com/salvogiangri/UN1CA/commit/653461ec0129b2c60e3933e119d9e6542efe4a80).
+**SM-G998N Beta boots and works well at the default WQHD+ resolution.** [Isaac 1 on XDA](https://xdaforums.com/t/rom-17-unofficial-p3s-evolution-x-12-5-for-samsung-galaxy-s21-ultra-5g-exynos.4815060/post-90884843) reported a clean boot after installing through TWRP. Keep WQHD+ (1440 × 3200) on the December 29 build. Changing to FHD+ can leave only one corner usable. Use the [firmware and installation guide for your model](INSTALL.md) and back up off the phone.
+
+| Model and evidence | Reported working | Known issues and remaining tests |
+| --- | --- | --- |
+| Korean SM-G998N · December 29 Beta | Boot, fingerprint setup, camera without observed crashes, mobile data, Wi-Fi, Bluetooth, hotspot sharing, sound and haptics | FHD+ is broken with the included kernel. Check calls, VoLTE, Wi-Fi calling, NFC, fingerprint unlock, USB OTG, 10× zoom, video and charging readings. |
+| International SM-G998B / DS · [earlier builds and XDA reports #9, #13 and #14](https://xdaforums.com/t/rom-17-unofficial-p3s-evolution-x-12-5-for-samsung-galaxy-s21-ultra-5g-exynos.4815060/) | Smooth daily use, LTE/LTE+/5G, 2.4 and 5 GHz Wi-Fi, hotspot sharing, Bluetooth pairing, mono and stereo speakers, front and rear photos, all lenses including 3× and 10×, fingerprint enrollment and unlock from the lock screen and AOD, S Pen, haptics, Dolby Atmos and SoundBoosterPlus | Earlier reports include failed joins to other phones’ hotspots, fixed brightness, low earpiece volume, heavy Google app and Pixel Launcher battery use, BASIC-only Play Integrity and a blank Android Auto car display. Retest on December 29, including WPA2 and WPA3 separately, charging readings, VoLTE, Wi-Fi calling and NFC. |
+
+Full-resolution 108 MP capture is unavailable on both models. The December updates address several earlier reports. A source change alone cannot confirm the result on a phone.
+
+### Resolution switching on the bundled kernel
+
+The December 29 composer sent a refresh-rate request with no active windows and cached the new width and height. The [5.4 display driver](https://github.com/EvolutionXS21UE/kernel_samsung_universal2100/blob/3203d47eb2ff140d9e1ed2859c48bd86efcbba4e/drivers/video/fbdev/exynos/dpu30/decon_core.c#L3748-L3782) sends that request down the VRR path, which [keeps the current panel size](https://github.com/EvolutionXS21UE/kernel_samsung_universal2100/blob/3203d47eb2ff140d9e1ed2859c48bd86efcbba4e/drivers/video/fbdev/exynos/dpu30/win_update.c#L991-L1030). In the host reproduction Android switched to 1080 × 2400 while the panel stayed at 1440 × 3200.
+
+The [composer fix](../project-patches/exynos2100-fb-resolution.patch) sends a solid frame with a blocking resolution change, checks the active dimensions and then applies the refresh rate. It attempts to restore the previous size on failure. **The December 29 downloads predate this fix.** Both models’ ARM64 display libraries compiled. The [host regression](../tests/exynos-resolution.py) covers 144 transitions across three resolutions and four refresh rates, plus five failure and retry cases. It simulates the ioctl boundary.
+
+On a build containing the fix, check WQHD+ → FHD+ → WQHD+ with adaptive and fixed refresh, then HD+ if offered. Check all four touch corners, rotation, the keyboard, lock screen, fingerprint unlock, AOD and a reboot in FHD+. Record the model, build date, starting and requested modes and whether the whole display was usable.
+
+### FloppyKernel 2.0 and Linux 5.10
+
+One Korean tester got full-screen FHD+ back by flashing FloppyKernel 2.0 but lost **fingerprint and USB OTG**. The [5.10 framebuffer bridge](https://github.com/FlopKernel-Series/flop_exynos2100_kernel-5.10/blob/820a163c6d9ac8223102dd181a28e3dd77160890/drivers/gpu/drm/samsung/dpu/exynos_drm_fb_hwc.c#L2685-L2702) reads dimensions from a VRR request, which explains why switching can work there. This is an optional, unsupported experiment. Keep the bundled 5.4.305 kernel for normal use. The [upstream installer](https://github.com/FlopKernel-Series/AnyKernel3-exynos2100/blob/floppy-unity-v2/anykernel.sh#L878-L879) can also replace vendor_boot and DTBO. Keep the complete matching ROM and recovery available. A BOOT-only restore cannot undo all those changes.
+
+Host checks against [5.10.276 source at 820a163](https://github.com/FlopKernel-Series/flop_exynos2100_kernel-5.10/tree/820a163c6d9ac8223102dd181a28e3dd77160890) explain why a default switch needs more work.
+
+- **Board support.** All nine SM-G998N KOO overlays merged with the 5.4 base device tree. All nine failed with 5.10 because the base lacks `ion_camera_heap`. The eight 5.10 p3s overlays merged with their own base but target the European device. The Korean tree follows [this Exynos 2100 reference](https://github.com/salvogiangri/UN1CA/commit/653461ec0129b2c60e3933e119d9e6542efe4a80).
+- **Modules.** The two kernels have incompatible module versions. The current vendor load list names 31 files absent under those names in the 5.10 build. Some drivers moved into the kernel or changed names. The upstream 5.10 list included all 292 built modules and passed dependency checks, including the QBT fingerprint, DWC3 and xHCI drivers. A port needs matching modules and load lists in every partition.
+- **Android compatibility.** Both models passed `checkvintf` on 5.4. The upstream 5.10 build settings failed both checks. A separate test build used `vendor/exynos2100-perf_defconfig` and `vendor/unified.config` with AOSP defaults, `DEBUG_LIST`, `SCHED_DEBUG`, `KFENCE` and `VMAP_STACK` enabled and `SYSVIPC` disabled. Its base device tree was unchanged.
+- **Configuration verification.** The [5.10 build rule](https://github.com/FlopKernel-Series/flop_exynos2100_kernel-5.10/blob/820a163c6d9ac8223102dd181a28e3dd77160890/kernel/Makefile#L143-L152) embeds a stock `s5e9925-r0sxxx` 5.10.237 configuration in the 5.10.276 image. Android’s extractor reads that file. The isolated test used `$(KCONFIG_CONFIG)` and excluded `configs.o` from ThinLTO to prevent reuse of stale embedded data, as in [our 5.4 build](https://github.com/EvolutionXS21UE/kernel_samsung_universal2100/blob/3203d47eb2ff140d9e1ed2859c48bd86efcbba4e/kernel/Makefile#L133-L143). Android then extracted the exact build configuration and both models passed `checkvintf`. This verifies the build settings only.
+
+The exact flashed ZIP and runtime logs are missing. The failed overlay merge concerns reusing our Korean DTBO. It cannot establish what the installer put on the tester’s phone. To isolate the regressions, compare the same unlocked phone and OTG adapter on both kernels. Check the fingerprint device nodes, service and enrollment or unlock stage, USB data and power roles, host enumeration and storage mounting. Include the kernel ZIP filename and SHA-256 with a [diagnostic summary](#collect-a-diagnostic). Remove personal identifiers.
+
+### Release checks
 
 - Host checks covered ZIPs, signatures, recovery model checks and matching standalone images. Both builds use public Android test keys. The Samsung Health binaries in the releases use the microamp current nodes. Verify actual mA and W with the phone charging and again disconnected.
 - Both BOOT images identify Linux 5.4.305 at `3203d47eb2ff`. In the international ZIP, vendor_boot contains 30 extra 5.4.302 module files, recovery contains 29 and vendor_dlkm contains 31. All three module load lists and their dependency, alias and soft dependency files are byte-identical to the Korean equivalents. The indexes point to current filenames, including `sec-direct-charger.ko`. Do not infer that an old driver loaded or caused any reported issue. The Korean ZIP contains only the current set. Rebuild from clean kernel and partition staging directories for the next release.
@@ -57,6 +87,12 @@ Google [requires hardware-backed evidence of a locked bootloader and a certified
 
 Run `python3 scripts/check_device.py` from this repository with one authorized ADB device. Run it during the symptom or immediately after a failed join. For a wired projection test, an existing wireless ADB connection lets the car use the USB port. If multiple devices are connected, set `ANDROID_SERIAL` locally.
 
+For resolution, fingerprint or USB OTG reports, collect a summary before and after the symptom with the same accessories. Use an already paired wireless ADB connection while the OTG adapter occupies the port. No kernel swap is required to report a problem.
+
+- `hardware.resolution` compares Android’s internal display dimensions with the current Samsung panel mode. Wait for the screen to settle before reading it. A missing or inaccessible panel mode leaves the comparison unknown.
+- `hardware.listed_modules`, `visible_qbt_nodes` and `fingerprint_service` help distinguish a driver or probe problem from a later enrollment or unlock failure. Built-in drivers do not appear in the module list. SELinux may hide nodes from ADB.
+- `usb_data_role`, `usb_power_role` and `usb_data_enabled` describe the port. Compare `usb_device_count` and `mounted_public_volumes` before and after connecting a known working drive. Hubs also count as devices, and a peripheral can enumerate without mounting storage.
+
 The command reads system state, battery counters, app versions and selected crash, radio and system logs for the primary user. It prints a local JSON summary, leaves battery history and logs intact, and sends nothing. Review the result before sharing. Keep raw logs, network names, addresses, phone numbers and credentials private.
 
 The `charging` values use [Android’s signed battery current in microamps](https://developer.android.com/reference/android/os/BatteryManager#BATTERY_PROPERTY_CURRENT_NOW). Multiply `current_now_ua` by `battery_voltage_mv` and divide by 1,000,000,000 to get `net_battery_power_w`. For example, 3,000,000 µA at 4,100 mV gives 12.3 W. A reading of 3,000 µA at the same voltage gives 0.0123 W, which displays as 0.0 W. Negative values indicate discharge. The diagnostic uses Android’s cached readings, so individual samples can differ from the lock screen. The adapter supplies the phone’s running load as well as the battery, and its rated wattage can be higher.
@@ -69,7 +105,7 @@ The `charging` values use [Android’s signed battery current in microamps](http
 
 ## Subsystem Status Matrix
 
-The following matrix describes the released build. The follow-up changes above require a new build.
+This matrix records the December 24 international build. See [December 29 releases](#december-29-releases) for the current reports by model.
 
 | Subsystem | Configuration in This Port | Build Status | Physical-Device Status (EvoX on `SM-G998B`) | Known Limitations / Verification Notes |
 | --- | --- | --- | --- | --- |

@@ -3,16 +3,16 @@
 [B]Unofficial • 29 December 2026 • GApps included[/B]
 
 [B][URL='https://evolutionx.appaiproxy.com/']Download from the project CDN[/URL] • [URL='https://sourceforge.net/projects/evolutionx-p3s/files/']SourceForge[/URL][/B]
-[URL='https://evolutionx.appaiproxy.com/p3s']Global • SM-G998B / DS[/URL]  |  [URL='https://evolutionx.appaiproxy.com/p3sks']Korea • SM-G998N • Alpha[/URL][/CENTER]
+[URL='https://evolutionx.appaiproxy.com/p3s']Global • SM-G998B / DS[/URL]  |  [URL='https://evolutionx.appaiproxy.com/p3sks']Korea • SM-G998N • Beta[/URL][/CENTER]
 
-I've uploaded the December 29 builds for both variants. [B]I haven't tested either build on a phone yet.[/B] This is the first Korean alpha. I used existing Exynos 2100 device support as a reference, and I haven't confirmed that the SM-G998N boots.
+The December 29 builds are available for both variants. Thanks to [URL='https://xdaforums.com/t/rom-17-unofficial-p3s-evolution-x-12-5-for-samsung-galaxy-s21-ultra-5g-exynos.4815060/post-90884843']Isaac 1 for testing the Korean Beta[/URL]. It boots cleanly and works well at the default WQHD+ resolution. [B]Keep WQHD+ on the SM-G998N for now.[/B]
 
-Feel free to wait until I've tested the update myself. If you'd like to try it now, please back up first and check the product name in Samsung Download Mode.
+Please back up first and check the product name in Samsung Download Mode.
 
 [B]Choose your model carefully[/B]
 [LIST]
 [*][B]Global / International[/B] — SM-G998B and SM-G998B/DS use [B]p3s[/B].
-[*][B]Korea • Alpha[/B] — SM-G998N uses [B]p3sks[/B]. It has its own firmware, recovery and ROM.
+[*][B]Korea • Beta[/B] — SM-G998N uses [B]p3sks[/B]. It has its own firmware, recovery and ROM.
 [/LIST]
 [B]Never mix the two sets of files.[/B] Both phones can report p3s in Android. Snapdragon models, S21, S21+ and S21 FE are unsupported.
 
@@ -26,7 +26,7 @@ Feel free to wait until I've tested the update myself. If you'd like to try it n
 [*]Updated USB accessory switching for Android Auto. I still need to check projection on a car display.
 [*]Restored Samsung identity defaults on fresh installs. No Play Integrity result is guaranteed.
 [*]Added model checks in recovery and resumable downloads in the unofficial Updater.
-[*]Added the Korean alpha with SM-G998N vendor files, a Korean device tree overlay and a single-SIM configuration.
+[*]Added the Korean build with SM-G998N vendor files, a Korean device tree overlay and a single-SIM configuration.
 [/LIST]
 
 [SIZE=5][B]Build details[/B][/SIZE]
@@ -39,21 +39,30 @@ Feel free to wait until I've tested the update myself. If you'd like to try it n
 [*][B]Signing[/B] — Public Android test keys. Both builds ship unrooted.
 [/LIST]
 
-[SIZE=5][B]What worked on the earlier Global build[/B][/SIZE]
+[SIZE=5][B]Korean Beta • SM-G998N[/B][/SIZE]
 [LIST]
-[*]Wi-Fi on 2.4 GHz and 5 GHz, Bluetooth and Always On Display
+[*]A tester reported a clean boot after installing through TWRP. The installation guide below uses Evolution X Recovery.
+[*]Fingerprint setup, camera, mobile data, Wi-Fi, Bluetooth, hotspot sharing, sound and haptics worked well.
+[*][B]Switching from WQHD+ (1440p) to FHD+ can leave only one corner of the screen usable.[/B] If this happens, switch back to WQHD+ in Settings → Display → Screen resolution.
+[*]You can try flashing FloppyKernel 2.0 (Linux 5.10) as an unsupported experiment. The same tester got full-screen FHD+ back but [B]lost fingerprint and USB OTG[/B]. Keep the bundled kernel if you need either. Back up first and keep the complete Korean ROM and recovery available. The installer can replace vendor_boot and DTBO, so restoring BOOT alone may be insufficient.
+[*]Still to check on the bundled kernel — calls, fingerprint unlock, USB OTG, 10× zoom, video and charging readings.
+[/LIST]
+
+[SIZE=5][B]What worked on earlier Global builds[/B][/SIZE]
+[LIST]
+[*]LTE, LTE+, 5G, hotspot sharing, Wi-Fi on 2.4 GHz and 5 GHz, Bluetooth pairing and Always On Display
 [*]Ultrasonic fingerprint enrollment, lock screen unlock and unlock directly from AOD
 [*]S Pen input and haptics
-[*]Dolby Atmos and Samsung SoundBoosterPlus
-[*]Camera access to all lenses
+[*]Mono and stereo speakers, Dolby Atmos and Samsung SoundBoosterPlus
+[*]Front and rear photos and camera access to all lenses, including 3× and 10× telephoto
 [/LIST]
 
 [SIZE=5][B]Known issues and testing needed[/B][/SIZE]
 [LIST]
 [*]The [URL='https://news.samsung.com/us/samsung-galaxy-s21-ultra-unpacked-2021-ultimate-smartphone-experience-designed-epic/']108 MP[/URL] main camera's full-resolution mode remains unavailable.
-[*]Both December 29 builds still need on-device testing. Please check adaptive brightness, call volume, phone hotspots, battery drain, charging readings and Android Auto.
+[*]Earlier Global builds had reports of stuck adaptive brightness, low earpiece volume, battery drain from the Google app and Pixel Launcher, and a BASIC-only Play Integrity result. The December updates include changes in these areas. Please retest and check charging readings too.
+[*]Sharing a hotspot worked, but joining another phone’s hotspot could fail with a password error. Please test WPA2 and WPA3 separately. Android Auto could connect without showing anything on the car display. Please check projection in the car on the December 29 build.
 [*]VoLTE and VoWiFi use PhhIms. I haven't been able to test them with an active SIM. NFC also needs checking on these builds.
-[*]The Korean alpha needs a first boot report, then SIM, calls, mobile data, fingerprint, camera and NFC tests.
 [/LIST]
 
 [SIZE=5][B]Before you flash[/B][/SIZE]
@@ -74,8 +83,8 @@ Required bootloader [B]G998BXXSJHZC2[/B] • Modem [B]G998BXXSJHZA6[/B]
 [B]Global ROM ZIP SHA-256[/B]
 [CODE]511b9d40619b2bdfeffaab939feae2402086dcb3fcfeaf4caf56053a60430b37[/CODE]
 
-[SIZE=5][B]Korean downloads • Alpha • 29 December 2026[/B][/SIZE]
-[B]SM-G998N only • First boot unconfirmed[/B] • p3sks
+[SIZE=5][B]Korean downloads • Beta • 29 December 2026[/B][/SIZE]
+[B]SM-G998N only • Boot confirmed • Keep WQHD+[/B] • p3sks
 Required KOO bootloader [B]G998NKSSCHZA9[/B] • Modem [B]G998NKOSCHZA5[/B]
 
 [B][URL='https://evolutionx.appaiproxy.com/p3sks']Download page and installation guide[/URL][/B] • [URL='https://sourceforge.net/projects/evolutionx-p3s/files/p3sks/v12.5-20261229-p3sks/']SourceForge mirror[/URL]
@@ -140,7 +149,7 @@ The computer can stop near 47%. Check the result on the phone before rebooting. 
 [*][B]December 24 or 26[/B] — Back up, boot into Evolution X Recovery and manually sideload the verified Global ZIP once to get the new Updater. Skip formatting for a compatible in-place update.
 [*][B]December 28[/B] — Check Settings → System → System updates, or sideload the verified Global ZIP through recovery.
 [/LIST]
-This project uses its own unofficial update channels. The Korean alpha is a first release. Do not use the Global update path on an SM-G998N.
+This project uses its own unofficial update channels. The Korean Beta is a first release. Do not use the Global update path on an SM-G998N.
 
 [SIZE=5][B]Optional root • Experimental[/B][/SIZE]
 
@@ -182,14 +191,14 @@ Omit --resume in a fresh session. Leave recovery, vendor_boot and vbmeta alone.
 [/SPOILER]
 
 [SPOILER="KernelSU Next • Optional install and restore ZIPs"]
-[B]Experimental. Neither method has been tested on a phone.[/B] This optional update changes BOOT only. Skip it for normal installs. The ROM and OTA channel stay unrooted. Use only the exact December 29 release for your model. The SM-G998N alpha has no confirmed first boot.
+[B]Experimental. Neither root method has been tested on a phone.[/B] This optional update changes BOOT only. Skip it for normal installs. The ROM and OTA channel stay unrooted. Use only the exact December 29 release for your model. The SM-G998N boot report covers the regular ROM.
 
 [B]SM-G998B / DS[/B]
 [URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/kernelsu-next/SM-G998B-20261229-KernelSU-Next.zip']Install ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/kernelsu-next/SM-G998B-20261229-restore-boot.zip']Restore ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/kernelsu-next/SHA256SUMS']KernelSU checksums[/URL] • [URL='https://sourceforge.net/projects/evolutionx-p3s/files/p3s/v12.5-20261229-p3s/kernelsu-next/']SourceForge mirror[/URL]
 Install [ICODE]adb sideload SM-G998B-20261229-KernelSU-Next.zip[/ICODE]
 Restore [ICODE]adb sideload SM-G998B-20261229-restore-boot.zip[/ICODE]
 
-[B]SM-G998N (alpha)[/B]
+[B]SM-G998N (Beta)[/B]
 [URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SM-G998N-20261229-KernelSU-Next.zip']Install ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SM-G998N-20261229-restore-boot.zip']Restore ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SHA256SUMS']KernelSU checksums[/URL] • [URL='https://sourceforge.net/projects/evolutionx-p3s/files/p3sks/v12.5-20261229-p3sks/kernelsu-next/']SourceForge mirror[/URL]
 Install [ICODE]adb sideload SM-G998N-20261229-KernelSU-Next.zip[/ICODE]
 Restore [ICODE]adb sideload SM-G998N-20261229-restore-boot.zip[/ICODE]

@@ -1,6 +1,6 @@
 # Optional KernelSU Next on the December 29 builds
 
-**Experimental. No phone tests yet.** The main ROM and OTA channel stay unrooted. These optional files replace only BOOT. Android and its installed modules stay in place. The Korean alpha has no confirmed first boot. Wait for on-device testing if you depend on this phone.
+**Experimental. These optional root packages still need phone testing.** The main ROM and OTA channel stay unrooted. These optional files replace only BOOT. Android and its installed modules stay in place. The [Korean Beta boot report](HARDWARE_STATUS.md#december-29-releases) covers the regular ROM. The checksummed README files in the optional BOOT archives describe launch-day testing.
 
 Keep an off-device backup, your matching unmodified [ROM and recovery files](INSTALL.md), and a complete stock firmware package. Unlocking erases data. Custom software can permanently trip Knox, break payment apps or prevent boot. Do not relock with a custom boot chain. This guide makes no Play Integrity guarantees.
 
@@ -14,7 +14,7 @@ Start with the working, unmodified December 29, 2026 ROM for your model. Test no
 | Device | Evolution X Recovery | Verification and mirror |
 | --- | --- | --- |
 | SM-G998B / DS | [Install ZIP](https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/kernelsu-next/SM-G998B-20261229-KernelSU-Next.zip) · [Restore ZIP](https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/kernelsu-next/SM-G998B-20261229-restore-boot.zip) | [SHA256SUMS](https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/kernelsu-next/SHA256SUMS) · [SourceForge](https://sourceforge.net/projects/evolutionx-p3s/files/p3s/v12.5-20261229-p3s/kernelsu-next/) |
-| SM-G998N (alpha) | [Install ZIP](https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SM-G998N-20261229-KernelSU-Next.zip) · [Restore ZIP](https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SM-G998N-20261229-restore-boot.zip) | [SHA256SUMS](https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SHA256SUMS) · [SourceForge](https://sourceforge.net/projects/evolutionx-p3s/files/p3sks/v12.5-20261229-p3sks/kernelsu-next/) |
+| SM-G998N (Beta) | [Install ZIP](https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SM-G998N-20261229-KernelSU-Next.zip) · [Restore ZIP](https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SM-G998N-20261229-restore-boot.zip) | [SHA256SUMS](https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SHA256SUMS) · [SourceForge](https://sourceforge.net/projects/evolutionx-p3s/files/p3sks/v12.5-20261229-p3sks/kernelsu-next/) |
 
 1. Save **both ZIPs** and the matching KernelSU checksum list in their own folder. These files use public Android test keys. Check against the [published SHA-256 values](../ota/kernelsu.json). In PowerShell use `Get-FileHash *.zip -Algorithm SHA256 | Format-List`. On Linux use `sha256sum -c --ignore-missing SHA256SUMS` and confirm both ZIPs report OK.
 2. In the corresponding Evolution X Recovery choose **Apply update → Apply from ADB**. Connect only this phone. In the folder above run the install command for your model.
@@ -24,7 +24,7 @@ Start with the working, unmodified December 29, 2026 ROM for your model. Test no
 | Model | Install once | Restore only this test kernel |
 | --- | --- | --- |
 | SM-G998B / DS | `adb sideload SM-G998B-20261229-KernelSU-Next.zip` | `adb sideload SM-G998B-20261229-restore-boot.zip` |
-| SM-G998N (alpha) | `adb sideload SM-G998N-20261229-KernelSU-Next.zip` | `adb sideload SM-G998N-20261229-restore-boot.zip` |
+| SM-G998N (Beta) | `adb sideload SM-G998N-20261229-KernelSU-Next.zip` | `adb sideload SM-G998N-20261229-restore-boot.zip` |
 
 The signed recovery ZIP checks the exact model, bootloader and installed BOOT, vendor_boot and dtbo before the first write. It verifies BOOT after writing. A missing model property stops installation. The comparison uses the partition images written by the full ROM ZIP. Standalone images may have different footers. Check the modem separately.
 
@@ -39,7 +39,7 @@ Use the **restore ZIP** from the same row through recovery. This package checks 
 | Model | Windows · Odin AP | Linux · Heimdall BOOT |
 | --- | --- | --- |
 | SM-G998B / DS | [Install TAR](https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/kernelsu-next/SM-G998B-20261229-KernelSU-Next-boot.tar) · [Restore TAR](https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/kernelsu-next/SM-G998B-20261229-restore-boot.tar) | [KernelSU boot image](https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/kernelsu-next/SM-G998B-20261229-KernelSU-Next-boot.img) |
-| SM-G998N (alpha) | [Install TAR](https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SM-G998N-20261229-KernelSU-Next-boot.tar) · [Restore TAR](https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SM-G998N-20261229-restore-boot.tar) | [KernelSU boot image](https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SM-G998N-20261229-KernelSU-Next-boot.img) |
+| SM-G998N (Beta) | [Install TAR](https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SM-G998N-20261229-KernelSU-Next-boot.tar) · [Restore TAR](https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SM-G998N-20261229-restore-boot.tar) | [KernelSU boot image](https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SM-G998N-20261229-KernelSU-Next-boot.img) |
 
 - **Odin** · Select only the matching TAR in AP. Confirm it contains just `boot.img`. Leave Auto Reboot and Re-Partition off. Wait for PASS. The restore TAR returns BOOT to the original Evolution X image.
 - **Heimdall** · In [Download Mode](INSTALL.md#optional-root) check `heimdall detect` and `heimdall print-pit --no-reboot`. Verify BOOT maps to boot.img. In that same session use `heimdall flash --resume --BOOT FILE --no-reboot` with `FILE` replaced by the exact model-specific KernelSU image above. Omit `--resume` in a fresh session. Restore with the verified original `boot.img` from the installed ROM. Never flash a raw kernel `Image`.
@@ -49,7 +49,7 @@ Use the **restore ZIP** from the same row through recovery. This package checks 
 
 Both builds use the same Exynos 2100 Linux 5.4.305 configuration. [KernelSU Next](https://github.com/KernelSU-Next/KernelSU-Next#compatibility) requires a built-in driver on this generation. Use the [pinned kernel](https://github.com/EvolutionXS21UE/kernel_samsung_universal2100/tree/3203d47eb2ff140d9e1ed2859c48bd86efcbba4e) with its existing integration. The optional [configuration fragment](../tools/kernelsu-next/ksu-next.config) selects KernelSU Next and the existing manual hooks. It keeps SELinux, manager verification and per-app policies enabled in the build. It adds no concealment options.
 
-The original ARM64 kernel and module headers identify `5.4.305-Floppy-V--g3203d47eb2ff` on both models. The kernel’s [compatibility setting](https://github.com/EvolutionXS21UE/kernel_samsung_universal2100/blob/3203d47eb2ff140d9e1ed2859c48bd86efcbba4e/kernel/sys.c#L1599-L1615) can report 5.10 to selected callers. Do not choose a replacement kernel from a version shown in an app. A switch to 5.10 requires joint driver, device tree, module and boot testing.
+The original ARM64 kernel and module headers identify `5.4.305-Floppy-V--g3203d47eb2ff` on both models. The kernel’s [compatibility setting](https://github.com/EvolutionXS21UE/kernel_samsung_universal2100/blob/3203d47eb2ff140d9e1ed2859c48bd86efcbba4e/kernel/sys.c#L1599-L1615) can report 5.10 to selected callers. Do not choose a replacement kernel from a version shown in an app. See the [FloppyKernel 2.0 compatibility checks](HARDWARE_STATUS.md#floppykernel-20-and-linux-510). A BOOT-only restore cannot undo a third-party installer’s changes to vendor_boot and DTBO.
 
 [Chiclet v7.1](https://github.com/xfwdrev/android_kernel_samsung_ex2100/releases/tag/v7.1) also uses Linux 5.4.305. [FlopKernel's downloads](https://github.com/FlopKernel-Series/flop_exynos2100_kernel/releases) list older Android targets. Matching the SoC or Linux version alone does not establish Android 17 compatibility, module compatibility or a performance benefit. Avoid generic GKI boot images and packages intended for stock One UI.
 
@@ -77,7 +77,7 @@ python3 -B tools/kernelsu-next/package.py p3s \
   out/ksu-kernel out/ksu-p3s --android "$EVO_ROOT" --tools "$HOST_BIN"
 ```
 
-**Korean SM-G998N only** · [Checksums](../ota/checksums/v12.5-20261229-p3sks.sha256) · **Alpha, unmodified first boot still unconfirmed**
+**Korean SM-G998N only** · [Checksums](../ota/checksums/v12.5-20261229-p3sks.sha256) · **Beta ROM · KernelSU Next untested on hardware**
 
 ```bash
 python3 -B tools/kernelsu-next/package.py p3sks \

@@ -1,6 +1,10 @@
 # Installing unofficial Evolution X 12.5 on the Galaxy S21 Ultra Exynos
 
-**December 29, 2026 · Android 17 · Google apps included.** Both builds use public Android test keys. Neither build has been tested on a phone. The first SM-G998N release is an **alpha** based on existing device support references. Its first boot is unconfirmed. Wait for [on-device validation](HARDWARE_STATUS.md) if you depend on your phone.
+**December 29, 2026 · Android 17 · Google apps included.** Both builds use public Android test keys. See [phone reports for each model](HARDWARE_STATUS.md#december-29-releases), including the international issues that need retesting.
+
+**Korean Beta · SM-G998N.** A tester confirmed a clean boot and good results at WQHD+ (1440p). Keep this setting. Switching to FHD+ can leave only a corner of the screen usable. If it happens, return to WQHD+ in **Settings → Display → Screen resolution**.
+
+Flashing FloppyKernel 2.0 (Linux 5.10) is an optional, unsupported experiment. The [tester](https://xdaforums.com/t/rom-17-unofficial-p3s-evolution-x-12-5-for-samsung-galaxy-s21-ultra-5g-exynos.4815060/post-90884843) got full-screen FHD+ back but lost fingerprint and USB OTG. Keep the bundled kernel if you rely on either. Back up first and keep the full matching Korean ROM and recovery available. The installer can also replace `vendor_boot` and `dtbo`, so a BOOT-only restore is insufficient.
 
 ## Pick your phone
 

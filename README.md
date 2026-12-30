@@ -8,7 +8,7 @@ Reproducible manifests, forward-ported Android 17 / Evolution X patches, curated
 
 | `EVO_BRANCH` | Evolution X | Lunch target | Status |
 | --- | --- | --- | --- |
-| `cnb` (default) | 12.5 | `lineage_p3s-cp2a-userdebug` | SM-G998B / DS and SM-G998N alpha |
+| `cnb` (default) | 12.5 | `lineage_p3s-cp2a-userdebug` | SM-G998B / DS and SM-G998N Beta |
 | `cnb-q2` | 12.6 QPR2 | `lineage_p3s-cp4a-userdebug` | Primary development branch. Full build and device validation pending |
 
 For QPR2, run the following in a fresh shell with no previous `EVO_ROOT`, `LUNCH_TARGET` or output overrides. The scripts use a separate `evox-cnb-q2` tree, cache, firmware workspace and artifact directory.
@@ -53,14 +53,17 @@ Both profiles sync the Samsung forks from their pinned local manifests. The fram
 
 ## Stable downloads and updates
 
-**December 29, 2026 · Unofficial Evolution X 12.5 · Android 17 · GApps.** Neither build has been tested on a phone. Both use public Android test keys. The Korean release is an **alpha** and first boot is unconfirmed.
+**December 29, 2026 · Unofficial Evolution X 12.5 · Android 17 · GApps.** Both builds use public Android test keys.
+
+- **Korean Beta (SM-G998N)** booted cleanly and worked well at WQHD+ in the [XDA test](https://xdaforums.com/t/rom-17-unofficial-p3s-evolution-x-12-5-for-samsung-galaxy-s21-ultra-5g-exynos.4815060/post-90884843). Keep the default 1440p resolution. Switching to FHD+ can leave only one corner usable. Flashing FloppyKernel 2.0 (5.10) restored full-screen FHD+ for that tester but broke fingerprint and USB OTG.
+- **International (SM-G998B / DS)** users reported working LTE and 5G data, Wi-Fi, hotspot sharing, cameras, fingerprint unlock, Bluetooth pairing and audio on earlier builds. See [what works and what still needs testing](docs/HARDWARE_STATUS.md#december-29-releases) before installing.
 
 | Model | ROM, images and guide | SourceForge | Release notes |
 | --- | --- | --- | --- |
 | SM-G998B or SM-G998B/DS | [Global · p3s](https://evolutionx.appaiproxy.com/p3s) | [All Global files](https://sourceforge.net/projects/evolutionx-p3s/files/p3s/v12.5-20261229-p3s/) | [Changes](ota/changelogs/p3s.txt) |
 | SM-G998N | [Korean · p3sks](https://evolutionx.appaiproxy.com/p3sks) | [All Korean files](https://sourceforge.net/projects/evolutionx-p3s/files/p3sks/v12.5-20261229-p3sks/) | [Changes](ota/changelogs/p3sks.txt) |
 
-Check the model in Samsung Download Mode. Never mix files across variants. The international December 24 and 26 releases need a [manual upgrade](docs/INSTALL.md#updating-later). December 28 can use the unofficial Updater. The Korean alpha is a first install. Read the [installation and rollback instructions](docs/INSTALL.md) and [test results](docs/HARDWARE_STATUS.md#december-29-releases). Both releases ship unrooted. See the [Magisk procedure](docs/INSTALL.md#optional-root) and [KernelSU Next BOOT-only build and rollback guide](docs/KERNELSU.md) for experimental options.
+Check the model in Samsung Download Mode. Never mix files across variants. The international December 24 and 26 releases need a [manual upgrade](docs/INSTALL.md#updating-later). December 28 can use the unofficial Updater. Use the first-install guide for the Korean Beta. Read the [installation and rollback instructions](docs/INSTALL.md) and [test results](docs/HARDWARE_STATUS.md#december-29-releases). Both releases ship unrooted. See the [Magisk procedure](docs/INSTALL.md#optional-root) and [KernelSU Next BOOT-only build and rollback guide](docs/KERNELSU.md) for experimental options.
 
 See the [stable release guide](docs/RELEASING.md) for the build, verification and publishing commands. The stable server accepts only Android 17 `cnb` builds.
 
