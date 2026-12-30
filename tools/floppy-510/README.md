@@ -38,7 +38,9 @@ bash tools/floppy-510/build.sh p3s >"$(mktemp "$FLOPPY_OUT/p3s.XXXXXX")" 2>&1
 
 Stop on a nonzero exit. For a local source checkout, set `FLOPPY_SRC` to the exact patched tree for every command. The default downloads the pinned source into `$FLOPPY_OUT/kernel`. Use a fresh `FLOPPY_OUT` when changing the pin, patches or Android seed. The private overlays keep generated files separate from release outputs. The packager uses Android public test keys and leaves KernelSU out.
 
-After a successful build, [verify.py](verify.py) checks the full OTA signature, model assertions before writes, boot and recovery kernel, image hashes, device trees, module versions and symbol CRCs. It extracts the vendor image and checks the model, USB and fingerprint services, TEEGRIS interfaces and QBT device permissions. It copies the full ZIP and its SHA-256 to `$FLOPPY_OUT/<variant>/artifacts/`. Run `sha256sum -c *.zip.sha256` there. Verification does not flash a phone or upload files.
+The [module staging step](module-dirs.sh) hides the seed's 5.4 modules inside the private overlay. The new modules stay on the same filesystem as Android's staging directories so the image builder can hard-link them.
+
+After a successful build, [verify.py](verify.py) checks the full OTA signature, model assertions before writes, boot and recovery kernel, image hashes, device trees, module versions and symbol CRCs. It extracts the vendor image and checks the model, display composer, USB and fingerprint services, TEEGRIS interfaces and QBT device permissions. It copies the full ZIP and its SHA-256 to `$FLOPPY_OUT/<variant>/artifacts/`. Run `sha256sum -c *.zip.sha256` there. Verification does not flash a phone or upload files.
 
 ## Phone test
 

@@ -133,7 +133,10 @@ def verify_vendor_files(vendor, variant):
     for library, paths in (("bauthserver", nodes), ("teecl", ("/dev/tzdev", "/dev/tziwsock", "/dev/tziwshmem"))):
         data = (vendor / f"lib64/lib{library}.so").read_bytes()
         require(all(node.encode() + b"\0" in data for node in paths), f"Unexpected {library} device interface")
-    print(f"{MODELS[variant]} vendor identity, QBT permissions, TEEGRIS, fingerprint and USB interfaces passed")
+    composer = (vendor / "lib64/libexynosdisplay.so").read_bytes()
+    require(b"ExynosPrimaryDisplayFbInterfaceModule13setResolutionEjj" in composer,
+            "Vendor image lacks the p3s framebuffer resolution fix")
+    print(f"{MODELS[variant]} vendor identity, display composer, QBT, TEEGRIS, fingerprint and USB interfaces passed")
 
 
 def verify_vendor(archive, fsck, tmp, variant):

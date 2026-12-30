@@ -75,10 +75,10 @@ done
 for name in modules.load modules.load.recovery; do
     mounts+=(--ro-bind "$work/build/$name" "$android/device/samsung/p3s/$name")
 done
-# Hide every 5.4 object, module and depmod cache from the private build.
+# Isolate 5.4 objects and the depmod staging directory. Installed modules
+# stay on Android's output overlay so build_image can hard-link them.
 product="$primary/target/product/p3s"
-for path in obj/KERNEL_OBJ obj/DTB_OBJ obj/DTBO_OBJ obj/PACKAGING/kernel_modules_intermediates \
-            vendor_ramdisk/lib/modules recovery/root/lib/modules vendor_dlkm/lib/modules; do
+for path in obj/KERNEL_OBJ obj/DTB_OBJ obj/DTBO_OBJ obj/PACKAGING/kernel_modules_intermediates; do
     mkdir -p "$state/clean/$path"
     mounts+=(--bind "$state/clean/$path" "$product/$path")
 done

@@ -11,6 +11,7 @@ cd "$EVO_ROOT"
 if [[ -d out/soong/metrics_aggregation ]]; then
     rmdir --ignore-fail-on-non-empty out/soong/metrics_aggregation
 fi
+bash /experiment/module-dirs.sh
 export OUT_DIR=out LC_ALL=C SOONG_INCREMENTAL_ANALYSIS=false
 export GOMEMLIMIT=17GiB GOGC=35 GOMAXPROCS="$JOBS"
 export USE_CCACHE=1 CCACHE_EXEC="$HOME/.local/bin/ccache" CCACHE_DIR="$HOME/ccache"
