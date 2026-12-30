@@ -74,6 +74,8 @@ fi
 saved="$(mktemp -d /tmp/evox-primary.XXXXXXXX)"
 trap 'rmdir -- "$saved"' EXIT
 export EVOX_PRIMARY_OUT_RO="$saved" OUT_DIR=out
-bwrap --die-with-parent --bind / / --ro-bind "$primary" "$saved" \
+# A plain root bind is nodev in a user namespace. Populate a private /dev so
+# Git, the progress helper and build tools can still open /dev/null.
+bwrap --die-with-parent --bind / / --dev /dev --ro-bind "$primary" "$saved" \
   --bind "$secondary" "$primary" --chdir "$EVO_ROOT" -- \
   bash "$script_dir/build.sh" "$@"
