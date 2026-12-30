@@ -190,6 +190,63 @@ def markers(log, patterns):
             for name, pattern in patterns.items()}
 
 
+def vendor_service(name):
+    state = shell("getprop", "init.svc.vendor." + name)
+    return state if state in ("running", "stopped", "stopping", "restarting") else None
+
+
+def display_modes(display, panel):
+    # The panel_mode index refers to common panel modes (cpdm), not pdm.
+    index = number(panel, r"^panel_mode:(\d{1,3})$")
+    sizes = r"(1440x3200|1080x2400|720x1600)"
+    active = re.search(rf"^cpdm:{index} {sizes}_", panel or "", re.M) if index is not None else None
+    internal = next((line for line in (display or "").splitlines()
+                     if line.lstrip().startswith("DisplayDeviceInfo{") and ", type INTERNAL" in line), "")
+    android = re.search(rf'", {sizes}, modeId ', internal.replace(" x ", "x"))
+    return {"android": android[1] if android else None, "panel": active[1] if active else None,
+            "match": android[1] == active[1] if android and active else None}
+
+
+def typec_role(name, choices):
+    value = shell("cat", "/sys/class/typec/port0/" + name) or ""
+    # Dual-role ports put brackets around the current role, e.g. "host [device]".
+    selected = re.findall(r"\[([a-z]+)\]", value)
+    role = selected[0] if len(selected) == 1 else value
+    return role if role in choices else None
+
+
+def hardware(display, log):
+    version = re.match(r"Linux version (5\.(?:4|10)\.\d{1,3})\b", shell("cat", "/proc/version") or "")
+    modules = shell("cut -d ' ' -f1 /proc/modules")
+    drivers = {"fingerprint", "fingerprint_sysfs", "fp_qbt2000", "tzdev",
+               "dwc3", "dwc3_exynos_usb", "xhci_hcd", "xhci_plat_hcd", "xhci_exynos"}
+    # Include null to distinguish an inaccessible listing from no visible QBT nodes.
+    nodes = (shell("ls -1 /dev | grep -E '^(null|qbt2000_fd|qbt2000_ipc|qbtspi)$'") or "").splitlines()
+    usb = shell("ls", "-1", "/sys/bus/usb/devices")
+    volumes = shell("sm", "list-volumes", "public")
+    return {
+        "kernel_version": version[1] if version else None,
+        "listed_modules": sorted(drivers.intersection(modules.splitlines())) if modules else None,
+        "resolution": display_modes(display, shell("cat", "/sys/class/lcd/panel/display_mode")),
+        "fingerprint_service": vendor_service("fingerprint-default"),
+        "visible_qbt_nodes": sorted({"qbt2000_fd", "qbt2000_ipc", "qbtspi"}.intersection(nodes))
+                             if "null" in nodes else None,
+        "usb_service": vendor_service("usb_default"),
+        "usb_data_role": typec_role("data_role", ("host", "device")),
+        "usb_power_role": typec_role("power_role", ("source", "sink")),
+        "usb_data_enabled": number(shell("cat", "/sys/devices/virtual/usb_notify/usb_control/usb_data_enabled"),
+                                   r"^([01])$"),
+        "usb_device_count": len(re.findall(r"^\d+-\d+(?:\.\d+)*$", usb, re.M)) if usb is not None else None,
+        "mounted_public_volumes": len(re.findall(r"^public:\S+ mounted(?:_ro)? ", volumes, re.M))
+                                  if volumes is not None else None,
+        "recent_markers": markers(log, {
+            "resolution_mismatch": r"DECON reports \d+x\d+ after requesting \d+x\d+",
+            "restore_failed": r"Could not restore \d+x\d+ after failed mode change",
+            "fingerprint_failed": r"ss_fingerprint_(?:enroll|authenticate)\b.*?failed",
+        }),
+    }
+
+
 def modem(sim, airplane, radio, mapping=None):
     states = {"UNKNOWN", "ABSENT", "PIN_REQUIRED", "PUK_REQUIRED", "NETWORK_LOCKED",
               "READY", "NOT_READY", "PERM_DISABLED", "CARD_IO_ERROR", "CARD_RESTRICTED",
@@ -318,10 +375,6 @@ def attestation(log):
         consistent[field] = (override in ("", "unknown", vendor)
                              if vendor and override is not None else None)
 
-    def service(name):
-        state = shell("getprop", "init.svc.vendor.keymaster-4-0" + name)
-        return state if state in ("running", "stopped", "stopping", "restarting") else None
-
     def override_enabled(name):
         setting = shell("settings", "get", "system", f"spoof_{name}_enabled")
         if setting in ("0", "1"):
@@ -338,8 +391,8 @@ def attestation(log):
         "vendor_matches_sm_g998b": stock,
         "vendor_matches_sm_g998n": stock_korean,
         "attestation_matches_vendor": consistent,
-        "keymaster_service": service(""),
-        "strongbox_service": service("_strongbox"),
+        "keymaster_service": vendor_service("keymaster-4-0"),
+        "strongbox_service": vendor_service("keymaster-4-0_strongbox"),
         "pif_enabled": override_enabled("pif"),
         "trickystore_enabled": override_enabled("trickystore"),
         "recent_markers": markers(log, {
@@ -409,6 +462,7 @@ def main(argv=()):
     log = shell("logcat", "-b", "main", "-b", "system", "-d", "-t", "6000")
     report = {
         "build_date_utc_seconds": date,
+        "hardware": hardware(display, log),
         "apps": apps(shell("cmd", "package", "list", "packages", "--show-versioncode",
                            "--user", "0"), shell("dumpsys", "media.camera"),
                      shell("cmd", "overlay", "lookup", "--user", "0", "com.android.systemui",

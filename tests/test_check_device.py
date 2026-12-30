@@ -13,6 +13,19 @@ class DeviceReport(unittest.TestCase):
     def test_report_contains_only_selected_values(self, run):
         data = {
             "getprop ro.build.date.utc": "1798070400",
+            "cat /proc/version": "Linux version 5.10.276-Floppy (secret@secret-host) #1",
+            "cut -d ' ' -f1 /proc/modules": "fp_qbt2000\nxhci_exynos\nsecret_module",
+            "ls -1 /dev | grep -E '^(null|qbt2000_fd|qbt2000_ipc|qbtspi)$'":
+                "null\nqbt2000_fd\nqbt2000_ipc\nsecret-node",
+            "cat /sys/class/lcd/panel/display_mode":
+                "pdm:0 1080x2400_60HS\ncpdm:0 1440x3200_120HS\ncpdm:4 1080x2400_120HS\npanel_mode:0",
+            "getprop init.svc.vendor.fingerprint-default": "restarting",
+            "getprop init.svc.vendor.usb_default": "secret-service",
+            "cat /sys/class/typec/port0/data_role": "[host] device",
+            "cat /sys/class/typec/port0/power_role": "source [sink]",
+            "cat /sys/devices/virtual/usb_notify/usb_control/usb_data_enabled": "1",
+            "ls -1 /sys/bus/usb/devices": "1-0:1.0\n1-2\n1-2:1.0\n1-2.1\nusb1\nsecret",
+            "sm list-volumes public": "public:8,1 mounted secret-id\npublic:8,2 unmounted secret-id",
             "dumpsys battery": "  Max charging voltage: 9000000\n  voltage: 4100\n  technology: secret",
             "cmd battery get current_now": "3000000",
             "cmd battery get current_average": "2750000",
@@ -43,6 +56,7 @@ feature:secret""",
             "settings get system screen_brightness_mode": "1",
             "dumpsys display": f"""Display Devices: size=2
   DisplayDeviceInfo{{type VIRTUAL, owner {check.GEARHEAD} (uid 10040)}}
+  DisplayDeviceInfo{{"Built-in": uniqueId="secret-id", 1080 x 2400, modeId 5, type INTERNAL}}
   mLoadedFrom=/vendor/etc/displayconfig/display_port_129.xml
   mUseSoftwareAutoBrightnessConfig=true
   mHbmMode=off
@@ -131,7 +145,9 @@ Finsky: Integrity key attestation record generated successfully.
 Killing 321:com.google.android.apps.photos/u0a222 (adj 900): depends on provider com.google.android.GoogleCamera/.CameraContentProvider
 Killing 322:com.twitter.android/u0a333 (adj 900): excessive binder traffic during cached
 Killing 323:ch.protonvpn.android:service/u0a321 (adj 900): excessive binder traffic during cached
-ExynosCamera: CAMERA3_MSG_ERROR_REQUEST secret-frame"""
+ExynosCamera: CAMERA3_MSG_ERROR_REQUEST secret-frame
+DECON reports 1440x3200 after requesting 1080x2400
+ss_fingerprint_authenticate failed secret-template"""
             else:
                 result = data[" ".join(args[2:])]
             return subprocess.CompletedProcess(args, 0, stdout=result)
@@ -144,6 +160,20 @@ ExynosCamera: CAMERA3_MSG_ERROR_REQUEST secret-frame"""
                           check.PIXEL_CAMERA, check.PHOTOS, "SM-G998B", "u0a"):
             self.assertNotIn(sensitive, out.getvalue())
         report = json.loads(out.getvalue())
+        hw = report["hardware"]
+        self.assertEqual(hw["kernel_version"], "5.10.276")
+        self.assertEqual(hw["listed_modules"], ["fp_qbt2000", "xhci_exynos"])
+        self.assertEqual(hw["resolution"], {"android": "1080x2400", "panel": "1440x3200", "match": False})
+        self.assertEqual(hw["fingerprint_service"], "restarting")
+        self.assertEqual(hw["visible_qbt_nodes"], ["qbt2000_fd", "qbt2000_ipc"])
+        self.assertIsNone(hw["usb_service"])
+        self.assertEqual(hw["usb_data_role"], "host")
+        self.assertEqual(hw["usb_power_role"], "sink")
+        self.assertEqual(hw["usb_data_enabled"], 1)
+        self.assertEqual(hw["usb_device_count"], 2)
+        self.assertEqual(hw["mounted_public_volumes"], 1)
+        self.assertEqual(hw["recent_markers"], {"resolution_mismatch": 1, "restore_failed": 0,
+                                               "fingerprint_failed": 1})
         self.assertEqual(report["charging"], {
             "current_now_ua": 3_000_000, "current_average_ua": 2_750_000,
             "battery_voltage_mv": 4100, "net_battery_power_w": 12.3,
@@ -202,6 +232,9 @@ ExynosCamera: CAMERA3_MSG_ERROR_REQUEST secret-frame"""
         self.assertIsNone(check.modem(None, "", None)["recent_markers"])
         self.assertIsNone(check.crash_buffer(None))
         with patch.object(check, "shell", return_value=None):
+            hw = check.hardware(None, None)
+            self.assertTrue(all(x is None for x in hw.pop("resolution").values()))
+            self.assertTrue(all(x is None for x in hw.values()))
             apps = check.apps(None, None, None, None, None)
             self.assertIsNone(apps["camera_handler"])
             self.assertIsNone(apps["gesture_override"])
@@ -214,6 +247,19 @@ ExynosCamera: CAMERA3_MSG_ERROR_REQUEST secret-frame"""
         with patch("scripts.check_device.subprocess.run", side_effect=FileNotFoundError):
             with self.assertRaisesRegex(SystemExit, "authorized phone"):
                 check.main()
+
+    def test_current_panel_mode_and_otg_without_exposing_device_strings(self):
+        display = ('DisplayDeviceInfo{"External": uniqueId="private", 1440 x 3200, modeId 1, type EXTERNAL}\n'
+                   'DisplayDeviceInfo{"Internal": uniqueId="local:123", 720 x 1600, modeId 9, type INTERNAL}')
+        panel = "cpdm:8 720x1600_60HS_120HS_TE_SW_SKIP_1\npanel_mode:8"
+        self.assertTrue(check.display_modes(display, panel)["match"])
+        self.assertIsNone(check.display_modes(display, "pdm:8 720x1600_60HS\npanel_mode:8")["match"])
+        self.assertIsNone(check.display_modes(display, "cpdm:8 private_secret\npanel_mode:8")["panel"])
+        with patch.object(check, "shell", side_effect=["host [device]", "[source]", "private", "[host] [device]"]):
+            self.assertEqual(check.typec_role("data_role", ("host", "device")), "device")
+            self.assertEqual(check.typec_role("power_role", ("source", "sink")), "source")
+            self.assertIsNone(check.typec_role("power_role", ("source", "sink")))
+            self.assertIsNone(check.typec_role("data_role", ("host", "device")))
 
     def test_korean_vendor_comparison_does_not_print_identifiers(self):
         vendor = {"brand": "samsung", "device": "p3s", "model": "SM-G998N",
