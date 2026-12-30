@@ -47,7 +47,7 @@ def verify_guard(archive, variant):
     return int(metadata["post-timestamp"])
 
 
-def verify_boot(archive, variant, lib, build):
+def verify_boot(archive, variant, lib, build, obj):
     boot = archive.read("boot.img")
     kernel, ramdisk = boot_parts(boot)
     modules.check_public_boot(kernel, ramdisk)
@@ -55,11 +55,19 @@ def verify_boot(archive, variant, lib, build):
     require(release == (build / "release.txt").read_text().strip() and release.startswith("5.10."),
             f"Unexpected kernel {release}")
     config = modules.kernel_config(kernel)
+    compiled = {line for line in (obj / ".config").read_bytes().splitlines() if line.startswith(b"CONFIG_")}
+    require(config == compiled, "BOOT embeds a different kernel configuration")
+    require(kernel == (obj / "arch/arm64/boot/Image").read_bytes(), "BOOT differs from the Android build")
     for setting in ("FINGERPRINT_SECURE", "DEFAULT_SUPPORT_AOSP", "FAKE_UNAME_NONE",
                     "DRM_SAMSUNG_DPU30_FBDEV", "USB_DWC3_DUAL_ROLE", "USB_OTG", "USB_HID",
                     "USB_STORAGE", "USB_UAS", "VFAT_FS", "SDFAT_USE_FOR_EXFAT", "USB_CONFIGFS_F_FS"):
         require(f"CONFIG_{setting}=y".encode() in config, f"Missing {setting}")
-    for setting in ("SEC_FACTORY", "DISABLE_LOCKSCREEN_USB_RESTRICTION", "SECURITY_SELINUX_ALWAYS_PERMISSIVE"):
+    require(b"CONFIG_TEEGRIS_VERSION=4" in config, "Expected the TEEGRIS v4 interface")
+    for setting in ("TZDEV", "ION_COMPAT", "SENSORS_QBT2000", "SENSORS_FINGERPRINT", "USB_NOTIFY_LAYER",
+                    "USB_NOTIFIER", "USB_XHCI_EXYNOS", "USB_TYPEC_MANAGER_NOTIFIER", "CCIC_MAX77705"):
+        require(f"CONFIG_{setting}=m".encode() in config, f"Missing {setting} module")
+    for setting in ("SEC_FACTORY", "DISABLE_LOCKSCREEN_USB_RESTRICTION", "SECURITY_SELINUX_ALWAYS_PERMISSIVE",
+                    "FLOPPY_MASS_STORAGE_HACK"):
         require(f"CONFIG_{setting}=y".encode() not in config, f"Unsafe setting {setting}")
     vendor = archive.read("vendor_boot.img")
     recovery = archive.read("recovery.img")
@@ -89,7 +97,34 @@ def verify_boot(archive, variant, lib, build):
     return release
 
 
-def verify_vendor(archive, fsck, tmp):
+def verify_vendor_files(vendor, variant):
+    # Both products use "p3s" in the OTA metadata. Check the actual vendor
+    # partition independently of the installer and DTBO variant checks.
+    identity = {"ro.product.vendor.model": MODELS[variant], "ro.product.vendor.device": "p3s",
+                "ro.product.vendor.name": "p3sksx" if variant == "p3sks" else "p3sxxx"}
+    props = (vendor / "build.prop").read_text().splitlines()
+    for key, value in identity.items():
+        require([line for line in props if line.startswith(key + "=")] == [f"{key}={value}"],
+                f"Wrong or missing {key} for {variant}")
+    rules = [line.split() for line in (vendor / "etc/ueventd.rc").read_text().splitlines()]
+    nodes = ("/dev/qbt2000_ipc", "/dev/qbt2000_fd")
+    for node in nodes:
+        require([row for row in rules if row and row[0] == node] == [[node, "0660", "system", "system"]],
+                f"Expected one system-only ueventd rule for {node}")
+    usb = "/sys/devices/virtual/usb_notify/usb_control/usb_data_enabled"
+    for service, interface, marker in (("fingerprint-default", "biometrics.fingerprint", "libbauthserver.so"),
+                                       ("usb_default", "usb", usb)):
+        binary = f"android.hardware.{interface}-service.samsung"
+        rc = (vendor / f"etc/init/{binary}.rc").read_text().splitlines()
+        require(f"service vendor.{service} /vendor/bin/hw/{binary}" in rc, f"Missing {service} service")
+        require(marker.encode() in (vendor / "bin/hw" / binary).read_bytes(), f"Wrong {service} HAL")
+    for library, paths in (("bauthserver", nodes), ("teecl", ("/dev/tzdev", "/dev/tziwsock", "/dev/tziwshmem"))):
+        data = (vendor / f"lib64/lib{library}.so").read_bytes()
+        require(all(node.encode() + b"\0" in data for node in paths), f"Unexpected {library} device interface")
+    print(f"{MODELS[variant]} vendor identity, QBT permissions, TEEGRIS, fingerprint and USB interfaces passed")
+
+
+def verify_vendor(archive, fsck, tmp, variant):
     # Full p3s OTAs use contiguous new blocks. Check the actual packaged ueventd rules.
     version, count, a, b, *rows = archive.read("vendor.transfer.list").decode().splitlines()
     require((version, a, b) == ("4", "0", "0") and 0 < int(count) <= 262144 and
@@ -105,13 +140,7 @@ def verify_vendor(archive, fsck, tmp):
         shutil.copyfileobj(source, target, 1024 * 1024)
     vendor = tmp / "vendor"
     subprocess.run([fsck, "--no-preserve", f"--extract={vendor}", image], check=True, stdout=subprocess.DEVNULL)
-    rules = [line.split() for line in (vendor / "etc/ueventd.rc").read_text().splitlines()]
-    for node in ("qbt2000_ipc", "qbt2000_fd"):
-        require([f"/dev/{node}", "0660", "system", "system"] in rules, f"Missing ueventd rule for {node}")
-    for path in ("lib64/libbauthserver.so", "lib64/libteecl.so",
-                 "bin/hw/android.hardware.biometrics.fingerprint-service.samsung"):
-        require((vendor / path).is_file(), f"Missing {path}")
-    print("Vendor QBT permissions and fingerprint HAL present")
+    verify_vendor_files(vendor, variant)
 
 
 def verify_footers(archive, avbtool, tmp):
@@ -150,27 +179,31 @@ def verify(ota, variant, obj, host, android, build):
     with ZipFile(ota) as archive:
         require(len(set(archive.namelist())) == len(archive.namelist()), "Duplicate ZIP members")
         timestamp = verify_guard(archive, variant)
-        release = verify_boot(archive, variant, lib, build)
+        release = verify_boot(archive, variant, lib, build, obj)
         require((obj / "include/config/kernel.release").read_text().strip() == release,
                 "Wrong Android kernel object directory")
+        compiled = {Path(row).name for row in (obj / "modules.order").read_text().splitlines()}
         for name in ("vendor_boot", "recovery", "vendor_dlkm"):
             if name == "vendor_dlkm":
                 files = modules.dlkm_modules(archive, fsck)
                 planned = ["input_booster_lkm"]
+                expected = compiled
             else:
                 files = modules.ramdisk_modules(archive.read(name + ".img"), name == "recovery")
                 manifest = build / ("modules.load.recovery" if name == "recovery" else "modules.load")
                 planned = [x.removesuffix(".ko") for x in manifest.read_text().splitlines()]
-                require(b"QBT2000 ready, secure=" in files["fp_qbt2000.ko"], "Missing QBT driver changes")
+                expected = {x + ".ko" for x in planned}
+            require({path for path in files if path.endswith(".ko")} == expected, f"Unexpected module set in {name}")
+            require(b"QBT2000 ready, secure=" in files["fp_qbt2000.ko"] and
+                    b"devm_regulator_get_optional" in files["fp_qbt2000.ko"] and
+                    b"clk_set_rate" in files["fingerprint.ko"], f"Missing QBT or secure SPI changes in {name}")
             count, checked, _, _ = modules.audit(files, release, symbols)
             loaded = [x.removesuffix(".ko") for x in files["modules.load"].decode().split()]
             require(loaded == planned, f"Stale modules.load in {name}")
-            require(count == (len(planned) if name != "vendor_dlkm" else len((obj / "modules.order").read_text().splitlines())),
-                    f"Unexpected module set in {name}")
             print(f"{name} passed {count} modules and {checked} symbol checks", flush=True)
         with tempfile.TemporaryDirectory(dir=build) as temp:
             verify_footers(archive, host / "avbtool", Path(temp))
-            verify_vendor(archive, fsck, Path(temp))
+            verify_vendor(archive, fsck, Path(temp), variant)
     print(f"Verified experimental {variant} package with {release}")
     return release, timestamp
 

@@ -12,7 +12,7 @@ from zipfile import ZipFile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/floppy-510"))
 from boards import entries
 from modules import LATE, REQUIRED, WIFI, load_order
-from verify import export_package, verify_guard
+from verify import export_package, verify_guard, verify_vendor_files
 sys.path.pop(0)
 
 
@@ -103,6 +103,40 @@ class PackageTests(unittest.TestCase):
             self.assertEqual(output.read_bytes(), b"trial")
             self.assertEqual(output.with_suffix(".zip.sha256").read_text(),
                              f"{hashlib.sha256(b'trial').hexdigest()}  {output.name}\n")
+
+    def test_vendor_identity_and_interfaces(self):
+        with tempfile.TemporaryDirectory() as temp:
+            vendor = Path(temp)
+            for name in ("bin/hw", "lib64", "etc/init"):
+                (vendor / name).mkdir(parents=True)
+            (vendor / "build.prop").write_text(
+                "ro.product.vendor.model=SM-G998N\nro.product.vendor.device=p3s\nro.product.vendor.name=p3sksx\n")
+            nodes = ("/dev/qbt2000_fd", "/dev/qbt2000_ipc")
+            rules = vendor / "etc/ueventd.rc"
+            rules.write_text("".join(f"{node} 0660 system system\n" for node in nodes))
+            (vendor / "lib64/libbauthserver.so").write_bytes(("\0".join(nodes) + "\0").encode())
+            (vendor / "lib64/libteecl.so").write_bytes(b"/dev/tzdev\0/dev/tziwsock\0/dev/tziwshmem\0")
+            for service, interface, marker in (
+                ("fingerprint-default", "biometrics.fingerprint", "libbauthserver.so"),
+                ("usb_default", "usb", "/sys/devices/virtual/usb_notify/usb_control/usb_data_enabled"),
+            ):
+                binary = f"android.hardware.{interface}-service.samsung"
+                (vendor / f"etc/init/{binary}.rc").write_text(f"service vendor.{service} /vendor/bin/hw/{binary}\n")
+                (vendor / "bin/hw" / binary).write_text(marker)
+            verify_vendor_files(vendor, "p3sks")
+            with self.assertRaisesRegex(ValueError, "vendor.model"):
+                verify_vendor_files(vendor, "p3s")
+            for path, replacement, error in (
+                (rules, rules.read_bytes() + b"/dev/qbt2000_fd 0666 root root\n", "ueventd"),
+                (vendor / "lib64/libbauthserver.so", b"/dev/qbt2000_fd\0", "bauthserver"),
+                (vendor / "lib64/libteecl.so", b"/dev/tzdev\0", "teecl"),
+                (vendor / "bin/hw/android.hardware.usb-service.samsung", b"usb_sl", "usb_default"),
+            ):
+                original = path.read_bytes()
+                path.write_bytes(replacement)
+                with self.subTest(path=path), self.assertRaisesRegex(ValueError, error):
+                    verify_vendor_files(vendor, "p3sks")
+                path.write_bytes(original)
 
 
 if __name__ == "__main__":

@@ -48,7 +48,7 @@ struct otg_notify { struct usb_notify *u_notify; int booting_delay_sec, booting_
 struct usb_notify {
     struct otg_notify *o_notify;
     struct otg_booting_delay b_delay;
-    struct { bool first_restrict; } udev;
+    struct { bool first_restrict; int secure_lock; } udev;
     int lock_state, skip_possible_usb, allowlist_restricted;
 };
 int waits, wakes, deliveries, blocked;
@@ -71,7 +71,9 @@ int main(void) {
     struct usb_notify dev = {0};
     struct otg_notify port = {.u_notify=&dev, .booting_delay_sec=1};
     dev.o_notify = &port;
-    if (usb_sl_enabled()) dev.lock_state = USB_NOTIFY_INIT_STATE;
+    setup_lock_state(&dev);
+    assert((dev.udev.secure_lock == USB_NOTIFY_INIT_STATE) == usb_sl_enabled());
+    assert((dev.lock_state == USB_NOTIFY_INIT_STATE) == usb_sl_enabled());
     reserve_state_check(&dev.b_delay.booting_work.work);
     send_otg_notify(&port, NOTIFY_EVENT_HOST, 1);
     bool pending = dev.b_delay.reserve_state == NOTIFY_EVENT_HOST;
@@ -133,6 +135,16 @@ def check(kernel, *, required, modern=False):
     source += "#endif\n"
     source += definition((notify / "usb_notify_sysfs.h").read_text(), "static inline bool usb_sl_enabled(")
     source += definition((notify / "usb_notify_sysfs.c").read_text(), "static ssize_t usb_data_enabled_store(")
+    # Run both initializers from set_otg_notify, including any real AOSP guards.
+    setup = definition(driver, "int set_otg_notify(").splitlines()
+    source += "static void setup_lock_state(struct usb_notify *u_notify) {\n"
+    for field in ("udev.secure_lock", "lock_state"):
+        assignment = f"u_notify->{field} = USB_NOTIFY_INIT_STATE;"
+        at, = [i for i, line in enumerate(setup) if line.strip() == assignment]
+        if setup[at - 1].strip() == "if (usb_sl_enabled())":
+            source += setup[at - 1] + "\n"
+        source += setup[at] + "\n"
+    source += "}\n"
     source += "".join(definition(driver, name + "(") for name in (
         "static int check_event_type", "static void reserve_state_check", "void send_otg_notify"))
     with tempfile.TemporaryDirectory() as temp:

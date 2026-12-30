@@ -24,6 +24,7 @@ class DeviceReport(unittest.TestCase):
             "getprop init.svc.vendor.usb_default": "secret-service",
             "cat /sys/class/typec/port0/data_role": "[host] device",
             "cat /sys/class/typec/port0/power_role": "source [sink]",
+            "cat /sys/class/power_supply/otg/online": "1",
             "cat /sys/devices/virtual/usb_notify/usb_control/usb_data_enabled": "1",
             "cat /sys/devices/virtual/usb_notify/usb_control/usb_sl": "SKY_DEFAULT",
             "ls -1 /sys/bus/usb/devices": "1-0:1.0\n1-2\n1-2:1.0\n1-2.1\nusb1\nsecret",
@@ -113,7 +114,12 @@ Hidden system packages:
 
         def adb(args, **kwargs):
             self.assertEqual(args[:2], ["adb", "shell"])
-            if args[2] == "logcat":
+            if args[2].startswith("logcat -b kernel "):
+                self.assertIn("| grep -Eo ", args[2])
+                result = ("QBT2000 ready, secure=1\nreserve_state_check booting delay finished\n"
+                          "exynos_set_host USB_HOST_ATTACHED\nexynos_set_host USB_HOST_DETACHED\n"
+                          "exynos_set_host USB_HOST_ATTACHED\nsecret-adapter")
+            elif args[2] == "logcat":
                 self.assertIn("-d", args)
                 self.assertNotIn("-c", args)
                 if "radio" in args:
@@ -178,6 +184,9 @@ ss_fingerprint_authenticate failed secret-template"""
         self.assertIsNone(hw["usb_service"])
         self.assertEqual(hw["usb_data_role"], "host")
         self.assertEqual(hw["usb_power_role"], "sink")
+        self.assertEqual(hw["otg_online"], 1)
+        self.assertEqual(hw["driver_events"], {"secure_qbt_probe": 1, "sensor_power_error": 0,
+                                               "usb_delay_finished": 1, "host_attach": 2, "host_detach": 1})
         self.assertEqual(hw["usb_data_enabled"], 1)
         self.assertIs(hw["usb_lock_initial"], True)
         self.assertEqual(hw["usb_device_count"], 2)
@@ -262,6 +271,15 @@ ss_fingerprint_authenticate failed secret-template"""
         with patch("scripts.check_device.subprocess.run", side_effect=FileNotFoundError):
             with self.assertRaisesRegex(SystemExit, "authorized phone"):
                 check.main()
+
+    def test_missing_driver_reads_and_other_kernel_releases(self):
+        with patch.object(check, "shell", return_value=None) as shell:
+            hw = check.hardware(None, None)
+            for key in ("kernel_version", "experimental_510", "driver_events", "otg_online", "qbt_permissions_match"):
+                self.assertIsNone(hw[key])
+            for release in ("5.4.305-Floppy-V", "5.10.276-Floppy-v2.0.0", "5.10.276-Floppy-v2.0.0-p3s-extra"):
+                shell.side_effect = lambda *cmd: f"Linux version {release} (test)" if cmd == ("cat", "/proc/version") else None
+                self.assertIs(check.hardware(None, None)["experimental_510"], False)
 
     def test_current_panel_mode_and_otg_without_exposing_device_strings(self):
         for state in ("SUNNY_WORK_MODE", "CLOUDY_WORK_MODE", "RAINY_RESTRICT_MODE"):

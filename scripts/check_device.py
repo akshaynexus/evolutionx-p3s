@@ -228,6 +228,21 @@ def qbt_permissions(text):
         return all(row.lstrip("0") == "660:1000:1000" for row in rows)
 
 
+def driver_events():
+    # Match fixed driver messages on the phone. Never copy kernel log lines,
+    # fingerprint samples or USB identifiers into the diagnostic report.
+    messages = {
+        "secure_qbt_probe": "QBT2000 ready, secure=1",
+        "sensor_power_error": "failed to turn sensor power",
+        "usb_delay_finished": "reserve_state_check booting delay finished",
+        "host_attach": "exynos_set_host USB_HOST_ATTACHED",
+        "host_detach": "exynos_set_host USB_HOST_DETACHED",
+    }
+    selected = "|".join(messages.values())
+    text = shell(f"logcat -b kernel -d -t 8192 -v raw | grep -Eo '{selected}'")
+    return markers(text, messages)
+
+
 def hardware(display, log):
     kernel = shell("cat", "/proc/version") or ""
     version = re.match(r"Linux version (5\.(?:4|10)\.\d{1,3})\b", kernel)
@@ -258,6 +273,8 @@ def hardware(display, log):
         "usb_service": vendor_service("usb_default"),
         "usb_data_role": typec_role("data_role", ("host", "device")),
         "usb_power_role": typec_role("power_role", ("source", "sink")),
+        "otg_online": number(shell("cat", "/sys/class/power_supply/otg/online"), r"^([01])$"),
+        "driver_events": driver_events(),
         "usb_data_enabled": number(shell("cat", control + "usb_data_enabled"), r"^([01])$"),
         "usb_lock_initial": usb_lock_initial(shell("cat", control + "usb_sl")),
         "usb_device_count": len(re.findall(r"^\d+-\d+(?:\.\d+)*$", usb, re.M)) if usb is not None else None,

@@ -2,6 +2,15 @@
 # Inside the private Android mount namespace. No credentials or network.
 set -eo pipefail
 cd "$EVO_ROOT"
+[[ -f /experiment/android.sh && "$(stat -f -c %T out/)" == overlayfs ]] || {
+    echo "Run this script through the private ROM builder" >&2
+    exit 2
+}
+# OverlayFS cannot rename a directory inherited from the lower layer.
+# Hide the seed's empty metrics directory before Soong rotates it.
+if [[ -d out/soong/metrics_aggregation ]]; then
+    rmdir --ignore-fail-on-non-empty out/soong/metrics_aggregation
+fi
 export OUT_DIR=out LC_ALL=C SOONG_INCREMENTAL_ANALYSIS=false
 export GOMEMLIMIT=17GiB GOGC=35 GOMAXPROCS="$JOBS"
 export USE_CCACHE=1 CCACHE_EXEC="$HOME/.local/bin/ccache" CCACHE_DIR="$HOME/ccache"

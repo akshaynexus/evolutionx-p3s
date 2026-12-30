@@ -33,6 +33,17 @@ if [[ -e "$seed/.siso_lock" ]]; then
     flock -ns 9 || { echo "The release seed is busy" >&2; exit 1; }
 fi
 
+# Fail fast if the real 5.10 release and embedded config cannot satisfy the
+# selected Android vendor and framework matrices. The OTA build checks again.
+reference="$seed/target/product/p3s"
+"$seed/host/linux-x86/bin/checkvintf" --check-compat \
+    --kernel "$work/build/release.txt:$work/build/embedded.config" \
+    --dirmap "/system:$reference/system" --dirmap "/vendor:$reference/vendor" \
+    --dirmap "/product:$reference/product" --dirmap "/system_ext:$reference/system_ext" \
+    --dirmap "/odm:$reference/odm" \
+    --dirmap "/apex:$reference/obj/PACKAGING/check_vintf_all_intermediates/apex" \
+    --property ro.product.first_api_level=30
+
 # Only these three inputs differ from the prepared cnb checkout. Apply the
 # patch in a staging directory so even a rejected hunk cannot edit the source.
 stage="$(mktemp -d "$state/inputs.XXXXXX")"

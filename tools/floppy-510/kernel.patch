@@ -848,6 +848,22 @@ index 2eba0a3dab07c4152f9ef6a1424d2be298f748c6..75b431f9a1780a500cdc2295d1933fc4
  #endif
  }
 
+diff --git a/include/uapi/linux/sched/types.h b/include/uapi/linux/sched/types.h
+index f2c4589d4dbfe0cee2a23abd796dad67c68f8002..b688724f399f39647b8b0ca19a115dac9901ffe2 100644
+--- a/include/uapi/linux/sched/types.h
++++ b/include/uapi/linux/sched/types.h
+@@ -4,9 +4,11 @@
+
+ #include <linux/types.h>
+
++#ifdef __KERNEL__
+ struct sched_param {
+ 	int sched_priority;
+ };
++#endif
+
+ #define SCHED_ATTR_SIZE_VER0	48	/* sizeof first published struct */
+ #define SCHED_ATTR_SIZE_VER1	56	/* add: util_{min,max} */
 diff --git a/kernel/Makefile b/kernel/Makefile
 index cfddeead3313adf5c24275396cde9252aa21e4bb..24096f9053c390d67aaaeaf28088f13e32f04062 100644
 --- a/kernel/Makefile

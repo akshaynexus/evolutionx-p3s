@@ -1,0 +1,65 @@
+// Appended by exynos-resolution.py after the Android and 5.4 test harness.
+// Check the actual bytes sent by the composer against the 5.10 fbdev bridge.
+#undef ioctl
+#include <cstddef>
+using u8 = uint8_t;
+using u64 = uint64_t;
+constexpr auto winCmd = S3CFB_WIN_CONFIG;
+constexpr auto modeCmd = EXYNOS_GET_DISPLAY_MODE;
+constexpr auto currentCmd = EXYNOS_GET_DISPLAY_CURRENT_MODE;
+@UNDEF@
+#include "exynos_drm_dpu30_uapi.h"
+static_assert(winCmd == S3CFB_WIN_CONFIG_OLD);
+static_assert(modeCmd == EXYNOS_GET_DISPLAY_MODE && currentCmd == EXYNOS_GET_DISPLAY_CURRENT_MODE);
+static_assert(DECON_WIN_UPDATE_IDX == DPU30_WIN_UPDATE_IDX);
+static_assert(sizeof(decon_win_config_data) == sizeof(dpu30_win_config_data_old));
+static_assert(sizeof(decon_win_config) == sizeof(dpu30_win_config));
+static_assert(offsetof(decon_win_config, idma_type) == offsetof(dpu30_win_config, channel));
+static_assert(offsetof(decon_win_config, dst) == offsetof(dpu30_win_config, dst));
+static_assert(offsetof(decon_win_config, plane_alpha) == offsetof(dpu30_win_config, plane_alpha));
+static_assert(offsetof(decon_display_mode, fps) == offsetof(dpu30_display_mode, fps));
+
+// Only the connector's mode list, refresh calculation and locks are simulated.
+struct drm_display_mode {
+    u32 hdisplay, vdisplay, fps, vscan, type;
+    const char *name;
+};
+struct drm_connector { drm_display_mode modes[12]; };
+u32 drm_mode_vrefresh(const drm_display_mode *m) { return m->fps; }
+#define mutex_lock(...)
+#define mutex_unlock(...)
+#define DRM_MODE_TYPE_PREFERRED 1
+#define list_for_each_entry(m, list, head) for (m = *(list); m < *(list) + 12; ++m)
+@MATCH@
+
+void checkBridge(const decon_win_config_data &request) {
+    drm_connector conn{};
+    for (int n = 0; n < lcd.display_mode_count; ++n) {
+        auto &mode = lcd.display_mode[n].mode;
+        conn.modes[n] = {mode.width, mode.height, mode.fps, 1, 0, mode.fps > 60 ? "hs" : "phs"};
+    }
+    const auto &update = request.config[DECON_WIN_UPDATE_IDX];
+    const auto *cur = &conn.modes[lcd.cur_mode_idx];
+    for (bool mask : {false, true}) {
+        auto input = request;
+        if (mask) {
+            assert(input.config[0].state == decon_win_config::DECON_WIN_STATE_DISABLED);
+            input.config[0].state = decon_win_config::DECON_WIN_STATE_FINGERPRINT;
+        }
+        dpu30_win_config_data buffer{};
+        auto *data = &buffer;
+        memcpy(data, &input, sizeof(input));
+        u32 req_w = 0, req_h = 0, req_fps = data->fps, vrr_state = 0;
+        bool need_modeset = false, fp_mask = false;
+        int i;
+        @DECODE@
+        assert(need_modeset && fp_mask == mask);
+        assert(req_w == update.dst.f_w && req_h == update.dst.f_h);
+        assert(req_fps == request.fps);
+        const auto *selected = hwc_match_mode(&conn, cur, req_w, req_h, req_fps, vrr_state);
+        assert(selected && selected->hdisplay == req_w && selected->vdisplay == req_h);
+        assert(selected->fps == (req_fps ? req_fps : cur->fps));
+        if (req_fps)
+            assert(vrr_state == (req_fps > 60 ? DPU30_WIN_STATE_VRR_HSMODE : DPU30_WIN_STATE_VRR_PASSIVEMODE));
+    }
+}

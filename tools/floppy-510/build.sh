@@ -9,7 +9,7 @@ out="$(realpath -m "${FLOPPY_OUT:-$repo/out/floppy-510}")"
 src="$(realpath -m "${FLOPPY_SRC:-$out/kernel}")"
 upstream=https://github.com/FlopKernel-Series/flop_exynos2100_kernel-5.10.git
 pin=820a163c6d9ac8223102dd181a28e3dd77160890
-patched=48e297b38999b05a6b0523f7874ea259b9d05722
+patched=6b1466c19822bce7eea08b0ea022060415db3ea8
 variant="${1:-kernel}"
 case "$variant" in
     kernel) label='FloppyKernel · SM-G998B / SM-G998N · experimental/floppy-5.10' ;;
@@ -47,7 +47,8 @@ fi
 mkdir -p "$out/build" "$out/tmp"
 : > "$out/build/verified-tree"
 python3 -B "$repo/tests/exynos-otg.py" --require-510 "$src"
-python3 -B "$repo/tests/exynos-fingerprint.py" "$src"
+python3 -B "$repo/tests/exynos-fingerprint.py" "$src" --reference "$EVO_ROOT/kernel/samsung/universal2100"
+python3 -B "$repo/tests/exynos-resolution.py" --floppy510 "$src"
 bwrap --unshare-all --die-with-parent --clearenv --setenv HOME /tmp --setenv PATH /usr/bin:/bin \
     --setenv JOBS "${JOBS:-12}" --ro-bind /usr /usr --symlink usr/bin /bin \
     --symlink usr/lib /lib --symlink usr/lib /lib64 --dev /dev --proc /proc \

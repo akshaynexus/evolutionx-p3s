@@ -28,6 +28,14 @@ done
 for setting in SYSVIPC DISABLE_LOCKSCREEN_USB_RESTRICTION SEC_FACTORY SECURITY_SELINUX_ALWAYS_PERMISSIVE; do
     grep -Fx "# CONFIG_$setting is not set" "$out/.config"
 done
+# Android's bionic defines sched_param and imports the exported sched_attr.
+kernel_make headers
+types="$out/usr/include/linux/sched/types.h"
+grep -q '^struct sched_attr {' "$types"
+if grep -q '^struct sched_param {' "$types"; then
+    echo "The kernel headers conflict with bionic's sched_param" >&2
+    exit 1
+fi
 kernel_make dtbs
 dt="$out/arch/arm64/boot/dts/exynos"
 test -s "$dt/exynos2100.dtb"

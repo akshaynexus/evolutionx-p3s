@@ -42,9 +42,9 @@ struct qbt2000_drvdata {
     bool enabled_ldo, enabled_wuhb, enabled_ipc;
 };
 static int rail, provider, vote_error, delays, gpio_mask, irq_mask;
-static int ipc_gpio = 3, ldo_gpio = -ENOENT;
+static int ipc_gpio = 3, wuhb_gpio = 1, ldo_gpio = -ENOENT;
 #define of_get_named_gpio(node,name,index) (!strcmp(name,"qcom,ipc-gpio") ? ipc_gpio : ldo_gpio)
-#define of_get_named_gpio_flags(node,name,index,flags) (*(flags)=0,1)
+#define of_get_named_gpio_flags(node,name,index,flags) (*(flags)=0,wuhb_gpio)
 #define of_property_read_string(node,k,v) (*(v)="VDD_BTP_1P8",0)
 #define of_property_read_u32(...) (-ENOENT)
 #define of_property_read_string_index(...) (-ENOENT)
@@ -117,6 +117,9 @@ int main(void) {
     ipc_gpio=-EPROBE_DEFER;
     assert(qbt2000_read_device_tree(&pdev, &fp)==-EPROBE_DEFER);
     ipc_gpio=3;
+    wuhb_gpio=-EPROBE_DEFER;
+    assert(qbt2000_read_device_tree(&pdev, &fp)==-EPROBE_DEFER);
+    wuhb_gpio=1;
     ldo_gpio=-EPROBE_DEFER;
     assert(qbt2000_read_device_tree(&pdev, &fp)==-EPROBE_DEFER);
     ldo_gpio=-ENOENT;
@@ -163,16 +166,24 @@ int main(void) {
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kernel", type=Path)
+    parser.add_argument("--reference", type=Path, help="Compare command numbers and event layout with the 5.4 driver")
     args = parser.parse_args()
     fp = args.kernel / "drivers/input/fingerprint"
     qbt = (fp / "qbt2000_common.c").read_text()
+    header = (fp / "qbt2000_common.h").read_text()
+    if args.reference:
+        stable = (args.reference / "drivers/fingerprint/qbt2000_common.h").read_text()
+        def user_interface(text):
+            return text[text.index("#define QBT2000_DEV"):text.index("struct qbt2000_drvdata")]
+        assert user_interface(header) == user_interface(stable), "QBT userspace protocol differs from 5.4"
+        print("QBT commands and firmware events match the 5.4 driver", flush=True)
     lsi = (fp / "fingerprint_common_lsi.c").read_text()
     probe = definition(qbt, "static int qbt2000_probe")
     for supplier in ("qbt2000_read_device_tree", "spi_clk_register", "qbt2000_pinctrl_register",
                      "qbt2000_setup_fd_gpio_irq", "qbt2000_setup_ipc_irq", "fingerprint_register"):
         assert probe.index(supplier + "(") < probe.index("qbt2000_dev_register(")
     assert "rc = qbt2000_power_control(drvdata, data);" in definition(qbt, "static long qbt2000_ioctl")
-    speed = next(line for line in (fp / "qbt2000_common.h").read_text().splitlines()
+    speed = next(line for line in header.splitlines()
                  if line.startswith("#define SPI_CLOCK_MAX "))
     source = stubs + speed + "\n"
     source += "".join(definition(qbt, "static int qbt2000_" + name) for name in
