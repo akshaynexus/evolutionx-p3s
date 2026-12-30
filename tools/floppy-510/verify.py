@@ -56,7 +56,8 @@ def verify_boot(archive, variant, lib, build, obj):
             f"Unexpected kernel {release}")
     config = modules.kernel_config(kernel)
     compiled = {line for line in (obj / ".config").read_bytes().splitlines() if line.startswith(b"CONFIG_")}
-    require(config == compiled, "BOOT embeds a different kernel configuration")
+    reference = {line for line in (build / "embedded.config").read_bytes().splitlines() if line.startswith(b"CONFIG_")}
+    require(config == compiled == reference, "BOOT, Android objects and preflight configurations differ")
     require(kernel == (obj / "arch/arm64/boot/Image").read_bytes(), "BOOT differs from the Android build")
     for setting in ("FINGERPRINT_SECURE", "DEFAULT_SUPPORT_AOSP", "FAKE_UNAME_NONE",
                     "DRM_SAMSUNG_DPU30_FBDEV", "USB_DWC3_DUAL_ROLE", "USB_OTG", "USB_HID",
@@ -89,12 +90,23 @@ def verify_boot(archive, variant, lib, build, obj):
     length, offset, _, base_length = struct.unpack_from("<IQII", recovery, 1632)
     rec_start = offset + (length + PAGE - 1) // PAGE * PAGE
     table_size, = struct.unpack_from(">I", dtbo, 4)
+    require(base == (build / "obj/arch/arm64/boot/dts/exynos/exynos2100.dtb").read_bytes() and
+            dtbo[:table_size] == (build / "images" / f"{variant}-dtbo.img").read_bytes(),
+            "Packaged DTB or overlays differ from the verified preflight build")
     require(length >= table_size and recovery[offset:offset + table_size] == dtbo[:table_size],
             "Recovery and OTA contain different DTBO tables")
     require(base_length == len(dt) and recovery[rec_start:rec_start + base_length] == dt,
             "Recovery and vendor_boot contain different DTBs")
     verify_boards(lib, base, dtbo, variant)
     return release
+
+
+def verify_usb_notify(data):
+    # In the AOSP build is_aosp_mode() is a compile-time true value, so the
+    # One UI lock check must be gone while Android's data control remains.
+    _, imports = modules.module_versions(data)
+    require("is_usb_sl_disabled" not in imports and b"usb_data_enabled\0" in data,
+            "USB notify module still depends on One UI or lacks Android USB data control")
 
 
 def verify_vendor_files(vendor, variant):
@@ -197,6 +209,7 @@ def verify(ota, variant, obj, host, android, build):
             require(b"QBT2000 ready, secure=" in files["fp_qbt2000.ko"] and
                     b"devm_regulator_get_optional" in files["fp_qbt2000.ko"] and
                     b"clk_set_rate" in files["fingerprint.ko"], f"Missing QBT or secure SPI changes in {name}")
+            verify_usb_notify(files["usb_notify_layer.ko"])
             count, checked, _, _ = modules.audit(files, release, symbols)
             loaded = [x.removesuffix(".ko") for x in files["modules.load"].decode().split()]
             require(loaded == planned, f"Stale modules.load in {name}")

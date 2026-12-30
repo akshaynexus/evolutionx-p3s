@@ -44,13 +44,14 @@ reference="$seed/target/product/p3s"
     --dirmap "/apex:$reference/obj/PACKAGING/check_vintf_all_intermediates/apex" \
     --property ro.product.first_api_level=30
 
-# Only these three inputs differ from the prepared cnb checkout. Apply the
-# patch in a staging directory so even a rejected hunk cannot edit the source.
+# Stage the device and Android header changes privately. Even a rejected
+# patch or a failed multilib check cannot edit the release source tree.
 stage="$(mktemp -d "$state/inputs.XXXXXX")"
 inputs=(device/samsung/p3s/BoardConfig.mk device/samsung/universal2100-common/BoardConfigCommon.mk
-        device/samsung/universal2100-common/init/ueventd.exynos2100.rc)
+        device/samsung/universal2100-common/init/ueventd.exynos2100.rc vendor/lineage/tools/clean_headers.sh)
 (cd "$android" && cp --parents "${inputs[@]}" "$stage")
 (cd "$stage" && export GIT_CEILING_DIRECTORIES="$state" && git apply --check "$here/device.patch" && git apply "$here/device.patch")
+bash "$here/headers.sh" "$android" "$stage" "$work/build/obj"
 # The bootstrap rule uses env -i. Pass GC limits to soong_build itself,
 # not just the wrapper. This read-only replacement exists only in bwrap.
 soong=build/soong/ui/build/soong.go

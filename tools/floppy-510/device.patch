@@ -64,3 +64,14 @@
  # TEEGRIS
  /dev/tzdev                0666   system     system
  /dev/tziwsock             0666   system     system
+--- a/vendor/lineage/tools/clean_headers.sh
++++ b/vendor/lineage/tools/clean_headers.sh
+@@ -7,3 +7,8 @@
+     "$1/usr/include/asm/signal.h" \
+     "$1/usr/include/asm-generic/signal.h" \
+     "$1/usr/include/linux/eventpoll.h"
++
++# Soong shares these exports between ARMv7 and arm64. The generated
++# sigcontext is arm64-only. Let bionic provide the target-specific ABI
++# from its asm-arm or asm-arm64 directory for both architectures.
++rm -f -- "${1:?}/usr/include/asm/sigcontext.h"
