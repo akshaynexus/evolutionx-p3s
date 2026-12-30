@@ -13,8 +13,9 @@ class DeviceReport(unittest.TestCase):
     def test_report_contains_only_selected_values(self, run):
         data = {
             "getprop ro.build.date.utc": "1798070400",
-            "cat /proc/version": "Linux version 5.10.276-Floppy (secret@secret-host) #1",
-            "cut -d ' ' -f1 /proc/modules": "fp_qbt2000\nxhci_exynos\nsecret_module",
+            "cat /proc/version": "Linux version 5.10.276-Floppy-v2.0.0-p3s (secret@secret-host) #1",
+            "cut -d ' ' -f1 /proc/modules": "fp_qbt2000\nxhci_exynos\nusb_notifier\nsecret_module",
+            "stat -c %a:%u:%g /dev/qbt2000_fd /dev/qbt2000_ipc": "660:1000:1000\n660:1000:1000",
             "ls -1 /dev | grep -E '^(null|qbt2000_fd|qbt2000_ipc|qbtspi|tzdev|tziwsock|tziwshmem)$'":
                 "null\nqbt2000_fd\nqbt2000_ipc\ntzdev\ntziwsock\nsecret-node",
             "cat /sys/class/lcd/panel/display_mode":
@@ -167,7 +168,9 @@ ss_fingerprint_authenticate failed secret-template"""
         report = json.loads(out.getvalue())
         hw = report["hardware"]
         self.assertEqual(hw["kernel_version"], "5.10.276")
-        self.assertEqual(hw["listed_modules"], ["fp_qbt2000", "xhci_exynos"])
+        self.assertIs(hw["experimental_510"], True)
+        self.assertEqual(hw["listed_modules"], ["fp_qbt2000", "usb_notifier", "xhci_exynos"])
+        self.assertIs(hw["qbt_permissions_match"], True)
         self.assertEqual(hw["resolution"], {"android": "1080x2400", "panel": "1440x3200", "match": False})
         self.assertEqual(hw["fingerprint_service"], "restarting")
         self.assertEqual(hw["visible_qbt_nodes"], ["qbt2000_fd", "qbt2000_ipc"])
@@ -237,6 +240,9 @@ ss_fingerprint_authenticate failed secret-template"""
         self.assertFalse(report["projection"]["dec24_stub"])
 
     def test_failed_or_unavailable_services(self):
+        self.assertIs(check.qbt_permissions("660:1000:1000\n600:0:0"), False)
+        self.assertIsNone(check.qbt_permissions("660:1000:1000"))
+        self.assertIsNone(check.qbt_permissions("permission denied\nsecret"))
         self.assertIsNone(check.features("Permission denied"))
         self.assertIsNone(check.modem(None, "", None)["recent_markers"])
         self.assertIsNone(check.crash_buffer(None))

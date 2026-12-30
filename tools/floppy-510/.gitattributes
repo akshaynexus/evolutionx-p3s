@@ -1,0 +1,2 @@
+# A patch prefixes tab-indented context with a single space.
+*.patch whitespace=-space-before-tab

@@ -221,10 +221,20 @@ def usb_lock_initial(value):
         return value == "SKY_DEFAULT"
 
 
+def qbt_permissions(text):
+    """Return only whether both QBT character devices have the HAL's expected access."""
+    rows = (text or "").splitlines()
+    if len(rows) == 2 and all(re.fullmatch(r"[0-7]{3,4}:\d+:\d+", row) for row in rows):
+        return all(row.lstrip("0") == "660:1000:1000" for row in rows)
+
+
 def hardware(display, log):
-    version = re.match(r"Linux version (5\.(?:4|10)\.\d{1,3})\b", shell("cat", "/proc/version") or "")
+    kernel = shell("cat", "/proc/version") or ""
+    version = re.match(r"Linux version (5\.(?:4|10)\.\d{1,3})\b", kernel)
     modules = shell("cut -d ' ' -f1 /proc/modules")
-    drivers = {"fingerprint", "fingerprint_sysfs", "fp_qbt2000", "tzdev", "usb_notify_layer",
+    drivers = {"fingerprint", "fingerprint_sysfs", "fp_qbt2000", "tzdev", "ion_compat",
+               "s2mps23_regulator", "usb_notify_layer", "usb_notifier", "usb_typec_manager",
+               "pdic_max77705", "mfd_max77705", "sec_battery", "max77705_charger", "vbus_notifier",
                "dwc3", "dwc3_exynos_usb", "xhci_hcd", "xhci_plat_hcd", "xhci_exynos"}
     # Include null to distinguish an inaccessible listing from no visible QBT nodes.
     nodes = (shell("ls -1 /dev | grep -E '^(null|qbt2000_fd|qbt2000_ipc|qbtspi|tzdev|tziwsock|tziwshmem)$'")
@@ -234,11 +244,15 @@ def hardware(display, log):
     volumes = shell("sm", "list-volumes", "public")
     return {
         "kernel_version": version[1] if version else None,
+        "experimental_510": bool(re.match(r"Linux version 5\.10\.276-Floppy-v2\.0\.0-p3s\s", kernel))
+                            if version else None,
         "listed_modules": sorted(drivers.intersection(modules.splitlines())) if modules else None,
         "resolution": display_modes(display, shell("cat", "/sys/class/lcd/panel/display_mode")),
         "fingerprint_service": vendor_service("fingerprint-default"),
         "visible_qbt_nodes": sorted({"qbt2000_fd", "qbt2000_ipc", "qbtspi"}.intersection(nodes))
                              if "null" in nodes else None,
+        "qbt_permissions_match": qbt_permissions(
+            shell("stat", "-c", "%a:%u:%g", "/dev/qbt2000_fd", "/dev/qbt2000_ipc")),
         "visible_tee_nodes": sorted({"tzdev", "tziwsock", "tziwshmem"}.intersection(nodes))
                              if "null" in nodes else None,
         "usb_service": vendor_service("usb_default"),

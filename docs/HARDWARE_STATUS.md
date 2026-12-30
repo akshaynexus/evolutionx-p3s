@@ -21,6 +21,8 @@ On a build containing the fix, check WQHD+ → FHD+ → WQHD+ with adaptive and 
 
 ### FloppyKernel 2.0 and Linux 5.10
 
+The [experimental 5.10 branch](../tools/floppy-510/README.md) addresses the upstream issues below with new Korean device trees, matched modules, Android USB policy handling and fingerprint driver changes. Its on-device results are still pending. The original report concerns a separately flashed kernel.
+
 One Korean tester got full-screen FHD+ back by flashing FloppyKernel 2.0 but lost **fingerprint and USB OTG**. The [5.10 framebuffer bridge](https://github.com/FlopKernel-Series/flop_exynos2100_kernel-5.10/blob/820a163c6d9ac8223102dd181a28e3dd77160890/drivers/gpu/drm/samsung/dpu/exynos_drm_fb_hwc.c#L2685-L2702) reads dimensions from a VRR request, which explains why switching can work there. This is an optional, unsupported experiment. Keep the bundled 5.4.305 kernel for normal use. The [upstream installer](https://github.com/FlopKernel-Series/AnyKernel3-exynos2100/blob/floppy-unity-v2/anykernel.sh#L878-L879) can also replace vendor_boot and DTBO. Keep the complete matching ROM and recovery available. A BOOT-only restore cannot undo all those changes.
 
 Host checks against [5.10.276 source at 820a163](https://github.com/FlopKernel-Series/flop_exynos2100_kernel-5.10/tree/820a163c6d9ac8223102dd181a28e3dd77160890) explain why a default switch needs more work.

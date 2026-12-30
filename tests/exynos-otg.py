@@ -19,6 +19,19 @@ stubs = r"""
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <errno.h>
+#include <stdlib.h>
+#include <string.h>
+#define PAGE_SIZE 4096
+#define kzalloc(s,f) calloc(1,s)
+#define kfree(p) free(p)
+struct usb_notify_dev {
+    unsigned long usb_data_enabled;
+    void (*set_disable)(struct usb_notify_dev *, int);
+};
+struct device { struct usb_notify_dev *data; };
+struct device_attribute { int unused; };
+#define dev_get_drvdata(d) ((d)->data)
 #define pr_info(...)
 #define pr_err(...)
 #define notify_event_lock(...)
@@ -48,6 +61,12 @@ static bool is_usb_sl_disabled(void) { return false; }
 """
 
 exercise = r"""
+static int policy_calls, policy;
+static void set_policy(struct usb_notify_dev *dev, int type) {
+    ++policy_calls;
+    policy = type;
+}
+
 int main(void) {
     struct usb_notify dev = {0};
     struct otg_notify port = {.u_notify=&dev, .booting_delay_sec=1};
@@ -64,39 +83,74 @@ int main(void) {
         reserve_state_check(&dev.b_delay.booting_work.work);
     }
     assert(deliveries == 1 && !blocked);
-    if (REQUIRE_IMMEDIATE) assert(!pending);
+    if (ONE_UI) assert(pending);
+    if (REQUIRE_IMMEDIATE && !ONE_UI) {
+        assert(!pending && !waits && !usb_sl_enabled());
+        // An adapter already connected during boot must also be delivered once.
+        port.booting_delay_sec = 1;
+        send_otg_notify(&port, NOTIFY_EVENT_HOST, 1);
+        assert(deliveries == 1);
+        reserve_state_check(&dev.b_delay.booting_work.work);
+        assert(deliveries == 2 && !waits && !blocked);
+
+        port.booting_delay_sec = 1;
+        send_otg_notify(&port, NOTIFY_EVENT_HOST, 1);
+        send_otg_notify(&port, NOTIFY_EVENT_HOST, 0);
+        reserve_state_check(&dev.b_delay.booting_work.work);
+        assert(deliveries == 2 && !waits && !blocked);
+    }
+
+    // Android's USB HAL writes this sysfs attribute independently of usb_sl.
+    struct usb_notify_dev udev = {.usb_data_enabled=1, .set_disable=set_policy};
+    struct device device = {.data=&udev};
+    assert(usb_data_enabled_store(&device, NULL, "0", 1) == 1);
+    assert(!udev.usb_data_enabled && policy == NOTIFY_BLOCK_TYPE_ALL && policy_calls == 1);
+    assert(usb_data_enabled_store(&device, NULL, "bad", 3) < 0);
+    assert(!udev.usb_data_enabled && policy_calls == 1);
+    assert(usb_data_enabled_store(&device, NULL, "1", 1) == 1);
+    assert(udev.usb_data_enabled && policy == NOTIFY_BLOCK_TYPE_NONE && policy_calls == 2);
 }
 """
 
 
-def check(kernel, *, required):
+def check(kernel, *, required, modern=False):
     notify = kernel / "drivers/usb/notify"
     driver = (notify / "usb_notify.c").read_text()
     header = (kernel / "include/linux/usb_notify.h").read_text()
-    helper = kernel / "include/linux" / ("workarounds.h" if required else "floppykernel.h")
+    helper = kernel / "include/linux" / ("floppykernel.h" if modern else "workarounds.h")
     assert ".booting_delay_sec = 1," in (notify / "usb_notifier.c").read_text()
     assert "usb_sl_disable=0" in (kernel / "init/main.c").read_text()
     if required:
-        config = (kernel / "arch/arm64/configs/exynos2100-unified_defconfig").read_text()
+        name = "vendor/p3s.config" if modern else "exynos2100-unified_defconfig"
+        config = (kernel / "arch/arm64/configs" / name).read_text()
         assert "CONFIG_DEFAULT_SUPPORT_AOSP=y" in config
         assert "# CONFIG_DISABLE_LOCKSCREEN_USB_RESTRICTION is not set" in config
     source = stubs + "".join(definition(header, "enum " + name + " {") + ";\n"
-                             for name in ("otg_notify_events", "otg_notify_evt_type", "usb_lock_state"))
+                             for name in ("otg_notify_events", "otg_notify_evt_type", "usb_lock_state",
+                                          "otg_notify_block_type"))
+    source += "#if ONE_UI\nstatic bool is_aosp_mode(void) { return false; }\n#else\n"
     source += definition(helper.read_text(), "static inline bool is_aosp_mode(")
+    source += "#endif\n"
     source += definition((notify / "usb_notify_sysfs.h").read_text(), "static inline bool usb_sl_enabled(")
+    source += definition((notify / "usb_notify_sysfs.c").read_text(), "static ssize_t usb_data_enabled_store(")
     source += "".join(definition(driver, name + "(") for name in (
         "static int check_event_type", "static void reserve_state_check", "void send_otg_notify"))
-    print(kernel.name, flush=True)
     with tempfile.TemporaryDirectory() as temp:
         binary = Path(temp) / "otg"
-        subprocess.run([os.environ.get("CC", "cc"), "-std=gnu11", f"-DREQUIRE_IMMEDIATE={int(required)}",
-                        "-x", "c", "-", "-o", binary], input=source + exercise, text=True, check=True)
-        subprocess.run([binary], check=True)
+        for one_ui in (0, 1):
+            print(kernel.name, "One UI" if one_ui else "AOSP", flush=True)
+            subprocess.run([os.environ.get("CC", "cc"), "-std=gnu11", f"-DREQUIRE_IMMEDIATE={int(required)}",
+                            f"-DONE_UI={one_ui}", "-x", "c", "-", "-o", binary],
+                           input=source + exercise, text=True, check=True)
+            subprocess.run([binary], check=True)
 
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--compare", type=Path, help="Optional FloppyKernel 2.0 (5.10) source directory")
+parser.add_argument("--require-510", type=Path, help="Require the experimental 5.10 AOSP path to pass")
 args = parser.parse_args()
 check(Path(os.environ["EVO_ROOT"]) / "kernel/samsung/universal2100", required=True)
 if args.compare:
-    check(args.compare, required=False)
+    check(args.compare, required=False, modern=True)
+if args.require_510:
+    check(args.require_510, required=True, modern=True)
