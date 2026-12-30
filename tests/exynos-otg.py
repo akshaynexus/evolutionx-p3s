@@ -25,7 +25,11 @@ stubs = r"""
 #define PAGE_SIZE 4096
 #define kzalloc(s,f) calloc(1,s)
 #define kfree(p) free(p)
+#define test_bit(i,p) (*(p) & (1UL << (i)))
+#define set_bit(i,p) (*(p) |= 1UL << (i))
+#define clear_bit(i,p) (*(p) &= ~(1UL << (i)))
 struct usb_notify_dev {
+    struct otg_notify *o_notify;
     unsigned long usb_data_enabled;
     void (*set_disable)(struct usb_notify_dev *, int);
 };
@@ -44,11 +48,11 @@ struct device_attribute { int unused; };
 struct work_struct { int unused; };
 struct delayed_work { struct work_struct work; };
 struct otg_booting_delay { struct delayed_work booting_work; unsigned long reserve_state; };
-struct otg_notify { struct usb_notify *u_notify; int booting_delay_sec, booting_delay_sync_usb; };
+struct otg_notify { struct usb_notify *u_notify; int booting_delay_sec, booting_delay_sync_usb, disable_control; };
 struct usb_notify {
     struct otg_notify *o_notify;
     struct otg_booting_delay b_delay;
-    struct { bool first_restrict; int secure_lock; } udev;
+    struct { bool first_restrict; int secure_lock; unsigned long disable_state; } udev;
     int lock_state, skip_possible_usb, allowlist_restricted;
 };
 int waits, wakes, deliveries, blocked;
@@ -65,11 +69,13 @@ static int policy_calls, policy;
 static void set_policy(struct usb_notify_dev *dev, int type) {
     ++policy_calls;
     policy = type;
+    // Deliver the policy change synchronously instead of scheduling the workqueue.
+    apply_disable(dev->o_notify, NOTIFY_EVENT_ALL_DISABLE, type == NOTIFY_BLOCK_TYPE_ALL);
 }
 
 int main(void) {
     struct usb_notify dev = {0};
-    struct otg_notify port = {.u_notify=&dev, .booting_delay_sec=1};
+    struct otg_notify port = {.u_notify=&dev, .booting_delay_sec=1, .disable_control=1};
     dev.o_notify = &port;
     setup_lock_state(&dev);
     assert((dev.udev.secure_lock == USB_NOTIFY_INIT_STATE) == usb_sl_enabled());
@@ -103,14 +109,18 @@ int main(void) {
     }
 
     // Android's USB HAL writes this sysfs attribute independently of usb_sl.
-    struct usb_notify_dev udev = {.usb_data_enabled=1, .set_disable=set_policy};
+    struct usb_notify_dev udev = {.o_notify=&port, .usb_data_enabled=1, .set_disable=set_policy};
     struct device device = {.data=&udev};
+    assert(!check_block_event(&port, NOTIFY_EVENT_HOST));
     assert(usb_data_enabled_store(&device, NULL, "0", 1) == 1);
     assert(!udev.usb_data_enabled && policy == NOTIFY_BLOCK_TYPE_ALL && policy_calls == 1);
+    assert(check_block_event(&port, NOTIFY_EVENT_HOST) && check_block_event(&port, NOTIFY_EVENT_VBUS));
     assert(usb_data_enabled_store(&device, NULL, "bad", 3) < 0);
     assert(!udev.usb_data_enabled && policy_calls == 1);
+    assert(check_block_event(&port, NOTIFY_EVENT_HOST));
     assert(usb_data_enabled_store(&device, NULL, "1", 1) == 1);
     assert(udev.usb_data_enabled && policy == NOTIFY_BLOCK_TYPE_NONE && policy_calls == 2);
+    assert(!check_block_event(&port, NOTIFY_EVENT_HOST) && !check_block_event(&port, NOTIFY_EVENT_VBUS));
 }
 """
 
@@ -146,7 +156,20 @@ def check(kernel, *, required, modern=False):
         source += setup[at] + "\n"
     source += "}\n"
     source += "".join(definition(driver, name + "(") for name in (
-        "static int check_event_type", "static void reserve_state_check", "void send_otg_notify"))
+        "static int check_event_type", "static bool check_block_event",
+        "static void reserve_state_check", "void send_otg_notify"))
+    handler = definition(driver, "static void otg_notify_state(")
+    start = handler.index("case NOTIFY_EVENT_ALL_DISABLE:")
+    end = handler.index("case NOTIFY_EVENT_HOST_DISABLE:", start)
+    source += """static void apply_disable(struct otg_notify *n, int event, int enable) {
+        struct usb_notify *u_notify = n->u_notify;
+        switch (event) {
+    """ + handler[start:end] + """
+        default: assert(0);
+        }
+    no_save_event: return;
+    }
+    """
     with tempfile.TemporaryDirectory() as temp:
         binary = Path(temp) / "otg"
         for one_ui in (0, 1):

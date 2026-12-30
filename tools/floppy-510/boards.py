@@ -64,11 +64,18 @@ class Tree:
     def ref(self, path):
         return struct.unpack(">I", self.prop(path, "phandle"))[0]
 
+    def absent(self, path, key):
+        length = ct.c_int()
+        value = self.lib.fdt_getprop(self.data, self.node(path), key.encode(), ct.byref(length))
+        # libfdt returns -FDT_ERR_NOTFOUND for a missing property.
+        require(not value and length.value == -1, f"Unexpected {path}/{key} or invalid node")
+
 
 def check_hardware(tree, variant, rev):
     usb = "/usb@10E00000"
     tree.check("/usb_notifier", "compatible", "samsung,usb-notifier")
     tree.check("/usb_notifier", "udc", tree.ref(usb))
+    tree.absent("/usb_notifier", "samsung,unsupport-disable-usb")
     tree.check(usb, "compatible", "samsung,exynos-dwusb")
     tree.check(usb + "/dwc3", "compatible", "synopsys,dwc3")
     for node in (usb, usb + "/dwc3", "/usb_notifier"):
