@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../ota/worker.mjs";
 import kernels from "../ota/kernelsu.json" with { type: "json" };
+import experimental from "../ota/experimental.json" with { type: "json" };
 import { createHash } from "node:crypto";
 
 const host = "https://evolutionx.appaiproxy.com";
@@ -89,7 +90,9 @@ function release(variant, stamp) {
     filename: name, download: host + folder + name, mirrors: [sf + folder + name] };
 }
 
-const filesIn = page => new Set([...page.matchAll(/href="([^"]+(?:\.img|\.zip|\.tar|SHA256SUMS))"/g)].map(m => m[1]));
+// The opt-in section has its own folders and is checked separately below.
+const experimentalSection = /<section class="panel testing" id="experimental"[\s\S]*?<\/section>/;
+const filesIn = page => new Set([...page.replace(experimentalSection, "").matchAll(/href="([^"]+(?:\.img|\.zip|\.tar|SHA256SUMS))"/g)].map(m => m[1]));
 
 test("old CDN paths stay valid and SourceForge links follow the archive move", async () => {
   const legacy = { ...old, mirrors: [sf + path] };
@@ -432,4 +435,52 @@ test("only aligned blocks share the cache, each offset has its own key", async t
   await request(path, { Range: "bytes=0-42" });
   assert.equal(reads.length, 4);
   assert.equal(blocks.size, 3);
+});
+
+test("the experimental channel is opt-in, model-specific and never changes the stable feed", async () => {
+  for (const [variant, record] of Object.entries(experimental)) {
+    const bucket = { get: async () => { throw new Error("the experimental feed must not read R2"); } };
+    const feed = await worker.fetch(new Request(host + "/experimental/" + variant + ".json"), { ROM: bucket }, {});
+    assert.equal(feed.status, 200);
+    const [entry] = (await feed.json()).response;
+    assert.deepEqual(entry, record.ota);
+    // The exact name and path the installed Updater accepts.
+    const day = entry.filename.split("-")[2];
+    assert.equal(entry.download, `${host}/${variant}/v12.5-${day}-${variant}/EvolutionX-17.0-${day}-${variant}-12.5-Unofficial.zip`);
+    assert.ok(!Object.values(experimental).some(r => r !== record && r.ota.sha256 === entry.sha256));
+
+    const files = { ...record.files, [entry.download.slice(host.length + 1)]: null };
+    for (const [name, sha] of Object.entries(files)) {
+      const key = sha ? record.folder + "/" + name : name;
+      const ROM = { head: async asked => asked === key
+        ? { size: 4, httpEtag: '"x"', etag: "x", customMetadata: { sha256: sha } } : null };
+      const head = await worker.fetch(new Request(host + "/" + key, { method: "HEAD" }), { ROM }, {});
+      assert.equal(head.status, 200);
+      assert.match(head.headers.get("Content-Disposition"), sha ? new RegExp(name) : /filename="Experimental-/);
+      if (sha) {
+        const wrong = { head: async () => ({ size: 4, httpEtag: '"x"', customMetadata: { sha256: "0".repeat(64) } }) };
+        assert.equal((await worker.fetch(new Request(host + "/" + key, { method: "HEAD" }), { ROM: wrong }, {})).status, 404);
+      }
+    }
+  }
+  assert.equal((await worker.fetch(new Request(host + "/experimental/p3q.json"), {}, {})).status, 404);
+
+  // The page offers it only beside the exact ROM the package was built for.
+  for (const [variant, record] of Object.entries(experimental)) {
+    const day = "20261229", name = `EvolutionX-17.0-${day}-${variant}-12.5-Unofficial.zip`;
+    const stable = { ...record.ota, filename: name, sha256: record.base,
+      download: `${host}/${variant}/v12.5-${day}-${variant}/${name}` };
+    for (const sha256 of [record.base, "0".repeat(64)]) {
+      const ROM = { get: async () => ({ json: async () => ({ response: [{ ...stable, sha256 }], changelog: day }) }) };
+      const page = await (await worker.fetch(new Request(host + "/" + variant), { ROM }, { waitUntil() {} })).text();
+      const section = page.match(experimentalSection)?.[0];
+      assert.equal(Boolean(section), sha256 === record.base);
+      if (section) {
+        assert.match(section, /Never tested on a phone/);
+        for (const [, url] of section.matchAll(/href="(\/[^"]+\.zip|\/[^"]+SHA256SUMS)"/g)) {
+          assert.ok(url.startsWith("/" + record.folder + "/"));
+        }
+      }
+    }
+  }
 });

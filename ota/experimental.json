@@ -1,0 +1,58 @@
+{
+  "p3s": {
+    "base": "511b9d40619b2bdfeffaab939feae2402086dcb3fcfeaf4caf56053a60430b37",
+    "folder": "p3s/experimental/20261231",
+    "saved": "Experimental-EvolutionX-17-SM-G998B-5.10-20261231.zip",
+    "files": {
+      "Experimental-FloppyKernel-5.10-SM-G998B-for-20261229.zip": "d60c2838715aff02e7f002425dc8f635c62115116ea36d023633abc8233eb516",
+      "Restore-Kernel-5.4-SM-G998B-20261229.zip": "157bd430a8eb7314a62f92aa30c050f9cc6fd2b5fc5321e0a373684440bf1180",
+      "SHA256SUMS": "0ee15cdbea8bc047b178f405e531825519b8518a05646b44ca1a1813ab434385"
+    },
+    "ota": {
+      "maintainer": "akshaynexus",
+      "currently_maintained": true,
+      "oem": "Samsung",
+      "device": "Galaxy S21 Ultra 5G (Exynos, SM-G998B)",
+      "filename": "EvolutionX-17.0-20261231-p3s-12.5-Unofficial.zip",
+      "download": "https://evolutionx.appaiproxy.com/p3s/v12.5-20261231-p3s/EvolutionX-17.0-20261231-p3s-12.5-Unofficial.zip",
+      "timestamp": 1798747398,
+      "sha256": "6d872ee321c01b962ecfcb6268b2a3507672504985f10d1ea8ef90a9f0ef0437",
+      "size": 3056247744,
+      "version": "12.5",
+      "buildtype": "userdebug",
+      "os_sdk_level": 37,
+      "os_patch_level": "2026-12-01",
+      "ota_property_files": "metadata:69:323,metadata.pb:460:201",
+      "github": "https://github.com/akshaynexus/evolutionx-p3s",
+      "mirrors": []
+    }
+  },
+  "p3sks": {
+    "base": "91e4f0e587c8f5b9ddfad91262d757901d675f37985d4e3b1951d33ad2f4b67c",
+    "folder": "p3sks/experimental/20261230",
+    "saved": "Experimental-EvolutionX-17-SM-G998N-5.10-20261230.zip",
+    "files": {
+      "Experimental-FloppyKernel-5.10-SM-G998N-for-20261229.zip": "759831f2cacc1912d24880ce8320e042f7ee02d073ebc4af1b6206c0dc0576de",
+      "Restore-Kernel-5.4-SM-G998N-20261229.zip": "b0b4ff8b468bd0a55c6832a9bd114f6043d3e8cfb3d7ae0536bc6c7cf6868cfd",
+      "SHA256SUMS": "783fb5d46ff89341bd2b566355ff4d32686e8192dd4e174d0a114ae098b4672a"
+    },
+    "ota": {
+      "maintainer": "akshaynexus",
+      "currently_maintained": true,
+      "oem": "Samsung",
+      "device": "Galaxy S21 Ultra 5G (Exynos, SM-G998N)",
+      "filename": "EvolutionX-17.0-20261230-p3sks-12.5-Unofficial.zip",
+      "download": "https://evolutionx.appaiproxy.com/p3sks/v12.5-20261230-p3sks/EvolutionX-17.0-20261230-p3sks-12.5-Unofficial.zip",
+      "timestamp": 1798665567,
+      "sha256": "94c4a1d6f377f8dbc0b63421abfd500699190896f7984e8ed802c11c98121368",
+      "size": 3056410987,
+      "version": "12.5",
+      "buildtype": "userdebug",
+      "os_sdk_level": 37,
+      "os_patch_level": "2026-12-01",
+      "ota_property_files": "metadata:69:325,metadata.pb:462:203",
+      "github": "https://github.com/akshaynexus/evolutionx-p3s",
+      "mirrors": []
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { icon } from "./icons.mjs";
+import experimental from "./experimental.json" with { type: "json" };
 import kernels from "./kernelsu.json" with { type: "json" };
 
 const XDA = "https://xdaforums.com/t/rom-17-unofficial-p3s-evolution-x-12-5-for-samsung-galaxy-s21-ultra-5g-exynos.4815060/";
@@ -268,6 +269,44 @@ function testingStatus(variant) {
   </section>`;
 }
 
+// Only shown beside the exact ROM the kernel package was built and tested for.
+function experimentalPanel(variant, release) {
+  const record = experimental[variant];
+  if (!record || record.base !== release.sha256) return "";
+  const { label } = MODELS[variant];
+  const { download, size, sha256 } = record.ota;
+  const [kernel, restore] = Object.keys(record.files);
+  const link = (name, title) => `<a class="file" href="/${record.folder}/${name}" download>
+    <span><strong>${title}</strong><small>${name}</small></span>${icon("download", 21)}
+  </a>`;
+  const risk = `<p class="notice">${icon("info", 18)}<span><strong>Never tested on a phone · ${label} only</strong><br>FloppyKernel 5.10 with fingerprint and USB OTG changes that have only passed simulated tests. It may not boot, and you may have to erase data to recover. Back up off the phone first. The normal download and update stay on 5.4.</span></p>`;
+  const kernelSteps = `<p>For the unmodified December 29 ROM only. Keeps your ROM, data and 5.4 recovery. Restore stock BOOT first if you use root.</p>
+    ${link(kernel, "Kernel only · Recovery ZIP")}
+    ${link(restore, "Go back to 5.4 · Recovery ZIP")}
+    ${link("SHA256SUMS", "Experimental checksums")}
+    <p>Download both ZIPs before you start. In Evolution X Recovery choose <b>Apply update → Apply from ADB</b>.</p>
+    ${command("experimental-install", "adb sideload " + kernel)}
+    ${command("experimental-restore", "adb sideload " + restore)}
+    <p>The kernel ZIP leaves vendor unchanged, so it lacks one fingerprint permission rule that the full experimental ROM has. If fingerprint fails, say which of the two you installed.</p>`;
+  const rom = `<p>The whole December 29 ROM rebuilt with the 5.10 kernel. The next stable release replaces it.</p>
+    <a class="file" href="${download}" download>
+      <span><strong>Experimental ROM · ${(size / 1e9).toFixed(2)} GB</strong><small>${record.saved}</small></span>${icon("download", 21)}
+    </a>
+    <p><strong>SHA-256</strong><code class="full">${sha256}</code></p>
+    <p>Sideload it in recovery, or offer it to the built-in Updater with rooted debugging. In <b>Developer options</b> enable <b>Rooted debugging</b>, turn off <b>Update recovery</b> in the Updater, then run</p>
+    ${command("experimental-root", "adb root")}
+    ${command("experimental-feed", "adb shell setprop evolution.updater.uri https://evolutionx.appaiproxy.com/experimental/{device}.json")}
+    <p>Open <b>Settings → System → System updates</b> and refresh. A reboot returns the Updater to the stable feed. To go back to 5.4, sideload the normal ROM ZIP in recovery.</p>`;
+  return `<section class="panel testing" id="experimental" tabindex="-1" aria-labelledby="experimental-title">
+    <div class="heading"><h2 id="experimental-title">Experimental · Linux 5.10</h2><span>${label}</span></div>
+    ${risk}
+    <div class="resources">
+      ${disclosure("experimental-kernel", "shield", "Swap the kernel only", kernelSteps)}
+      ${disclosure("experimental-rom", "download", "Full ROM and Updater opt-in", rom)}
+    </div>
+  </section>`;
+}
+
 function downloads(variant, release) {
   const { url, size, sha256, version, date, notes, mirror } = release;
   const koreanBeta = variant === "p3sks" && release.inspected;
@@ -335,6 +374,7 @@ function downloads(variant, release) {
     <a class="action-link" href="#guide" data-method="install">First install guide ${icon("arrow", 19)}</a>
   </section>
   ${release.inspected ? testingStatus(variant) : ""}
+  ${experimentalPanel(variant, release)}
   </div>`;
 }
 

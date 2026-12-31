@@ -199,9 +199,11 @@ test("December 29 website selects the matching signed ZIP and recovery links for
   assert.ok(await page.locator("#images .file").first().isVisible());
   assert.equal(await page.locator("#images .file").count(), 4);
   assert.match(await page.locator("#root").textContent(), /KernelSU Next requires a built-in driver/);
-  for (const url of await page.locator(".primary, .source a, .file").evaluateAll(links => links.map(a => a.href))) {
+  // Opt-in 5.10 files live in their own folders, inside their own section.
+  for (const [url, experimental] of await page.locator(".primary, .source a, .file")
+      .evaluateAll(links => links.map(a => [a.href, Boolean(a.closest("#experimental"))]))) {
     assert.equal(new URL(url).origin, origin);
-    assert.match(url, /\/p3sks\/v12\.5-20261229-p3sks\//);
+    assert.match(url, experimental ? /\/p3sks\/(experimental\/|v12\.5-20261230-p3sks\/)/ : /\/p3sks\/v12\.5-20261229-p3sks\//);
   }
   assert.match(await page.locator(".build h3").textContent(), /Unofficial Evolution X 12.5/);
   await audit(page);

@@ -1,10 +1,16 @@
 import { downloadPage, MODELS, releaseDate, SOURCEFORGE } from "./downloads.mjs";
+import experimental from "./experimental.json" with { type: "json" };
 import kernels from "./kernelsu.json" with { type: "json" };
 import { count, countFile, statistics } from "./statistics.mjs";
 
 // Optional BOOT files are explicitly pinned. They never enter either OTA API.
-const optional = new Map(Object.values(kernels).flatMap(({ folder, files }) =>
-  Object.entries(files).map(([name, sha]) => [folder + "/" + name, sha])));
+const optional = new Map([...Object.values(kernels), ...Object.values(experimental)]
+  .flatMap(({ folder, files }) => Object.entries(files).map(([name, sha]) => [folder + "/" + name, sha])));
+
+// Experimental ROM ZIPs must keep the name the installed Updater accepts.
+// Browsers save them under a name that says what they are.
+const saved = new Map(Object.values(experimental)
+  .map(({ ota, saved }) => [ota.download.slice("https://evolutionx.appaiproxy.com/".length), saved]));
 
 // Only explicitly named release files can be read from the private bucket.
 const ZIP = /^(p3s|p3sks)\/v12\.5-(\d{8})-\1\/EvolutionX-17\.0-\2-\1-12\.5-Unofficial\.zip$/;
@@ -64,7 +70,7 @@ async function download(request, bucket, ctx, key) {
       : key.endsWith("/SHA256SUMS") || key.endsWith("/README.txt")
         ? "text/plain; charset=utf-8" : "application/octet-stream",
     "X-Content-Type-Options": "nosniff",
-    "Content-Disposition": `attachment; filename="${key.split("/").at(-1)}"`,
+    "Content-Disposition": `attachment; filename="${saved.get(key) ?? key.split("/").at(-1)}"`,
     "Accept-Ranges": "bytes",
     "Cache-Control": "public, max-age=31536000, immutable, no-transform",
     "ETag": meta.httpEtag,
@@ -116,6 +122,19 @@ export default {
       const response = await download(request, env.ROM, ctx, key);
       if (request.method === "GET") countFile(env, ctx, key, response);
       return response;
+    }
+    // Opt-in feed for 5.10 testers. It ships with the Worker and never reads or
+    // writes builds/, so installed phones keep seeing only the stable channel.
+    const testing = Object.keys(MODELS).find(v => key === "experimental/" + v + ".json");
+    if (testing) {
+      const entry = experimental[testing]?.ota;
+      const response = entry && validEntry(entry, testing) ? [entry] : [];
+      if (request.method === "GET") count(env, ctx, testing, "update");
+      return new Response(request.method === "HEAD" ? null : JSON.stringify({ response }), { headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      } });
     }
     const variant = Object.keys(MODELS).find(v => [
       v, v + "/", "builds/" + v + ".json", "changelogs/" + v + ".txt", "api/v2/devices/" + v + "/builds",
