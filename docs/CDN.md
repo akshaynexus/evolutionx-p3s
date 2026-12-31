@@ -19,6 +19,8 @@ The main download and phone update APIs always point to the unrooted ROM. The op
 
 Keep the [rendered guide](../ota/downloads.mjs), [installation instructions](INSTALL.md), [KernelSU guide](KERNELSU.md), [release process](RELEASING.md) and [XDA post](XDA_POST_20261229.txt) consistent. Firmware, hashes, release date and model guards must match the actual ROM when adding another file set.
 
+The opt-in Linux 5.10 channel at `experimental/p3s.json` and `experimental/p3sks.json` comes from [ota/experimental.json](../ota/experimental.json), not from R2 records. It does not change either stable feed. Its files and how to publish them are described on the `experimental/floppy-5.10` branch in `tools/floppy-510/README.md`.
+
 ## Private statistics
 
 Open [Statistics](https://evolutionx.appaiproxy.com/#statistics) on the production HTTPS site. Both variant pages share the same dashboard. Sign in with the maintainer password and choose 7, 14 or 30 UTC days, including today. Select **Daily counts** for the chart values. **Refresh** retrieves a new report. **Lock** revokes the current session. The HTTP preview only links to the secure site.
