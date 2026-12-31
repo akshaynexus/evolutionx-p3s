@@ -42,6 +42,21 @@ The [module staging step](module-dirs.sh) hides the seed's 5.4 modules inside th
 
 After a successful build, [verify.py](verify.py) checks the full OTA signature, model assertions before writes, boot and recovery kernel, image hashes, device trees, module versions and symbol CRCs. It extracts the vendor image and checks the model, display composer, USB and fingerprint services, TEEGRIS interfaces and QBT device permissions. It copies the full ZIP and its SHA-256 to `$FLOPPY_OUT/<variant>/artifacts/`. Run `sha256sum -c *.zip.sha256` there. Verification does not flash a phone or upload files.
 
+## Flashable kernel packages and the test channel
+
+[flashable.py](flashable.py) takes a verified 5.10 full ZIP and the published December 29 ZIP for one model and writes two recovery ZIPs. The kernel package writes BOOT, vendor_boot, DTBO and vendor_dlkm, and only over the unmodified December 29 ROM. The restore package writes the release copies of the same four. Neither writes vendor, recovery or user data. The 5.10 vendor image can rewrite recovery through `install-recovery.sh`, so the kernel package also leaves out its late QBT permission rule. Each package is signed, then run through Android's updater simulator for both accepted and rejected cases.
+
+[publish.py](publish.py) `stage` records the file hashes in [ota/experimental.json](../../ota/experimental.json) and `upload` sends those bytes to R2 without replacing anything. It never writes `builds/`. The Worker serves `experimental/<variant>.json` from that record. Deploy the Worker after the upload is verified. The download page shows the section only beside the exact December 29 ROM.
+
+Installed phones keep using the stable feed. A tester can opt in until the next reboot with rooted debugging:
+
+```bash
+adb root
+adb shell setprop evolution.updater.uri https://evolutionx.appaiproxy.com/experimental/{device}.json
+```
+
+The experimental full ZIPs are stored under the stable file name pattern, since the installed Updater rejects any other. Browsers download them with an `Experimental-` name.
+
 ## Phone test
 
 Back up off the device and keep the complete matching release, recovery and stock firmware available. Follow the [installation guide](../../docs/INSTALL.md) for model and firmware precautions. Stop on any installation assertion or verification failure. Keep the bootloader unlocked. Returning to an older build may require a clean install and data loss.
