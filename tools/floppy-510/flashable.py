@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make recovery ZIPs that swap only the kernel on the exact December 29 ROM.
+"""Make recovery ZIPs that swap only the kernel on a matching p3s release.
 
 The kernel package writes BOOT, vendor_boot, DTBO and vendor_dlkm from a verified
 5.10 build. The restore package writes the same four from the release. Neither
@@ -9,6 +9,7 @@ that can rewrite recovery, and the release recovery is the way back.
 
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -20,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/kernelsu-next"))
 sys.path.insert(0, str(ROOT))
 from package import MODELS, UPDATER, block_check, require  # noqa: E402
+from scripts import ota  # noqa: E402
 
 RAW = ("dtbo", "vendor_boot", "boot")  # write order, BOOT last
 DLKM = ("vendor_dlkm.transfer.list", "vendor_dlkm.new.dat", "vendor_dlkm.patch.dat")
@@ -71,7 +73,7 @@ def one_of(name, images):
     return f"({values})"
 
 
-def updater_script(variant, kind, target, other):
+def updater_script(variant, kind, target, other, day="20261229"):
     model, bootloader = MODELS[variant]
     check_model = f'getprop("ro.boot.em.model") == "{model}"'
     if variant == "p3s":
@@ -82,14 +84,18 @@ def updater_script(variant, kind, target, other):
         f'getprop("ro.boot.bootloader") == "{bootloader}" || abort("E3003: Firmware mismatch");',
     ]
     known = {name: (target[name], other[name]) for name in RAW}
+    if "recovery" in target:
+        # The same 5.10 kernel also exists on the test-key ROM. A matching
+        # kernel alone does not identify which restore package to use.
+        lines.append(block_check("recovery", target["recovery"], "Signed recovery mismatch"))
     if kind == "kernel":
         # A KernelSU BOOT, another ROM date or another kernel all stop here.
-        lines += [f'{one_of(name, known[name])} || abort("E3005: Needs the unmodified 20261229 ROM '
+        lines += [f'{one_of(name, known[name])} || abort("E3005: Needs the unmodified {day} ROM '
                   f'({name} differs)");' for name in RAW]
     else:
         # Recover from a half-written kernel package, but never onto another ROM.
         either = " || ".join(one_of(name, known[name]) for name in ("boot", "vendor_boot"))
-        lines.append(f'{either} || abort("E3005: Not a 20261229 ROM. Flash the full ROM instead");')
+        lines.append(f'{either} || abort("E3005: Not a {day} ROM. Flash the full ROM instead");')
     size = len(target["vendor_dlkm"])
     label = "experimental FloppyKernel 5.10" if kind == "kernel" else "release kernel 5.4"
     lines += [
@@ -118,8 +124,7 @@ def build(dest, scratch, script, ops, target, files, binary, args):
                    "ota-type=BLOCK\npre-device=p3s\npost-security-patch-level=2026-12-01\n")
         for name, data in contents.items():
             z.writestr(name, data)
-    certs = args.android / "build/make/target/product/security"
-    cert, key = certs / "testkey.x509.pem", certs / "testkey.pk8"
+    cert, key = args.cert, args.key
     subprocess.run([args.tools / "signapk", "-J-Djava.library.path=" + str(args.tools.parent / "lib64"),
                     "-w", cert, key, unsigned, dest], check=True)
     subprocess.run([args.tools / "check_ota_package_signature", cert, dest], check=True)
@@ -158,6 +163,8 @@ def simulate(args, archive, variant, start, finish, *, label, phone=None, bootlo
                 f"Simulator failed for {label}: {result.stdout[-2000:]}")
         for name in RAW:
             require((work / (name + ".img")).read_bytes() == finish[name], f"{label}: unexpected {name}")
+        if "recovery" in start:
+            require((work / "recovery.img").read_bytes() == start["recovery"], "Recovery changed")
         written = (work / "vendor_dlkm.img").read_bytes()
         # block_image_update leaves any tail of a larger old image in place.
         require(written[:len(finish["vendor_dlkm"])] == finish["vendor_dlkm"], f"{label}: unexpected vendor_dlkm")
@@ -168,29 +175,45 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("variant", choices=MODELS)
     cli.add_argument("--experimental", type=Path, required=True, help="Verified 5.10 full ZIP with its .sha256")
-    cli.add_argument("--stable", type=Path, required=True, help="Published December 29 full ZIP")
+    cli.add_argument("--stable", type=Path, required=True, help="Privately signed full ROM or pinned December 29 ZIP")
+    cli.add_argument("--keys", type=Path, help="Private signing directory for a signed-channel release")
     cli.add_argument("--android", type=Path, required=True)
     cli.add_argument("--tools", type=Path, required=True, help="Android host bin directory")
     cli.add_argument("--output", type=Path, required=True, help="New directory")
     args = cli.parse_args()
     for name in ("experimental", "stable", "android", "tools"):
         setattr(args, name, getattr(args, name).resolve(strict=True))
-    pinned(args.experimental, args.experimental.with_name(args.experimental.name + ".sha256"))
-    pinned(args.stable, ROOT / f"ota/checksums/v12.5-20261229-{args.variant}.sha256")
     model, _ = MODELS[args.variant]
     require(model in args.experimental.name and args.variant + "-12.5" in args.stable.name, "Model mismatch")
+    catalog = json.loads((ROOT / "ota/experimental.json").read_text())
+    require(digest(args.experimental) == catalog[args.variant]["ota"]["sha256"], "Unverified kernel source")
+    if args.keys:
+        prefix = args.keys.resolve(strict=True) / "releasekey"
+        require(ota.variant_for(args.stable) == args.variant, "Wrong signed ROM")
+        day = args.stable.name.split("-")[2]
+        require(day > "20261231", "Test-key build date")
+        label = "Alpha"
+    else:
+        day, label = "20261229", "Experimental"
+        pinned(args.stable, ROOT / f"ota/checksums/v12.5-{day}-{args.variant}.sha256")
+        prefix = args.android / "build/make/target/product/security/testkey"
+    args.cert, args.key = prefix.with_suffix(".x509.pem"), prefix.with_suffix(".pk8")
+    subprocess.run([args.tools / "check_ota_package_signature", args.cert, args.stable], check=True)
     args.output.mkdir(parents=True)
     args.output = args.output.resolve()
 
     new, new_files, _ = load(args.experimental)
     old, old_files, binary = load(args.stable)
+    if args.keys:
+        with ZipFile(args.stable) as rom:
+            old["recovery"] = new["recovery"] = rom.read("recovery.img")
     packages = {
-        "kernel": (f"Experimental-FloppyKernel-5.10-{model}-for-20261229.zip", new, new_files, old),
-        "restore": (f"Restore-Kernel-5.4-{model}-20261229.zip", old, old_files, new),
+        "kernel": (f"{label}-FloppyKernel-5.10-{model}-for-{day}.zip", new, new_files, old),
+        "restore": (f"Restore-Kernel-5.4-{model}-{day}.zip", old, old_files, new),
     }
     built = {}
     for kind, (name, target, files, other) in packages.items():
-        script, ops = updater_script(args.variant, kind, target, other)
+        script, ops = updater_script(args.variant, kind, target, other, day)
         built[kind] = args.output / name
         build(built[kind], args.output, script, ops, target, files, binary, args)
 
@@ -208,6 +231,11 @@ def main():
     unrelated = {**foreign, "vendor_boot": bytes(len(old["vendor_boot"]))}
     simulate(args, built["restore"], v, unrelated, unrelated, label="restore on another ROM",
              error="Flash the full ROM")
+    if args.keys:
+        wrong = {**new, "recovery": bytes(len(new["recovery"]))}
+        for kind in packages:
+            simulate(args, built[kind], v, wrong, wrong, label=kind + " with another recovery",
+                     error="Signed recovery mismatch")
     (args.output / "SHA256SUMS").write_text("".join(
         f"{digest(path)}  {path.name}\n" for path in built.values()))
     print((args.output / "SHA256SUMS").read_text(), end="")

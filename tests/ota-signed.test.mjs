@@ -1,0 +1,114 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createWorker } from "../ota/worker.mjs";
+import { MODELS } from "../ota/downloads.mjs";
+import { countFile } from "../ota/statistics.mjs";
+import signed from "../ota/signed.json" with { type: "json" };
+
+const host = "https://evolutionx.appaiproxy.com/";
+const sha256 = "09".repeat(32);
+function release(variant) {
+  const { model } = MODELS[variant];
+  const filename = `EvolutionX-17.0-20270101-${variant}-12.5-Unofficial.zip`;
+  const download = `${host}signed/${variant}/v12.5-20270101-${variant}/${filename}`;
+  const ota = { filename, download, sha256, size: 10000, timestamp: 1798780800,
+    version: "12.5", device: model, os_sdk_level: 37, mirrors: [] };
+  const files = Object.fromEntries([filename, "recovery.img", "boot.img", "vbmeta.img", "dtbo.img",
+    "vendor_boot.img", "recovery-vbmeta-odin.tar", variant + ".json", "SHA256SUMS",
+    `Alpha-FloppyKernel-5.10-${model}-for-20270101.zip`, `Restore-Kernel-5.4-${model}-20270101.zip`]
+    .map(name => [name, sha256]));
+  return { ota, files, changelog: "Signed release for " + model };
+}
+
+function setup(catalog, digest = sha256) {
+  const worker = createWorker(catalog);
+  const reads = [];
+  const ROM = {
+    head: async key => ({ size: 10000, customMetadata: { sha256: digest } }),
+    async get(key, opts) {
+      reads.push(key);
+      if (key.startsWith("builds/")) return { json: async () => ({ response: [] }) };
+      return { body: new Uint8Array(opts?.range?.length ?? 10000) };
+    },
+  };
+  const fetch = (path, options) => worker.fetch(new Request(new URL(path, host), options), { ROM }, {});
+  return { fetch, reads };
+}
+
+test("an invalid signed catalog leaves December feeds available", async () => {
+  for (const catalog of [null, {}, { p3s: null, p3sks: { files: {} } }]) {
+    const { fetch, reads } = setup(catalog);
+    for (const variant of Object.keys(MODELS)) {
+      assert.equal((await fetch(`signed/${variant}.json`)).status, 404);
+      assert.deepEqual(await (await fetch(`builds/${variant}.json`)).json(), { response: [] });
+    }
+    assert.deepEqual(reads, ["builds/p3s.json", "builds/p3sks.json"]);
+  }
+});
+
+for (const variant of Object.keys(MODELS)) {
+  const { model } = MODELS[variant];
+  const record = release(variant);
+  const feed = `signed/${variant}.json`;
+  test(`${model} signed kernel and restore downloads are counted separately from the ROM`, async () => {
+    const totals = [], pending = [];
+    const env = { STATS: { getByName: () => ({ record: (...row) => totals.push(row) }) } };
+    const ctx = { waitUntil: p => pending.push(p) };
+    for (const name of Object.keys(record.files).filter(n => n.endsWith(".zip"))) {
+      const path = new URL(name, record.ota.download).pathname.slice(1);
+      countFile(env, ctx, path, new Response(null, { headers: { "Content-Length": "10000" } }));
+    }
+    await Promise.all(pending);
+    assert.deepEqual(totals.map(([id, kind]) => [id, kind]),
+      [[variant, "rom"], [variant, "kernel"], [variant, "restore"]]);
+  });
+  test(`${model} signed page, Updater and old feed are independent`, async () => {
+    const { fetch, reads } = setup({ [variant]: record });
+    const result = await fetch(feed);
+    assert.equal(result.headers.get("Cache-Control"), "no-store");
+    assert.deepEqual(await result.json(), { response: [record.ota] });
+    assert.equal(await (await fetch(`signed/changelogs/${variant}.txt`)).text(), record.changelog);
+    const page = await (await fetch("signed/" + variant)).text();
+    assert.ok(page.includes(record.ota.download));
+    assert.ok(page.includes("format data"));
+    assert.match(page, /aria-describedby="download-model migration-warning"/);
+    assert.match(page, /id="install"[^>]*checked/);
+    assert.ok(page.includes(`Restore-Kernel-5.4-${model}-20270101.zip`));
+    assert.doesNotMatch(page, /20261229|experimental\/\{device\}|kernelsu-next\//);
+    assert.deepEqual(reads, []);
+    const partial = await fetch(record.ota.download, { headers: { Range: "bytes=3-6" } });
+    assert.equal(partial.status, 206);
+    assert.equal(partial.headers.get("Content-Range"), "bytes 3-6/10000");
+    assert.equal((await partial.arrayBuffer()).byteLength, 4);
+    assert.deepEqual(await (await fetch("builds/" + variant + ".json")).json(), { response: [] });
+    assert.equal(reads.at(-1), "builds/" + variant + ".json");
+    const bad = setup({ [variant]: record }, "ff".repeat(32));
+    assert.equal((await bad.fetch(record.ota.download)).status, 404);
+    assert.deepEqual(bad.reads, []);
+    assert.equal((await fetch(record.ota.download.replace(record.ota.filename, "other.zip"))).status, 404);
+  });
+  test(`${model} rejects crossed, partial and legacy records`, async () => {
+    for (const edit of [
+      r => { r.ota.device = "SM-G998U"; },
+      r => { r.ota.download = r.ota.download.replace("signed/", ""); },
+      r => { r.ota.sha256 = "fa".repeat(32); },
+      r => { delete r.files["recovery.img"]; },
+      r => { r.files["unreviewed.zip"] = sha256; },
+      r => { r.ota.mirrors = ["https://example.org/wrong.zip"]; },
+    ]) {
+      const wrong = structuredClone(record);
+      edit(wrong);
+      const { fetch, reads } = setup({ [variant]: wrong });
+      assert.equal((await fetch(feed)).status, 404);
+      assert.equal((await fetch(record.ota.download)).status, 404);
+      assert.deepEqual(reads, []);
+    }
+  });
+  if (signed[variant]) test(`${model} release catalog serves the reviewed signed files`, async () => {
+    const { ota, files } = signed[variant];
+    assert.deepEqual(await (await setup(signed).fetch(feed)).json(), { response: [ota] });
+    for (const [name, digest] of Object.entries(files)) {
+      assert.equal((await setup(signed, digest).fetch(new URL(name, ota.download), { method: "HEAD" })).status, 200);
+    }
+  });
+}

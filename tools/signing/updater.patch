@@ -1,0 +1,28 @@
+Apply to an isolated copy of the cnb Updater for private-key builds only.
+Keep both the feed and accepted download URLs separate from test-key builds.
+
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -25,1 +25,1 @@
+-    <string name="updater_server_url" translatable="false">https://evolutionx.appaiproxy.com/builds/{device}.json</string>
++    <string name="updater_server_url" translatable="false">https://evolutionx.appaiproxy.com/signed/{device}.json</string>
+@@ -116,1 +116,1 @@
+-    <string name="menu_changelog_url" translatable="false">https://evolutionx.appaiproxy.com/changelogs/<xliff:g id="device_name">%1$s</xliff:g>.txt</string>
++    <string name="menu_changelog_url" translatable="false">https://evolutionx.appaiproxy.com/signed/changelogs/<xliff:g id="device_name">%1$s</xliff:g>.txt</string>
+--- a/java/org/evolution/updater/data/source/network/UpdatesNetworkDataSource.kt
++++ b/java/org/evolution/updater/data/source/network/UpdatesNetworkDataSource.kt
+@@ -51,4 +51,2 @@
+-            val target = "https://evolutionx.appaiproxy.com/$variant/v12.5-$date-$variant/${update.filename}"
+-            val original = "https://evolutionx.appaiproxy.com/v12.5-20261226-p3s/" +
+-                "EvolutionX-17.0-20261226-p3s-12.5-Unofficial.zip"
+-            if ((update.download != target && !(variant == "p3s" && date == "20261226" && update.download == original)) ||
++            val target = "https://evolutionx.appaiproxy.com/signed/$variant/v12.5-$date-$variant/${update.filename}"
++            if (update.download != target ||
+--- a/java/org/evolution/updater/download/DownloadClient.java
++++ b/java/org/evolution/updater/download/DownloadClient.java
+@@ -65,3 +65,2 @@
+-                URL mirror = new URL("https://downloads.sourceforge.net/project/evolutionx-p3s"
+-                        + primary.getPath());
+-                return new ParallelDownloadClient(primary, mirror, mSize, mDestination,
++                // Signed releases are hosted only on the project CDN. Retry there.
++                return new ParallelDownloadClient(primary, primary, mSize, mDestination,

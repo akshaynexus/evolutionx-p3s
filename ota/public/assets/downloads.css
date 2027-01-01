@@ -190,6 +190,8 @@ h1 { font-size: clamp(2.45rem, 5.25vw, 4rem); letter-spacing: -.038em; margin: 5
   border-radius: 16px;
 }
 .notice strong { color: inherit }
+.notice.migration { grid-column: 1 / -1; margin: 0; justify-content: center; padding-inline: 18px }
+.migration a { font-weight: 650; color: inherit; text-decoration: underline; text-underline-offset: 3px }
 .notice ~ .primary { margin-top: 10px }
 .testing { grid-column: 1 / -1 }
 .testing p { margin-top: 12px; max-width: 86ch }
@@ -521,6 +523,8 @@ footer a { text-decoration: none }
   .sections { margin-top: 3px }
   .sections a { min-height: 50px }
   .panels { margin-top: 15px; gap: 16px }
+  .panels:has(.migration) { margin-top: 6px; row-gap: 10px }
+  .notice.migration { padding-block: 6px }
   .panel { padding: 20px 24px }
   .build { margin: 15px 0 }
   .build h3 { font-size: 1.22rem }

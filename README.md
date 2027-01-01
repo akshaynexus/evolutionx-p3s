@@ -53,7 +53,18 @@ All device, common, kernel, hardware, sepolicy, and vendor trees are maintained 
 
 Both profiles sync the Samsung forks from their pinned local manifests. The framework already includes the Gboard null-window fix on each branch. [The disabled physical SIM fix](https://github.com/Evolution-X/frameworks_opt_telephony/pull/3) still applies via `scripts/apply-patches.sh`, which skips a patch when the change is already present.
 
-## Stable downloads and updates
+## January 1, 2027 · Private-key builds
+
+The December builds used publicly available Android test keys. Their Updater cannot verify the new signing key and stays on its existing channel. A migration that preserves data has yet to be tested. We recommend a clean install of the privately signed release. **A clean install erases phone data.** Back up files and authenticator codes off the phone before starting.
+
+| Download Mode model | Signed ROM, recovery, vbmeta and install guide |
+| --- | --- |
+| SM-G998B or SM-G998B/DS | [Global · p3s](https://evolutionx.appaiproxy.com/signed/p3s) |
+| SM-G998N | [Korean · p3sks](https://evolutionx.appaiproxy.com/signed/p3sks) |
+
+Follow the [key migration guide](docs/INSTALL.md#switch-to-the-privately-signed-build). The signed Updater checks a separate feed for future releases. The ROM includes the FHD+ display change, late fingerprint device permissions and Linux 5.4.305. The optional Linux 5.10 alpha and matching 5.4 restore ZIP are on each model’s page. **Both models still need phone testing.**
+
+## December downloads and updates
 
 **December 29, 2026 · Unofficial Evolution X 12.5 · Android 17 · GApps.** Both builds use public Android test keys.
 
@@ -67,7 +78,7 @@ Both profiles sync the Samsung forks from their pinned local manifests. The fram
 
 Check the model in Samsung Download Mode. Never mix files across variants. The international December 24 and 26 releases need a [manual upgrade](docs/INSTALL.md#updating-later). December 28 can use the unofficial Updater. Use the first-install guide for the Korean Beta. Read the [installation and rollback instructions](docs/INSTALL.md) and [test results](docs/HARDWARE_STATUS.md#december-29-releases). Both releases ship unrooted. See the [Magisk procedure](docs/INSTALL.md#optional-root) and [KernelSU Next BOOT-only build and rollback guide](docs/KERNELSU.md) for experimental options.
 
-See the [stable release guide](docs/RELEASING.md) for the build, verification and publishing commands. The stable server accepts only Android 17 `cnb` builds.
+See the [private signing guide](tools/signing/README.md) for new releases and the [release guide](docs/RELEASING.md) for the Android 17 `cnb` build setup.
 
 
 ## Fast Cloud Build on GCP (Recommended — ~30–45 min end-to-end)

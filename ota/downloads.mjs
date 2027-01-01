@@ -85,9 +85,9 @@ function statisticsPanel() {
   </div>`;
 }
 
-function hero(variant) {
+function hero(variant, signed) {
   const options = Object.entries(MODELS).map(([id, { name, label }]) =>
-    `<a href="/${id}" data-model="${id}"${id === variant ? ' aria-current="page"' : ""}>
+    `<a href="/${signed ? "signed/" : ""}${id}" data-model="${id}"${id === variant ? ' aria-current="page"' : ""}>
       <span class="selection">${icon("check", 17)}</span>
       <span>${name}<small>${label}</small></span>
     </a>`).join("");
@@ -271,6 +271,22 @@ function testingStatus(variant) {
 
 // Only shown beside the exact ROM the kernel package was built and tested for.
 function experimentalPanel(variant, release) {
+  if (release.signed) {
+    const { kernel, restore } = release.signed;
+    return `<section class="panel testing" id="experimental" tabindex="-1" aria-labelledby="experimental-title">
+      <div class="heading"><h2 id="experimental-title">Optional Linux 5.10 alpha</h2><span>${MODELS[variant].label}</span></div>
+      <p class="notice">${icon("info", 18)}<span><strong>Untested on a phone.</strong> This kernel may fail to boot. Try the included 5.4 kernel first. Back up off the phone and keep a copy of the full signed ROM.</span></p>
+      <p>Only for the unmodified ${release.date} private-key build above. Download both ZIPs and <a href="#verify">verify their checksums</a> before you start. The kernel ZIP leaves recovery in place.</p>
+      ${file(release, restore, "Restore Linux 5.4")}
+      ${file(release, kernel, "Install FloppyKernel 5.10 alpha")}
+      ${disclosure("alpha-guide", "shield", "Install or restore in signed recovery", `
+        <p>In the matching recovery choose <b>Apply update → Apply from ADB</b>. To try 5.10 run</p>
+        ${command("alpha-install", "adb sideload " + kernel)}
+        <p>Wait for success, then reboot. To go back, return to recovery and sideload the restore ZIP. Restore 5.4 before the next system update.</p>
+        ${command("alpha-restore", "adb sideload " + restore)}
+        <p>Stop if a signature or model check fails. If you report a problem, include the model and kernel version, and tell us whether fingerprint, USB OTG and FHD+ worked.</p>`)}
+    </section>`;
+  }
   const record = experimental[variant];
   if (!record || record.base !== release.sha256) return "";
   const { label } = MODELS[variant];
@@ -335,9 +351,13 @@ function downloads(variant, release) {
     <p class="file-help"><a href="#verify">Verify checksums</a> before flashing.</p>
     ${mirror ? `<p class="all-files"><a href="https://sourceforge.net/projects/evolutionx-p3s/files/${variant}/v12.5-${date.replaceAll("-", "")}-${variant}/">Browse SourceForge files ${icon("external", 15)}</a></p>` : ""}`) : "";
   return `<div id="downloads" class="panels live" data-view>
+  ${release.migration ? `<p class="notice migration">${icon("shield", 20)}
+    <span>The December Updater uses public test keys. <a href="/signed/${variant}">See the privately signed ROM and migration guide</a>.
+      <strong>Back up before a clean install.</strong></span>
+  </p>` : ""}
   <section class="panel downloads" aria-labelledby="download-title">
     <div class="heading">
-      <h2 id="download-title">Latest release</h2>
+      <h2 id="download-title">${release.signed ? "Private-key release" : release.migration ? "Legacy release" : "Latest release"}</h2>
       <time datetime="${date}">${icon("calendar", 18)}${display}</time>
     </div>
     <div class="build">
@@ -345,9 +365,10 @@ function downloads(variant, release) {
       <div><h3>Unofficial Evolution X ${version}</h3><p>Android 17 <span>·</span> Google apps included${date === "2026-12-29" ? "<br>Public test keys" : ""}${release.inspected ? ' · <a href="#testing">Testing status</a>' : ""}</p></div>
     </div>
     ${koreanBeta ? `<p id="resolution-warning" class="notice">${icon("info", 18)}<span><strong>Korean Beta · Boot confirmed</strong><br>Keep WQHD+ (1440p). Switching to FHD+ can leave only one corner of the screen usable. <a href="#known-issues">Kernel options and risks</a></span></p>` : ""}
+    ${release.signed ? `<p id="migration-warning" class="notice">${icon("info", 18)}<span><strong>New signing keys · Phone testing pending</strong><br>The December Updater cannot verify this ZIP. A migration that keeps your data is untested. We recommend a <a href="#guide" data-method="install">clean install</a>. Back up off the phone, flash the matching recovery and vbmeta, then format data and sideload. <strong>Formatting erases all data.</strong></span></p>` : ""}
     <span class="sr-only" id="download-model">${MODELS[variant].name} · ${MODELS[variant].label} · ${release.filename}</span>
-    <a href="${url}" class="primary" download aria-describedby="download-model${koreanBeta ? " resolution-warning" : ""}" title="${release.filename}">
-      ${icon("download", 23)}Download ROM<span>${(size / 1e9).toFixed(2)} GB</span>
+    <a href="${url}" class="primary" download aria-describedby="download-model${koreanBeta ? " resolution-warning" : release.signed ? " migration-warning" : ""}" title="${release.filename}">
+      ${icon("download", 23)}${release.migration ? "Download legacy ROM" : "Download ROM"}<span>${(size / 1e9).toFixed(2)} GB</span>
     </a>
     <div class="source">
       <span>${MODELS[variant].label} · Project CDN</span>
@@ -367,7 +388,7 @@ function downloads(variant, release) {
   </section>
   <section class="panel files" aria-labelledby="files-title" id="files">
     <div class="heading"><h2 id="files-title">Device files</h2><span>${MODELS[variant].label}</span></div>
-    <p class="intro">Use the verified ROM ZIP alone for a normal update.</p>
+    <p class="intro">${release.signed ? "Use these recovery files to switch from public test keys. Future updates arrive through the signed Updater." : "Use the verified ROM ZIP alone for a normal update."}</p>
     ${disclosure("recovery", "folder", "Recovery files", extras, true)}
     ${images}
     ${release.inspected ? `<a class="optional-link" href="#kernelsu">${icon("shield", 21)}KernelSU Next<span>Optional root</span>${icon("arrow", 18)}</a>` : ""}
@@ -410,7 +431,7 @@ function guide(variant, release) {
   const firstKoreanBuild = variant === "p3sks" && release.date === "2026-12-29";
   const method = choice("method", "Installation type",
     [["update", "Update", "update"], ["install", "First install", "phone"]],
-    firstKoreanBuild ? "install" : "update");
+    firstKoreanBuild || release.signed ? "install" : "update");
   const platform = choice("platform", "Computer operating system",
     [["windows", "Windows"], ["linux", "Linux"]]);
   const upgrade = variant === "p3s" && ["2026-12-28", "2026-12-29"].includes(release.date)
@@ -420,7 +441,9 @@ function guide(variant, release) {
       <div class="heading"><h2 id="guide-title">Installation guide</h2></div>
       ${method}
       <div class="update-steps">
-        <p class="intro">${firstKoreanBuild
+        <p class="intro">${release.signed
+          ? "Only for phones already running this project's private-key build. The December ROM cannot verify this update. See First install for the recommended migration. Formatting erases your data."
+          : firstKoreanBuild
           ? "This is the first public Korean release. Use First install when coming from One UI or another ROM."
           : `Already using this ROM on ${model}${variant === "p3s" ? " or SM-G998B/DS" : ""}? Back up before a compatible in-place update.`}</p>
         ${upgrade}
@@ -535,8 +558,8 @@ function unavailable(variant, error) {
   </section>`;
 }
 
-export function downloadPage(variant, entry, notes, status) {
-  const release = entry && releaseForPage(variant, entry, notes);
+export function downloadPage(variant, entry, notes, status, { signed, migration } = {}) {
+  const release = entry && { ...releaseForPage(variant, entry, notes), signed, migration };
   const { model, name } = MODELS[variant];
   return `<!doctype html>
 <html lang="en">
@@ -557,7 +580,7 @@ export function downloadPage(variant, entry, notes, status) {
   <a href="#main" class="skip">Skip to downloads</a>
   ${header(!!release)}
   <main id="main">
-    ${hero(variant)}
+    ${hero(variant, signed)}
     ${navigation(release?.inspected, !!release)}
     ${release ? downloads(variant, release) + guide(variant, release)
       + rootGuide(variant, release) + documentation(variant, release)
@@ -566,7 +589,7 @@ export function downloadPage(variant, entry, notes, status) {
   </main>
   <footer>
     <span>Community build by <a href="${PROJECT}">akshaynexus</a> · ${model} · ${variant}</span>
-    <span>${release && release.date !== "2026-12-29" ? "Public Android test keys · " : ""}${release ? `<a href="#known-issues">Known issues</a>` : `<a href="#guide">Compatibility</a>`}</span>
+    <span>${signed ? `<a href="/${variant}">Legacy downloads</a> · ` : release && release.date !== "2026-12-29" ? "Public Android test keys · " : ""}${release ? `<a href="#known-issues">Known issues</a>` : `<a href="#guide">Compatibility</a>`}</span>
   </footer>
   <div role="status" class="snack"></div>
 </body>

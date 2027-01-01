@@ -10,6 +10,7 @@
 #   ./scripts/build.sh all          -> evolution + recoveryimage + boot/vendor_boot/dtbo/vbmeta
 #   ./scripts/build.sh recovery     -> recoveryimage
 #   ./scripts/build.sh boot         -> bootimage vendorbootimage dtboimage
+#   ./scripts/build.sh target-files  -> unsigned target-files for private-key signing
 #   ./scripts/build.sh env          -> interactive shell with lunch configured
 #
 set -euo pipefail
@@ -207,6 +208,10 @@ case "${1:-evolution}" in
     ;;
   evolution)
     build_p3s_images evolution
+    ;;
+  target-files)
+    # Unsigned package input for tools/signing/keys.py.
+    build_p3s_images target-files-package otatools
     ;;
   *)
     m -j"$JOBS" "${M_ARGS[@]}" "$@"

@@ -1,0 +1,70 @@
+{
+  "p3s": {
+    "ota": {
+      "maintainer": "akshaynexus",
+      "currently_maintained": true,
+      "oem": "Samsung",
+      "device": "Galaxy S21 Ultra 5G (Exynos, SM-G998B)",
+      "filename": "EvolutionX-17.0-20270101-p3s-12.5-Unofficial.zip",
+      "download": "https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270101-p3s/EvolutionX-17.0-20270101-p3s-12.5-Unofficial.zip",
+      "timestamp": 1798783060,
+      "sha256": "98d9fb17c3715c599c74672060b99f5e91ee36dcc8e8f456f8dff00adcfe41c6",
+      "size": 3076528210,
+      "version": "12.5",
+      "buildtype": "userdebug",
+      "os_sdk_level": 37,
+      "os_patch_level": "2026-12-01",
+      "ota_property_files": "metadata:69:323,metadata.pb:460:201",
+      "github": "https://github.com/akshaynexus/evolutionx-p3s",
+      "mirrors": []
+    },
+    "files": {
+      "EvolutionX-17.0-20270101-p3s-12.5-Unofficial.zip": "98d9fb17c3715c599c74672060b99f5e91ee36dcc8e8f456f8dff00adcfe41c6",
+      "recovery-vbmeta-odin.tar": "772b472a6dd9a8080d778f9edfb4a4bda9784ce138fde46efc7b19b7269ac557",
+      "boot.img": "5cb278042c2b6c680c5309e9352dcdc5e2812234abf4eae94fe18192ca4d601e",
+      "dtbo.img": "08e0e0a14c480c9e4787003b72e5ecafe659d493aa306628ecf18d1537473e62",
+      "recovery.img": "d0109e6fe74e29610a276ec5a8ff4dc7fd297e5761b38f5bb7a1cf8d0df153ae",
+      "vbmeta.img": "2b47eb0753a697339393d5f966d3022b0e04b85adac8d5534007da5e9842a864",
+      "vendor_boot.img": "06573267bd2cf81fb415829d98eac515c4f694bcfe065728082f99ae2dda1fc9",
+      "p3s.json": "5d48b4768e14f592fa61aa423667dd96d0574e68513aba3790d2941740320940",
+      "SHA256SUMS": "cd5845849b3244f007e3b35fc096662dfcf6924af36e4b273af99271b855081e",
+      "Alpha-FloppyKernel-5.10-SM-G998B-for-20270101.zip": "a74edb4c7810660c3eb4b240cdf390471abbe661d5c38d429dcc5466f413cc86",
+      "Restore-Kernel-5.4-SM-G998B-20270101.zip": "f3a27b2fb9758441101b282f72dd8524a2f6bb6ba173075c1549899746567100"
+    },
+    "changelog": "Evolution X 12.5 · Android 17 · SM-G998B · 20270101\nGoogle apps included · Android security patch 2026-12-01\n\n• Switches from public Android test keys to this project's private release keys.\n• Checks the signature in Evolution X Recovery before installation.\n• Updates the display driver interface to switch panel geometry before changing resolution.\n• Applies fingerprint device permissions even if the driver starts late.\n\nThe December Updater cannot verify this ZIP. A migration that keeps your data is untested. For the recommended clean install, back up off the phone, flash this build's recovery and vbmeta, format data in recovery and sideload the signed ROM. Formatting erases your data. Stop if verification fails. Future signed updates use the new Updater.\n\nThe ROM includes Linux 5.4. The separate Linux 5.10 alpha and restore ZIPs are for this exact build. Boot, FHD+, fingerprint and USB OTG still need phone testing.\n"
+  },
+  "p3sks": {
+    "ota": {
+      "maintainer": "akshaynexus",
+      "currently_maintained": true,
+      "oem": "Samsung",
+      "device": "Galaxy S21 Ultra 5G (Exynos, SM-G998N)",
+      "filename": "EvolutionX-17.0-20270101-p3sks-12.5-Unofficial.zip",
+      "download": "https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270101-p3sks/EvolutionX-17.0-20270101-p3sks-12.5-Unofficial.zip",
+      "timestamp": 1798781268,
+      "sha256": "bb8c0e4c3ced9f1bb2a638ad6ef0538e43d2e55ec5ea79f8bb21341ad1387620",
+      "size": 3076706968,
+      "version": "12.5",
+      "buildtype": "userdebug",
+      "os_sdk_level": 37,
+      "os_patch_level": "2026-12-01",
+      "ota_property_files": "metadata:69:328,metadata.pb:465:206",
+      "github": "https://github.com/akshaynexus/evolutionx-p3s",
+      "mirrors": []
+    },
+    "files": {
+      "EvolutionX-17.0-20270101-p3sks-12.5-Unofficial.zip": "bb8c0e4c3ced9f1bb2a638ad6ef0538e43d2e55ec5ea79f8bb21341ad1387620",
+      "recovery-vbmeta-odin.tar": "9baa87f67c434bf3485e9d983b9e4775ddd285fc0ebc8ce75d76de51f0b89242",
+      "boot.img": "96c040650408c02cfd88f5e39f3311e58125b50f4d4daf517ccf6aa3d6e86d3b",
+      "dtbo.img": "e12b01afa825ca96030d9801f35e35864777292bc1f309a98e35ee6df509cacc",
+      "recovery.img": "472ae11781589440131a67933ac9367ace81d065e097bbe47212ce8ee4871593",
+      "vbmeta.img": "94d4bc6c9cd2e6e208fe85d6c8373ad55ca964efe58812d6a8d2f53eb18bb09e",
+      "vendor_boot.img": "fe3cc6d852433f0f208047dfb887bdd1f83212383bf424c4e0a53b2c36313e2f",
+      "p3sks.json": "9a342c62bcc3ff4fe0dd5dedc84f475650bd496b007ab01cfd4f636aa024f471",
+      "SHA256SUMS": "c0cf7ec548bb2a523015dec1a1f5c5e0cc0245859d945a16e5baa2dd69d937b9",
+      "Alpha-FloppyKernel-5.10-SM-G998N-for-20270101.zip": "0024488edb1c688bf8c6d534a5ac98131a6ab605924ea7eadd1640642b20d0db",
+      "Restore-Kernel-5.4-SM-G998N-20270101.zip": "4996f5b1e8723b268a3b5175ed680c12dc26d61fa96d36b6feb74e05e1e31d5b"
+    },
+    "changelog": "Evolution X 12.5 · Android 17 · SM-G998N · 20270101\nGoogle apps included · Android security patch 2026-12-01\n\n• Switches from public Android test keys to this project's private release keys.\n• Checks the signature in Evolution X Recovery before installation.\n• Updates the display driver interface to switch panel geometry before changing resolution.\n• Applies fingerprint device permissions even if the driver starts late.\n\nThe December Updater cannot verify this ZIP. A migration that keeps your data is untested. For the recommended clean install, back up off the phone, flash this build's recovery and vbmeta, format data in recovery and sideload the signed ROM. Formatting erases your data. Stop if verification fails. Future signed updates use the new Updater.\n\nThe ROM includes Linux 5.4. The separate Linux 5.10 alpha and restore ZIPs are for this exact build. Boot, FHD+, fingerprint and USB OTG still need phone testing.\n"
+  }
+}
