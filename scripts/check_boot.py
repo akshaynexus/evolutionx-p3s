@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check December 29 p3s boot images offline. Never patch, flash or contact a device."""
+"""Check published p3s boot images offline. Never patch, flash or contact a device."""
 
 import argparse
 import gzip
@@ -11,10 +11,16 @@ import tarfile
 import zlib
 
 # Kept in this file so users can download the checker without cloning the repo.
-# tests/test_boot.py compares the pins against the two published checksum lists.
+# tests/test_boot.py compares the pins against the published release records.
 PINS = {
     "p3s": "7a60004feeb9f0be5d956bbd4973c3235fa95df9372236cbaa14bb71469dd2e0",
     "p3sks": "35b4cdf43dc021ddfc3f3e36392421d753e431f962502a4c5062148a84e4a81c",
+}
+# The current privately signed release.
+SIGNED_DAY = "20270102"
+SIGNED_PINS = {
+    "p3s": "5cb278042c2b6c680c5309e9352dcdc5e2812234abf4eae94fe18192ca4d601e",
+    "p3sks": "96c040650408c02cfd88f5e39f3311e58125b50f4d4daf517ccf6aa3d6e86d3b",
 }
 BOOT_SIZE = 64 * 1024 * 1024
 PAGE = 4096
@@ -66,13 +72,17 @@ def boot_parts(image):
 
 
 def check(variant, original, patched=None):
-    if hashlib.sha256(original).hexdigest() != PINS[variant]:
-        raise ValueError(f"Wrong original for {variant} (December 29). Check model, release and SHA-256")
+    """Return the release date of a recognised original."""
+    digest = hashlib.sha256(original).hexdigest()
+    day = next((day for day, pins in (("20261229", PINS), (SIGNED_DAY, SIGNED_PINS))
+                if pins[variant] == digest), None)
+    if not day:
+        raise ValueError(f"Wrong original for {variant}. Check model, release and SHA-256")
     kernel, ramdisk = boot_parts(original)
     if not dict(ramdisk_files(ramdisk)).get("init"):
         raise ValueError("Missing boot ramdisk init")
     if patched is None:
-        return
+        return day
     new_kernel, new_ramdisk = boot_parts(patched)
     if new_kernel != kernel or patched[16:PAGE] != original[16:PAGE]:
         raise ValueError("Unexpected kernel or boot parameters. Stop and recheck the source image")
@@ -81,6 +91,7 @@ def check(variant, original, patched=None):
     if (new_ramdisk == ramdisk or not files.get("init") or not files.get("overlay.d/sbin/magisk.xz")
             or b"RECOVERYMODE=false" not in config or b"VENDORBOOT=true" in config):
         raise ValueError("Missing or unexpected Magisk boot ramdisk. Check image and Recovery Mode")
+    return day
 
 
 def make_tar(path, image):
@@ -111,13 +122,13 @@ def main():
     try:
         original = read_image(args.original)
         patched = read_image(args.patched) if args.patched else None
-        check(args.variant, original, patched)
+        day = check(args.variant, original, patched)
         kind = "magisk" if args.patched else "original"
         image = patched if args.patched else original
         print(f"{hashlib.sha256(image).hexdigest()}  {args.patched or args.original}")
-        print(f"{args.variant} 20261229 {kind} structure checked. This cannot prove authenticity or bootability.")
+        print(f"{args.variant} {day} {kind} structure checked. This cannot prove authenticity or bootability.")
         if args.odin:
-            make_tar(Path(f"{args.variant}-20261229-{kind}-boot.tar"), image)
+            make_tar(Path(f"{args.variant}-{day}-{kind}-boot.tar"), image)
     except (OSError, EOFError, ValueError, tarfile.TarError, zlib.error) as exc:
         cli.error(str(exc))
 

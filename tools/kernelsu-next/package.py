@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
-"""Build private, BOOT-only test and restore files for the exact December 29 ROMs."""
+"""Build BOOT-only KernelSU Next and restore files for an exact, published ROM.
+
+Without --keys this packages the December 29 test-key ROM. With --keys it packages
+the privately signed release recorded in ota/signed.json.
+"""
 
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -50,7 +55,7 @@ def validate_kernel(boot, candidate):
             "Expected an uncompressed ARM64 Image")
 
 
-def repack(original, kernel, variant, target, avb):
+def repack(original, kernel, variant, target, avb, tag="test-keys"):
     """Keep the release header, command line and compressed ramdisk. Recreate its native footer."""
     _, ramdisk = check_boot.boot_parts(original)
     header = bytearray(original[:check_boot.PAGE])
@@ -60,12 +65,12 @@ def repack(original, kernel, variant, target, avb):
         for payload in (kernel, ramdisk):
             out.write(payload)
             out.write(bytes(-len(payload) % check_boot.PAGE))
-    # These public test ROMs use an unsigned BOOT hash footer and separate vbmeta.
+    # These ROMs use an unsigned BOOT hash footer and separate vbmeta.
     # Require byte-for-byte reproduction with the original kernel before using a different one.
     offset, length = struct.unpack_from(">QQ", original, len(original) - 44)
     require(original[-64:-60] == b"AVBf" and original[offset:offset + 4] == b"AVB0"
             and offset + length <= len(original) - 64, "Expected the release AVB footer")
-    fingerprint = re.search(rb"samsung/lineage_" + variant.encode() + rb"/p3s:17/[\w./:-]+test-keys",
+    fingerprint = re.search(rb"samsung/lineage_" + variant.encode() + rb"/p3s:17/[\w./:-]+" + tag.encode(),
                             original[offset:offset + length])
     require(fingerprint, "Missing variant-specific boot fingerprint")
     subprocess.run([avb, "add_hash_footer", "--image", target, "--partition_name", "boot",
@@ -88,7 +93,7 @@ def block_check(name, data, reason):
             f' || abort("E3005: {reason}");')
 
 
-def updater_script(variant, source, target, companions):
+def updater_script(variant, source, target, companions, day="20261229"):
     model, bl = MODELS[variant]
     check_model = f'getprop("ro.boot.em.model") == "{model}"'
     if variant == "p3s":
@@ -99,7 +104,7 @@ def updater_script(variant, source, target, companions):
         f'getprop("ro.boot.bootloader") == "{bl}" || abort("E3003: Firmware mismatch");',
         block_check("boot", source, "Wrong starting BOOT"),
         *(block_check(name, data, f"Unexpected {name}") for name, data in companions.items()),
-        f'ui_print("Verified {model} 20261229. Updating BOOT only.");',
+        f'ui_print("Verified {model} {day}. Updating BOOT only.");',
         'package_extract_file("boot.img", "/dev/block/by-name/boot") || abort("E3006: BOOT write failed");',
         block_check("boot", target, "BOOT read-back failed"),
         'ui_print("BOOT read-back matched.");',
@@ -107,8 +112,8 @@ def updater_script(variant, source, target, companions):
     return "\n".join(checks) + "\n"
 
 
-def build_zip(dest, scratch, variant, binary, source, target, companions, tools, cert, key):
-    script = updater_script(variant, source, target, companions)
+def build_zip(dest, scratch, variant, binary, source, target, companions, tools, cert, key, day="20261229"):
+    script = updater_script(variant, source, target, companions, day)
     unsigned = scratch / "unsigned.zip"
     with ZipFile(unsigned, "w", ZIP_DEFLATED, compresslevel=1) as z:
         z.writestr("META-INF/com/android/metadata",
@@ -139,8 +144,7 @@ def simulate(tools, archive, variant, before, after, companions, *, negative):
                   ("", bl, before, "Model mismatch", "missing model"),
                   (model, "unexpected", before, "Firmware mismatch", "wrong bootloader"),
                   (model, bl, after, "Wrong starting BOOT", "already changed"),
-                  (model, bl, before, "Unexpected vendor_boot", "wrong vendor_boot"),
-                  (model, bl, before, "Unexpected dtbo", "wrong dtbo")]
+                  *((model, bl, before, f"Unexpected {name}", f"wrong {name}") for name in companions)]
     for phone, firmware, start, error, label in cases:
         with tempfile.TemporaryDirectory(prefix="p3s-zip-test-") as tmp:
             work = Path(tmp)
@@ -178,16 +182,26 @@ def simulate(tools, archive, variant, before, after, companions, *, negative):
             print(f"Simulator: {label} {'rejected, no changes' if error else 'passed, BOOT only'}", flush=True)
 
 
+def release_inputs(variant, keys, android):
+    """Pinned ROM name, its hashes and the signing identity for one release."""
+    if keys:
+        record = json.loads((ROOT / "ota/signed.json").read_text())[variant]
+        name = record["ota"]["filename"]
+        return name.split("-")[2], name, record["files"], keys.resolve() / "releasekey", "release-keys"
+    day = "20261229"
+    rows = (ROOT / "ota/checksums" / f"v12.5-{day}-{variant}.sha256").read_text().splitlines()
+    pins = {name: checksum for checksum, name in (row.split() for row in rows)}
+    name = f"EvolutionX-17.0-{day}-{variant}-12.5-Unofficial.zip"
+    prefix = android.resolve() / "build/make/target/product/security/testkey"
+    return day, name, pins, prefix, "test-keys"
+
+
 def package(args):
     v = args.variant
-    tag = "v12.5-20261229-" + v
-    pins = {name: checksum for checksum, name in
-            (row.split() for row in (ROOT / "ota/checksums" / (tag + ".sha256")).read_text().splitlines())}
+    day, expected, pins, prefix, tag = release_inputs(v, args.keys, args.android)
     path = args.rom.resolve()
     tools = args.tools.resolve()
-    certs = args.android.resolve() / "build/make/target/product/security"
-    cert, key = certs / "testkey.x509.pem", certs / "testkey.pk8"
-    expected = f"EvolutionX-17.0-20261229-{v}-12.5-Unofficial.zip"
+    cert, key = prefix.with_suffix(".x509.pem"), prefix.with_suffix(".pk8")
     require(path.name == expected and digest(path) == pins[expected], "Use the approved ROM for this variant")
     require(not args.output.exists() and not args.output.is_symlink(), "Choose a fresh output folder")
     symvers = args.kernel / "Module.symvers"
@@ -195,45 +209,51 @@ def package(args):
     candidate = (args.kernel / "Image").read_bytes()
     with ZipFile(path) as ota:
         boot = ota.read("boot.img")
-        check_boot.check(v, boot)
-        companions = {name: ota.read(name + ".img") for name in ("vendor_boot", "dtbo")}
+        require(check_boot.check(v, boot) == day, "BOOT belongs to another release")
+        # A signed package also names its recovery, which alone can tell the
+        # private-key release from a test-key ROM with the same partitions.
+        names = ("vendor_boot", "dtbo", "recovery") if args.keys else ("vendor_boot", "dtbo")
+        companions = {name: ota.read(name + ".img") for name in names}
         binary = ota.read(UPDATER + "update-binary")
         require(ssl.PEM_cert_to_DER_cert(ota.read(CERT).decode()) == ssl.PEM_cert_to_DER_cert(cert.read_text()),
-                "Release does not use the expected Android test certificate")
+                "Release does not use the expected certificate")
+    subprocess.run([tools / "check_ota_package_signature", cert, path], check=True)
     validate_kernel(boot, candidate)
-    # These exact historical ZIPs were hash-pinned above. The international set
-    # has old unindexed files. Never allow those in a newly generated release.
-    check_modules.verify(path, symvers, tools / "fsck.erofs", candidate=candidate, historical=(v == "p3s"))
+    # These exact historical ZIPs were hash-pinned above. The December international
+    # set has old unindexed files. Never allow those in a newer release.
+    check_modules.verify(path, symvers, tools / "fsck.erofs", candidate=candidate,
+                         historical=(v == "p3s" and day == "20261229"))
     with tempfile.TemporaryDirectory(dir=args.output.parent.resolve()) as tmp:
         scratch = Path(tmp)
         output = scratch / "result"
         output.mkdir(mode=0o700)
         stock, _ = check_boot.boot_parts(boot)
-        require(repack(boot, stock, v, scratch / "boot.img", tools / "avbtool") == boot,
+        require(repack(boot, stock, v, scratch / "boot.img", tools / "avbtool", tag) == boot,
                 "Original BOOT was not reproduced exactly")
-        new = repack(boot, candidate, v, output / "boot.img", tools / "avbtool")
+        new = repack(boot, candidate, v, output / "boot.img", tools / "avbtool", tag)
         require(new != boot, "No change to BOOT")
         (output / "original-boot.img").write_bytes(boot)
         for purpose, before, after in (("kernelsu-next", boot, new), ("restore", new, boot)):
-            stem = f"{v}-20261229-{purpose}"
+            stem = f"{v}-{day}-{purpose}"
             check_boot.make_tar(output / (stem + "-boot.tar"), after)
             archive = output / (stem + ".zip")
-            build_zip(archive, scratch, v, binary, before, after, companions, tools, cert, key)
+            build_zip(archive, scratch, v, binary, before, after, companions, tools, cert, key, day)
             simulate(tools, archive, v, before, after, companions, negative=purpose == "kernelsu-next")
         sums = "".join(f"{digest(p)}  {p.name}\n" for p in sorted(output.iterdir()))
         (output / "SHA256SUMS").write_text(sums)
         output.rename(args.output)
-    print(f"{v} private test files created. No hardware test, flash or upload.")
+    print(f"{v} {day} files created. No hardware test, flash or upload.")
 
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("variant", choices=MODELS)
-    cli.add_argument("rom", type=Path, help="Local December 29 public ROM ZIP")
+    cli.add_argument("rom", type=Path, help="Local published ROM ZIP")
     cli.add_argument("kernel", type=Path, help="Private output of check.sh kernel")
     cli.add_argument("output", type=Path, help="New private directory outside release staging")
     cli.add_argument("--android", type=Path, required=True, help="Synced cnb tree")
     cli.add_argument("--tools", type=Path, required=True, help="Android host/linux-x86/bin")
+    cli.add_argument("--keys", type=Path, help="Private signing directory, for the signed release")
     os.umask(0o077)
     package(cli.parse_args())
 

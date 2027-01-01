@@ -4,6 +4,7 @@ import { createWorker } from "../ota/worker.mjs";
 import { MODELS } from "../ota/downloads.mjs";
 import { countFile } from "../ota/statistics.mjs";
 import signed from "../ota/signed.json" with { type: "json" };
+import kernels from "../ota/kernelsu-signed.json" with { type: "json" };
 
 const host = "https://evolutionx.appaiproxy.com/";
 const sha256 = "09".repeat(32);
@@ -145,5 +146,28 @@ for (const variant of Object.keys(MODELS)) {
     for (const [name, digest] of Object.entries(files)) {
       assert.equal((await setup(signed, digest).fetch(new URL(name, ota.download), { method: "HEAD" })).status, 200);
     }
+  });
+}
+
+for (const variant of Object.keys(MODELS)) {
+  const { model } = MODELS[variant];
+  test(`${model} offers KernelSU Next only for the signed ROM it was packaged from`, async () => {
+    const { ota } = signed[variant];
+    const { rom, folder, files } = kernels[variant];
+    assert.equal(rom, ota.sha256);
+    assert.equal(folder, new URL("kernelsu-next", ota.download).pathname.slice(1));
+    const day = ota.filename.match(/-(\d{8})-/)[1];
+    const page = await (await setup(signed).fetch(variant)).text();
+    for (const name of [`${model}-${day}-KernelSU-Next.zip`, `${model}-${day}-restore-boot.zip`, "SHA256SUMS"]) {
+      assert.ok(files[name], name);
+      assert.ok(page.includes(`${host}${folder}/${name}`), name);
+    }
+    assert.match(page, /href="#kernelsu"/);
+    for (const [name, digest] of Object.entries(files)) {
+      assert.equal((await setup(signed, digest).fetch(`${folder}/${name}`, { method: "HEAD" })).status, 200, name);
+      assert.equal((await setup(signed, "ff".repeat(32)).fetch(`${folder}/${name}`, { method: "HEAD" })).status, 404, name);
+    }
+    const other = await (await setup({ [variant]: release(variant) }).fetch(variant)).text();
+    assert.doesNotMatch(other, /href="#kernelsu"|kernelsu-next\//);
   });
 }

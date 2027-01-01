@@ -1,6 +1,7 @@
 import { icon } from "./icons.mjs";
 import experimental from "./experimental.json" with { type: "json" };
 import kernels from "./kernelsu.json" with { type: "json" };
+import signedKernels from "./kernelsu-signed.json" with { type: "json" };
 
 const XDA = "https://xdaforums.com/t/rom-17-unofficial-p3s-evolution-x-12-5-for-samsung-galaxy-s21-ultra-5g-exynos.4815060/";
 const PROJECT = "https://github.com/akshaynexus/evolutionx-p3s";
@@ -146,11 +147,13 @@ function highlights(notes) {
 
 // Keep the two file sets separate even though Android reports p3s on both phones.
 function rootGuide(variant, release) {
-  // These procedures are specific to the two releases whose images we inspected.
-  if (!release.inspected) return "";
+  // These procedures are specific to releases whose images we packaged.
+  if (!release.root) return "";
+  const { day, record } = release.root;
+  const signed = !!release.signed;
   const check = "check_boot.py " + variant + " boot.img";
   const patched = check + " --patched magisk-patched.img";
-  const archive = variant + "-20261229-magisk-boot.tar";
+  const archive = variant + "-" + day + "-magisk-boot.tar";
   const computers = choice("root-platform", "Magisk installation computer",
     [["root-windows", "Windows · Odin"], ["root-linux", "Linux · Heimdall"]]);
   const patchPhone = `<ol>
@@ -181,25 +184,28 @@ function rootGuide(variant, release) {
     </div>
     <p>Leave recovery, vendor_boot and vbmeta alone. After a successful flash hold Volume Down + Power until the display goes black, then release both buttons to boot.</p>
   </div>`;
-  const bootSet = MODELS[variant].model + "-20261229";
+  const bootSet = MODELS[variant].model + "-" + day;
   const options = { files: release.files + "kernelsu-next/" };
-  const ksuFiles = `<p class="notice">${icon("info", 18)}<span><strong>Untested · ${MODELS[variant].label} only</strong><br>Optional BOOT update for the December 29 ROM. Skip it for normal installs. Start with a working unmodified ROM and save the restore ZIP first.</span></p>
+  const ksuFiles = `<p class="notice">${icon("info", 18)}<span><strong>Untested · ${MODELS[variant].label} only</strong><br>Optional BOOT update for the ${release.date} ROM. Skip it for normal installs. Start with a working unmodified ROM${signed ? " (restore 5.4 first if you tried the 5.10 alpha)" : ""} and save the restore ZIP first.</span></p>
     ${file(options, bootSet + "-KernelSU-Next.zip", "Install · Recovery ZIP")}
     ${file(options, bootSet + "-restore-boot.zip", "Restore · Recovery ZIP")}
     ${file(options, "SHA256SUMS", "KernelSU checksums")}
-    <p>Keep these files in a separate folder. Verify both ZIPs against this SHA-256 list. The ZIPs use public test keys.</p>
-    <p><a href="#ksu-install">Install steps</a> · <a href="${options.files}README.txt">Readme</a>${release.mirror ? ` · <a href="https://sourceforge.net/projects/evolutionx-p3s/files/${kernels[variant].folder}/">SourceForge ${icon("external", 15)}</a>` : ""}</p>`;
-  const ksuSource = `<p><a href="https://github.com/KernelSU-Next/KernelSU-Next#compatibility">KernelSU Next requires a built-in driver</a> on Linux 5.4.305. Build the kernel once, then package it with the original ramdisk for this model. Android stays unchanged.</p>
+    <p>Keep these files in a separate folder. Verify both ZIPs against this SHA-256 list. The ZIPs use ${signed ? "this project's private release key" : "public test keys"}.</p>
+    <p><a href="#ksu-install">Install steps</a> · <a href="${options.files}README.txt">Readme</a>${release.mirror ? ` · <a href="https://sourceforge.net/projects/evolutionx-p3s/files/${record.folder}/">SourceForge ${icon("external", 15)}</a>` : ""}</p>`;
+  const ksuSource = signed
+    ? `<p>The <a href="${PROJECT}/blob/main/docs/KERNELSU.md">build guide</a> covers the Linux 5.4.305 KernelSU kernel. Packaging recovery ZIPs for this release needs the project’s private release key.</p>
+    ${command("kernel-check", 'EVO_ROOT="$HOME/builds/evox-cnb" bash tools/kernelsu-next/check.sh kernel out/ksu-kernel')}`
+    : `<p><a href="https://github.com/KernelSU-Next/KernelSU-Next#compatibility">KernelSU Next requires a built-in driver</a> on Linux 5.4.305. Build the kernel once, then package it with the original ramdisk for this model. Android stays unchanged.</p>
     <p>For developers on Linux. Start in the <a href="${PROJECT}">build scripts checkout</a> with a synced cnb tree, Python 3.11+, Bubblewrap, Android host tools and the <a href="#verify">verified ROM ZIP</a> in Downloads. Use fresh, private output folders.</p>
     ${command("kernel-check", 'EVO_ROOT="$HOME/builds/evox-cnb" bash tools/kernelsu-next/check.sh kernel out/ksu-kernel')}
     <p>Set the Android source and host tools paths to your own. Use the matching ZIP for <b>${MODELS[variant].label}</b> only.</p>
     ${command("kernel-build", 'python3 -B tools/kernelsu-next/package.py ' + variant + ' "$HOME/Downloads/' + release.filename + '" out/ksu-kernel out/ksu-' + variant + ' --android "$HOME/builds/evox-cnb" --tools "$HOME/evox-out/host/linux-x86/bin"')}
     <p>Keep local builds and their own restore files separate from the published set. The commands here use the public filenames. Stop on any failed check. A raw kernel Image, a generic GKI image or a One UI kernel can leave the phone unable to boot.</p>`;
-  const ksuInstall = `<p>Remove other root methods and confirm a working December 29 install. Check <a href="#download-mode">${MODELS[variant].label}</a>, bootloader <b>${MODELS[variant].firmware}</b> and modem <b>${MODELS[variant].cp}</b>. Back up off-device. Do not combine with Magisk.</p>
+  const ksuInstall = `<p>Remove other root methods and confirm a working ${release.date} install. Check <a href="#download-mode">${MODELS[variant].label}</a>, bootloader <b>${MODELS[variant].firmware}</b> and modem <b>${MODELS[variant].cp}</b>. Back up off-device. Do not combine with Magisk.</p>
     <p>Download both <a href="#kernelsu">recovery ZIPs and the separate checksum list</a>. In that folder compare SHA-256 using <code>Get-FileHash *.zip -Algorithm SHA256 | Format-List</code> in PowerShell or <code>sha256sum -c --ignore-missing SHA256SUMS</code> on Linux. Check both filenames and stop on any mismatch.</p>
     <p>In matching Evolution X Recovery choose Apply update → Apply from ADB. Connect only this phone. To install the new kernel run</p>
     ${command("kernel-sideload", "adb sideload " + bootSet + "-KernelSU-Next.zip")}
-    <p>The ZIP checks the model, bootloader and original BOOT, vendor_boot and dtbo partitions, then writes only BOOT. Stop on any error or signature warning. Reboot after recovery reports success.</p>
+    <p>The ZIP checks the model, bootloader and original BOOT, vendor_boot${signed ? ", dtbo and recovery" : " and dtbo"} partitions, then writes only BOOT. Stop on any error or signature warning. Reboot after recovery reports success.</p>
     <p>To undo this exact update, repeat the recovery procedure with the <a href="#rollback">restore ZIP</a>.</p>
     ${command("kernel-restore", "adb sideload " + bootSet + "-restore-boot.zip")}`;
   const direct = `<p class="notice">${icon("info", 18)}<span><strong>Advanced · ${MODELS[variant].label}</strong><br>Direct BOOT writes skip the recovery checks. Only use these after independently verifying all the same prerequisites. Never override a rejected ZIP.</span></p>
@@ -235,7 +241,7 @@ function rootGuide(variant, release) {
         ${disclosure("ksu-manager", "check", "3. Verify the Manager", `<p>After a successful boot, install the standard <a href="https://github.com/KernelSU-Next/KernelSU-Next/releases/tag/v3.4.2">KernelSU Next v3.4.2 Manager</a> (build 33355). Its signing certificate matches the pinned kernel. The app alone cannot root the standard ROM.</p><p>If Manager says Unsupported, stop and <a href="#rollback">restore the original BOOT</a>. Otherwise confirm that the driver is active and <code>adb shell getenforce</code> returns Enforcing. Test permissions, calls, data, camera and fingerprint again after a reboot.</p>`)}
         ${disclosure("ksu-direct", "phone", "Odin TARs and raw boot image", direct)}
         ${disclosure("ksu-build", "folder", "Build from source", ksuSource)}
-        ${disclosure("ksu-compatibility", "info", "Kernel and module checks", `<p>The kernel links with the same release suffix and exported symbol versions. All 284 indexed vendor modules passed host checks. The international ZIP also contains older unindexed files. Actual module loading needs a phone test. See the <a href="${PROJECT}/blob/main/docs/KERNELSU.md">build and rollback guide</a> for exact hashes. This guide does not cover <a href="https://github.com/xfwdrev/android_kernel_samsung_ex2100/releases/tag/v7.1">Chiclet v7.1</a> or other <a href="https://github.com/FlopKernel-Series/flop_exynos2100_kernel/releases">FloppyKernel releases</a>. A BOOT-only restore cannot undo changes to vendor_boot or DTBO.</p>`)}
+        ${disclosure("ksu-compatibility", "info", "Kernel and module checks", `<p>The kernel links with the same release suffix and exported symbol versions. All 284 indexed vendor modules passed host checks.${signed ? "" : " The international ZIP also contains older unindexed files."} Actual module loading needs a phone test. See the <a href="${PROJECT}/blob/main/docs/KERNELSU.md">build and rollback guide</a>. This guide does not cover <a href="https://github.com/xfwdrev/android_kernel_samsung_ex2100/releases/tag/v7.1">Chiclet v7.1</a> or other <a href="https://github.com/FlopKernel-Series/flop_exynos2100_kernel/releases">FloppyKernel releases</a>. A BOOT-only restore cannot undo changes to vendor_boot or DTBO.</p>`)}
       </section>
     </div>
     <p class="root-risk">${icon("info", 20)}<span><strong>Back up off the phone.</strong> Save the original boot image, recovery, ROM and stock firmware. Check <a href="#rollback">how to undo root</a> before flashing. Root may erase data, permanently trip Knox or break payments. <a href="https://wiki.evolution-x.org/installing-evolution-x">Evolution X does not support root.</a></span></p>
@@ -390,7 +396,7 @@ function downloads(variant, release) {
     <p class="intro">${release.signed ? "Use these recovery files for a first install or to switch from the December builds. Future updates arrive through the signed Updater." : "Use the verified ROM ZIP alone for a normal update."}</p>
     ${disclosure("recovery", "folder", "Recovery files", extras, true)}
     ${images}
-    ${release.inspected ? `<a class="optional-link" href="#kernelsu">${icon("shield", 21)}KernelSU Next<span>Optional root</span>${icon("arrow", 18)}</a>` : ""}
+    ${release.root ? `<a class="optional-link" href="#kernelsu">${icon("shield", 21)}KernelSU Next<span>Optional root</span>${icon("arrow", 18)}</a>` : ""}
     <a class="action-link" href="#guide" data-method="install">First install guide ${icon("arrow", 19)}</a>
   </section>
   ${release.inspected ? testingStatus(variant) : ""}
@@ -494,10 +500,11 @@ function guide(variant, release) {
 function documentation(variant, release) {
   const model = MODELS[variant].label;
   const inspected = release.inspected;
-  const rollback = inspected ? `<p>Before updating, uninstall root and confirm a normal unmodified boot. A full OTA rewrites BOOT. Never reuse a patched image on a newer build.</p>
+  const { root } = release;
+  const rollback = root ? `<p>Before updating, uninstall root and confirm a normal unmodified boot. A full OTA rewrites BOOT. Never reuse a patched image on a newer build.</p>
     <p><b>Only BOOT changed?</b> For this exact custom ROM, recheck your original boot.img against the checksum list. If Magisk still opens, try its complete uninstall first.</p>
-    <p><b>KernelSU Next</b> · Use the <a href="#kernelsu">matching restore ZIP</a> with Apply update → Apply from ADB in Evolution X Recovery. Run <code>adb sideload ${MODELS[variant].model}-20261229-restore-boot.zip</code> only on that exact test kernel. Stop on any error.</p>
-    <p><b>Odin</b> · Magisk’s rollback archive is <code>${variant}-20261229-original-boot.tar</code>. For KernelSU use <a href="#ksu-direct">${MODELS[variant].model}-20261229-restore-boot.tar</a>. Verify the original BOOT, then use only the matching archive in AP. Leave Auto Reboot and Re-Partition off. Wait for PASS.</p>
+    <p><b>KernelSU Next</b> · Use the <a href="#kernelsu">matching restore ZIP</a> with Apply update → Apply from ADB in Evolution X Recovery. Run <code>adb sideload ${MODELS[variant].model}-${root?.day}-restore-boot.zip</code> only on that exact test kernel. Stop on any error.</p>
+    <p><b>Odin</b> · Magisk’s rollback archive is <code>${variant}-${root?.day}-original-boot.tar</code>. For KernelSU use <a href="#ksu-direct">${MODELS[variant].model}-${root?.day}-restore-boot.tar</a>. Verify the original BOOT, then use only the matching archive in AP. Leave Auto Reboot and Re-Partition off. Wait for PASS.</p>
     <p><b>Heimdall</b> · Verify BOOT maps to boot.img. Use the <a href="#images">original boot.img</a> from this ROM. In a fresh session use <code>heimdall flash --BOOT boot.img --no-reboot</code>. Add <code>--resume</code> after flash only when continuing the same session after a PIT read with <code>--no-reboot</code>.</p>
     <p>Boot-only rollback is untested. If kernel modules also changed, use the complete matching original ROM in recovery. Never substitute an individual stock partition.</p>`
     : `<p>Remove root and return to a working unmodified installation before updating. Use the matching recovery and signed ROM for your exact model. Keep the original files off the phone.</p>`;
@@ -512,7 +519,7 @@ function documentation(variant, release) {
       ${disclosure("updater", "update", "Updates and backups", `<p>Save your files, authenticator codes and complete matching Samsung firmware off the phone. Unlocking and formatting wipe data. Never restore another phone’s EFS.</p><p>${variant === "p3s" && ["2026-12-28", "2026-12-29"].includes(release.date)
         ? "December 24 and 26 users need a one-time manual update through recovery. From December 28, check Settings → System → System updates."
         : "Use the first install procedure when coming from One UI or a different ROM."} This project uses its own unofficial update channel. <a href="#guide">Go to installation</a>.</p>`)}
-      ${inspected ? disclosure("root-basics", "shield", "Root options", `<p>Both public builds are unrooted. <a href="#magisk">Magisk</a> patches your matching boot image on the same phone. <a href="#kernelsu">KernelSU Next</a> offers an optional BOOT-only recovery ZIP with a matching restore ZIP. Neither is validated on hardware. Use only one method and prepare for data loss.</p>`) : ""}
+      ${root ? disclosure("root-basics", "shield", "Root options", `<p>Both public builds are unrooted. <a href="#magisk">Magisk</a> patches your matching boot image on the same phone. <a href="#kernelsu">KernelSU Next</a> offers an optional BOOT-only recovery ZIP with a matching restore ZIP. Neither is validated on hardware. Use only one method and prepare for data loss.</p>`) : ""}
     </section>
     <section class="panel" aria-labelledby="support-title">
       <h2 id="support-title">Help & recovery</h2>
@@ -559,6 +566,11 @@ function unavailable(variant, error, archive) {
 
 export function downloadPage(variant, entry, notes, status, { signed, archive }) {
   const release = entry && { ...releaseForPage(variant, entry, notes), signed, archive };
+  // Root files exist only for the exact ROM they were packaged from.
+  const record = release && (signed ? signedKernels : kernels)[variant];
+  if (record && (signed ? record.rom === release.sha256 : release.inspected)) {
+    release.root = { record, day: release.date.replaceAll("-", "") };
+  }
   const { model, name } = MODELS[variant];
   return `<!doctype html>
 <html lang="en">
@@ -581,7 +593,7 @@ export function downloadPage(variant, entry, notes, status, { signed, archive })
   ${header(!!release)}
   <main id="main">
     ${hero(variant, archive)}
-    ${navigation(release?.inspected, !!release)}
+    ${navigation(!!release?.root, !!release)}
     ${release ? downloads(variant, release) + guide(variant, release)
       + rootGuide(variant, release) + documentation(variant, release)
       : `<div id="downloads" data-view class="panels">${unavailable(variant, status !== 200, archive)}</div>`}

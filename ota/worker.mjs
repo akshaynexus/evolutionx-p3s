@@ -2,10 +2,11 @@ import { downloadPage, MODELS, releaseDate, SOURCEFORGE } from "./downloads.mjs"
 import experimental from "./experimental.json" with { type: "json" };
 import kernels from "./kernelsu.json" with { type: "json" };
 import signed from "./signed.json" with { type: "json" };
+import signedKernels from "./kernelsu-signed.json" with { type: "json" };
 import { count, countFile, statistics } from "./statistics.mjs";
 
 // Optional BOOT files are explicitly pinned. They never enter either OTA API.
-const optional = new Map([...Object.values(kernels), ...Object.values(experimental)]
+const optional = new Map([...Object.values(kernels), ...Object.values(signedKernels), ...Object.values(experimental)]
   .flatMap(({ folder, files }) => Object.entries(files).map(([name, sha]) => [folder + "/" + name, sha])));
 
 // Experimental ROM ZIPs must keep the name the installed Updater accepts.

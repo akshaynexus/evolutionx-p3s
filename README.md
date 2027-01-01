@@ -4,7 +4,7 @@ Reproducible manifests, forward-ported Android 17 / Evolution X patches, curated
 
 > **Repository boundary:** This repository contains **only** manifests, patches, open-source configs/HAL shims, scripts, and documentation. **No proprietary Samsung blobs, stock FUS firmware, ROM ZIPs, images, `out/` trees, or signing keys are ever committed.**
 
-## Latest downloads · January 1, 2027
+## Latest downloads · January 2, 2027
 
 | Download Mode model | Signed ROM, recovery, vbmeta and install guide |
 | --- | --- |
@@ -13,7 +13,7 @@ Reproducible manifests, forward-ported Android 17 / Evolution X patches, curated
 
 The December builds used publicly available Android test keys. Their Updater cannot verify the new signing key and stays on its existing channel. A migration that preserves data has yet to be tested. We recommend a clean install of the privately signed release. **A clean install erases phone data.** Back up files and authenticator codes off the phone before starting.
 
-Follow the [key migration guide](docs/INSTALL.md#switch-to-the-privately-signed-build). The signed Updater checks a separate feed for future releases. The ROM includes the FHD+ display change, late fingerprint device permissions and Linux 5.4.305. The optional Linux 5.10 alpha and matching 5.4 restore ZIP are on each model’s page. **Both models still need phone testing.**
+Follow the [key migration guide](docs/INSTALL.md#switch-to-the-privately-signed-build). The signed Updater checks a separate feed for future releases. The ROM includes the FHD+ display change, late fingerprint device permissions and Linux 5.4.305. Optional [KernelSU Next](docs/KERNELSU.md#private-key-builds) and the Linux 5.10 alpha, each with a restore ZIP, are on each model’s page. Evolution X Recovery installs ZIPs without a signature check, as upstream does. The Updater still verifies over-the-air updates. **Both models still need phone testing.**
 
 ## Select the Android 17 release
 
