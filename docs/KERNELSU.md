@@ -1,4 +1,17 @@
-# Optional KernelSU Next on the December 29 builds
+# Optional KernelSU Next
+
+## Private-key builds
+
+**Experimental. Not tested on a phone.** These packages are for the unmodified January 2, 2027 ROMs with their own recovery. The [kernel](#which-kernel), Manager version and partition guards match the December packages below. The ZIPs also check that the recovery partition belongs to this release. Restore 5.4 first if you installed the 5.10 alpha.
+
+| Device | Recovery ZIPs | Direct BOOT files | Checksums |
+| --- | --- | --- | --- |
+| SM-G998B | [Install](https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270102-p3s/kernelsu-next/SM-G998B-20270102-KernelSU-Next.zip) · [Restore](https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270102-p3s/kernelsu-next/SM-G998B-20270102-restore-boot.zip) | [Install TAR](https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270102-p3s/kernelsu-next/SM-G998B-20270102-KernelSU-Next-boot.tar) · [Restore TAR](https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270102-p3s/kernelsu-next/SM-G998B-20270102-restore-boot.tar) · [boot.img](https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270102-p3s/kernelsu-next/SM-G998B-20270102-KernelSU-Next-boot.img) | [SHA256SUMS](https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270102-p3s/kernelsu-next/SHA256SUMS) |
+| SM-G998N | [Install](https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270102-p3sks/kernelsu-next/SM-G998N-20270102-KernelSU-Next.zip) · [Restore](https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270102-p3sks/kernelsu-next/SM-G998N-20270102-restore-boot.zip) | [Install TAR](https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270102-p3sks/kernelsu-next/SM-G998N-20270102-KernelSU-Next-boot.tar) · [Restore TAR](https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270102-p3sks/kernelsu-next/SM-G998N-20270102-restore-boot.tar) · [boot.img](https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270102-p3sks/kernelsu-next/SM-G998N-20270102-KernelSU-Next-boot.img) | [SHA256SUMS](https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270102-p3sks/kernelsu-next/SHA256SUMS) |
+
+Sideload the install ZIP for your model in that release’s recovery, then install the [KernelSU Next v3.4.2 Manager](https://github.com/KernelSU-Next/KernelSU-Next/releases/tag/v3.4.2). Sideload the restore ZIP before a system update. The steps and warnings in the sections below apply, with the January 2 filenames.
+
+## December 29 builds
 
 **Experimental. These optional root packages still need phone testing.** The main ROM and OTA channel stay unrooted. These optional files replace only BOOT. Android and its installed modules stay in place. The [Korean Beta boot report](HARDWARE_STATUS.md#december-29-releases) covers the regular ROM. The checksummed README files in the optional BOOT archives describe launch-day testing.
 

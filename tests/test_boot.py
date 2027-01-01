@@ -2,6 +2,7 @@
 
 import gzip
 import hashlib
+import json
 from pathlib import Path
 import struct
 import tarfile
@@ -45,12 +46,18 @@ class BootTests(unittest.TestCase):
         for variant, digest in boot.PINS.items():
             pin = root / "ota/checksums" / f"v12.5-20261229-{variant}.sha256"
             self.assertIn(digest + "  boot.img", pin.read_text().splitlines())
+        signed = json.loads((root / "ota/signed.json").read_text())
+        self.assertEqual({r["ota"]["filename"].split("-")[2] for r in signed.values()}, {boot.SIGNED_DAY})
+        self.assertEqual(boot.SIGNED_PINS, {v: r["files"]["boot.img"] for v, r in signed.items()})
 
     def test_same_build_and_matching_ramdisk(self):
         original = image()
         with patch.dict(boot.PINS, p3s=hashlib.sha256(original).hexdigest()):
-            boot.check("p3s", original)
+            self.assertEqual(boot.check("p3s", original), "20261229")
             boot.check("p3s", original, image(extra=self.markers))
+            with patch.dict(boot.SIGNED_PINS, p3s=hashlib.sha256(original).hexdigest()), \
+                    patch.dict(boot.PINS, p3s="0" * 64):
+                self.assertEqual(boot.check("p3s", original, image(extra=self.markers)), boot.SIGNED_DAY)
             with self.assertRaisesRegex(ValueError, "Wrong original"):
                 boot.check("p3sks", original)
             modified = image(extra=self.markers)

@@ -7,6 +7,7 @@ import { randomBytes, scryptSync } from "node:crypto";
 import worker from "../ota/worker.mjs";
 import kernels from "../ota/kernelsu.json" with { type: "json" };
 import signed from "../ota/signed.json" with { type: "json" };
+import signedKernels from "../ota/kernelsu-signed.json" with { type: "json" };
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
@@ -157,8 +158,11 @@ test("new visitors get signed files and can visit the matching December archive 
     assert.match(await page.locator("#migration-warning").innerText(), /format data/i);
     for (const link of await page.locator("a[download]").all()) {
       const href = await link.getAttribute("href");
-      assert.ok(href.startsWith(new URL(".", record.ota.download).href));
-      assert.ok(Object.hasOwn(record.files, href.split("/").at(-1)));
+      const folder = new URL(".", record.ota.download).href;
+      assert.ok(href.startsWith(folder));
+      const name = href.slice(folder.length);
+      const root = name.replace(/^kernelsu-next\//, "");
+      assert.ok(Object.hasOwn(root === name ? record.files : signedKernels[variant].files, root), name);
     }
     await page.locator("#alpha-guide summary").click();
     await checkLayout(page);

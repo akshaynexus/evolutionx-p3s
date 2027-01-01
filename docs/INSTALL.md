@@ -2,15 +2,17 @@
 
 ## Switch to the privately signed build
 
-The January 1, 2027 builds replace the public Android test keys. The December Updater rejects the new signer before starting recovery. Changing recovery alone cannot change the keys trusted by that Updater. The December feeds remain separate.
+The January 2, 2027 builds replace the public Android test keys. The December Updater rejects the new signer before starting recovery. Changing recovery alone cannot change the keys trusted by that Updater. The December feeds remain separate.
 
 Changing keys does not itself erase data. Keeping data across this change of platform, app and module keys has yet to be tested on either phone. We recommend a clean install if you choose to switch. **Formatting erases your data.** Boot, display switching, fingerprint and USB OTG still need phone testing.
 
 1. Back up personal files and authenticator codes off the phone. Keep matching stock firmware available. Check Product Name in Samsung Download Mode and confirm the [firmware for your model](#pick-your-phone).
 2. Open the signed guide for [Global SM-G998B or SM-G998B/DS](https://evolutionx.appaiproxy.com/p3s) or [Korean SM-G998N](https://evolutionx.appaiproxy.com/p3sks). Select **First install**. Get the full ROM, its recovery and vbmeta, and `SHA256SUMS` from that page. Verify the files against the [published hashes](../ota/signed.json). Keep them separate from December downloads.
-3. Flash the new recovery and vbmeta using the matching Odin TAR or both Heimdall images. Boot directly into that recovery. Select **Factory reset → Format data/factory reset**. Choose **Apply update → Apply from ADB** and sideload the full signed ZIP shown on the page. Stop on any signature, model or firmware error.
+3. Flash the new recovery and vbmeta using the matching Odin TAR or both Heimdall images. Boot directly into that recovery. Select **Factory reset → Format data/factory reset**. Choose **Apply update → Apply from ADB** and sideload the full signed ZIP shown on the page. Stop on any model or firmware error. This recovery does not check ZIP signatures, so compare the SHA-256 before you sideload.
 4. Wait for recovery to report success. Boot with the bundled 5.4 kernel before trying the optional 5.10 alpha. Keep the signed ROM and matching 5.4 restore ZIP on your computer. Use the restore ZIP before updating if you install the alpha.
 5. Once on the private-key release, check **Settings → System → System updates** for future signed releases.
+
+Root is optional. Use the [KernelSU Next packages for this release](KERNELSU.md#private-key-builds), or patch this release’s own `boot.img` with Magisk and check it with [check_boot.py](../scripts/check_boot.py). Neither has been tested on a phone.
 
 ## December 29 archive
 
