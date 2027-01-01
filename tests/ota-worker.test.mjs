@@ -53,7 +53,7 @@ test("one release supplies the Evolution X and LineageOS views, page and notes",
   assert.equal(lineage.files[0].sha256, entry.sha256);
   assert.equal(lineage.files[0].size, size);
   assert.equal(await (await request("/changelogs/p3s.txt")).text(), record.changelog);
-  const html = await (await request("/")).text();
+  const html = await (await request("/archive/p3s")).text();
   assert.ok(html.includes(entry.download) && html.includes(entry.mirrors[0]));
   assert.ok(!html.includes("<script>"));
   const empty = fixture(null);
@@ -70,7 +70,7 @@ test("the Korean feed can be empty or published independently and fails closed o
   const { request } = fixture(record, korea);
   assert.deepEqual((await (await request("/builds/p3sks.json")).json()).response, korea.response);
   assert.equal(await (await request("/changelogs/p3sks.txt")).text(), "Korea");
-  assert.ok((await (await request("/p3sks")).text()).includes("SM-G998N"));
+  assert.ok((await (await request("/archive/p3sks")).text()).includes("SM-G998N"));
   const zip = await request(new URL(download).pathname, {}, "HEAD");
   assert.ok(zip.headers.get("Content-Disposition").includes(koreanName));
   assert.equal((await fixture(korea).request("/builds/p3s.json")).status, 503);
@@ -98,7 +98,7 @@ test("old CDN paths stay valid and SourceForge links follow the archive move", a
   const legacy = { ...old, mirrors: [sf + path] };
   const { request } = fixture({ response: [legacy], changelog: "Old release" });
   const folder = new URL(".", old.mirrors[0]).href;
-  const page = await (await request("/")).text();
+  const page = await (await request("/archive/p3s")).text();
   assert.deepEqual(filesIn(page), new Set([old.download, old.mirrors[0], folder + "SHA256SUMS",
     folder + "recovery-vbmeta-odin.tar", folder + "recovery.img", folder + "vbmeta.img"]));
   assert.match(page, /datetime="2026-12-26"/);
@@ -111,15 +111,15 @@ test("old CDN paths stay valid and SourceForge links follow the archive move", a
 
   const current = release("p3s", "20270101");
   const next = fixture({ response: [current], changelog: "New release" });
-  const updated = await (await next.request("/p3s/")).text();
+  const updated = await (await next.request("/archive/p3s/")).text();
   assert.ok(filesIn(updated).has(current.download) && filesIn(updated).has(current.mirrors[0]));
   assert.ok(updated.includes("New release"));
   assert.doesNotMatch(updated, /20261228|Follow these steps once/);
-  assert.ok(!filesIn(await (await fixture(null).request("/")).text()).size);
+  assert.ok(!filesIn(await (await fixture(null).request("/archive/p3s")).text()).size);
 });
 
 test("model links, first installs, updates and checksums stay on the selected channel", async () => {
-  const empty = await (await fixture().request("/p3sks")).text();
+  const empty = await (await fixture().request("/archive/p3sks")).text();
   assert.match(empty, /data-model="p3sks" aria-current="page"/);
   assert.match(empty, /No public release yet/);
   assert.match(empty, /class="unofficial">Unofficial<\/span> Evolution X/);
@@ -128,7 +128,7 @@ test("model links, first installs, updates and checksums stay on the selected ch
   assert.equal(filesIn(empty).size, 0);
   const korean = release("p3sks", "20270101");
   const { request } = fixture(record, { response: [korean], changelog: "Korean release" });
-  const page = await (await request("/p3sks/")).text();
+  const page = await (await request("/archive/p3sks/")).text();
   const files = filesIn(page);
   assert.equal(files.size, 6);
   assert.ok(files.has(korean.download) && files.has(korean.mirrors[0]));
@@ -137,7 +137,7 @@ test("model links, first installs, updates and checksums stay on the selected ch
     "First install erases your data", "Auto Reboot", "heimdall flash --RECOVERY recovery.img --VBMETA vbmeta.img --no-reboot",
     "sha256sum -c --ignore-missing SHA256SUMS", "Get-FileHash", "Korean release"]) assert.ok(page.includes(expected), expected);
   assert.doesNotMatch(page, /G998BXXSJHZC2|20261228|Ultra Fox|INSTALL\.md/);
-  assert.ok((await (await request("/p3s")).text()).includes("G998BXXSJHZC2"));
+  assert.ok((await (await request("/archive/p3s")).text()).includes("G998BXXSJHZC2"));
 });
 
 test("CDN-only pages offer complete model-specific files without unverified mirrors", async () => {
@@ -145,7 +145,7 @@ test("CDN-only pages offer complete model-specific files without unverified mirr
     const current = { ...release(variant, "20261229"), mirrors: [] };
     const feed = { response: [current] };
     const { request } = variant === "p3s" ? fixture(feed) : fixture(null, feed);
-    const html = await (await request("/" + variant)).text();
+    const html = await (await request("/archive/" + variant)).text();
     const base = new URL(".", current.download).href;
     assert.doesNotMatch(html, /sourceforge/i);
     assert.deepEqual(filesIn(html), new Set([current.download, base + "SHA256SUMS",
@@ -170,7 +170,7 @@ test("verified mirrors retain CDN images and the changelog summary escapes text"
     const current = { ...release(variant, "20261229"), cdn_files: true };
     const feed = { response: [current], changelog: "Release\n• Fixed <b>watts</b>\n• Camera & calls\n• Three\n• Four" };
     const { request } = variant === "p3s" ? fixture(feed) : fixture(null, feed);
-    const html = await (await request("/" + variant)).text();
+    const html = await (await request("/archive/" + variant)).text();
     const base = new URL(".", current.download).href;
     assert.ok(filesIn(html).has(current.mirrors[0]));
     assert.ok(filesIn(html).has(base + "boot.img"));
@@ -218,7 +218,7 @@ test("phone reports never carry over to a different ZIP or a new build", async (
       const other = { ...release(variant, stamp), cdn_files: true, sha256: "cd".repeat(32) };
       const feed = { response: [other] };
       const { request } = variant === "p3s" ? fixture(feed) : fixture(null, feed);
-      const html = await (await request("/" + variant)).text();
+      const html = await (await request("/archive/" + variant)).text();
       assert.ok(html.includes(other.download));
       assert.doesNotMatch(html, /Boot confirmed|Korean Beta|id="testing"|post-90884843|earlier international builds/);
     }
@@ -258,7 +258,7 @@ test("optional BOOT files need their exact route, metadata and matching ROM, nev
       assert.doesNotMatch(data, /kernelsu|restore-boot/i);
     }
     rom.sha256 = "f".repeat(64);
-    assert.doesNotMatch(await (await request("/" + variant)).text(), /KernelSU-Next\.zip|id="nav-root"/);
+    assert.doesNotMatch(await (await request("/archive/" + variant)).text(), /KernelSU-Next\.zip|id="nav-root"/);
   }
 });
 
@@ -305,10 +305,15 @@ test("December 29 labels both unofficial builds and selects a model-appropriate 
   const records = ["p3s", "p3sks"].map(v => ({ response: [release(v, "20261229")] }));
   const { request } = fixture(...records);
   for (const [model, record, method] of [["p3s", records[0], "update"], ["p3sks", records[1], "install"]]) {
-    const result = await request("/" + model);
+    const result = await request("/archive/" + model);
     assert.equal(result.status, 200);
     const html = await result.text();
     assert.match(html, /<h3>Unofficial Evolution X 12\.5<\/h3>/);
+    assert.match(html, /<meta name="robots" content="noindex">/);
+    assert.match(html, /Archived release/);
+    assert.match(html, /Download archived ROM/);
+    assert.ok(html.includes(`href="/${model}">get the latest privately signed ROM</a>`));
+    for (const v of ["p3s", "p3sks"]) assert.ok(html.includes(`href="/archive/${v}" data-model="${v}"`));
     assert.ok(html.includes('value="' + method + '" checked'));
     assert.ok(filesIn(html).has(record.response[0].download));
     assert.ok(html.includes("adb sideload " + record.response[0].filename));
@@ -320,7 +325,7 @@ test("December 29 labels both unofficial builds and selects a model-appropriate 
 
 test("the release HTML escapes notes, serves first-party assets and supports HEAD", async () => {
   const { request } = fixture();
-  for (const route of ["/", "/p3s", "/p3s/", "/p3sks", "/p3sks/"]) {
+  for (const route of ["/", "/p3s", "/p3s/", "/p3sks", "/p3sks/", "/archive/p3s", "/archive/p3sks/"]) {
     const head = await request(route, {}, "HEAD");
     assert.equal(head.status, 200);
     assert.equal(head.body, null);
@@ -331,8 +336,8 @@ test("the release HTML escapes notes, serves first-party assets and supports HEA
     assert.match(csp, /script-src 'self'/);
     assert.doesNotMatch(csp, /unsafe-inline/);
   }
-  const html = await (await request("/")).text();
-  assert.match(html, /<title>Unofficial Evolution X · Galaxy S21 Ultra · SM-G998B<\/title>/);
+  const html = await (await request("/archive/p3s")).text();
+  assert.match(html, /<title>Unofficial Evolution X · Galaxy S21 Ultra · SM-G998B · Archive<\/title>/);
   assert.match(html, /class="unofficial">Unofficial<\/span> Evolution X/);
   assert.match(html, /<h3>Unofficial Evolution X 12\.5<\/h3>/);
   assert.match(html, /property="og:title" content="Unofficial Evolution X/);
@@ -354,7 +359,7 @@ test("unreadable, invalid and mixed feeds never produce installation links", asy
     { ...old, mirrors: ["javascript:alert(1)"] }, { ...old, mirrors: release("p3sks", "20270101").mirrors },
     release("p3s", "20270229")]) {
     const { request } = fixture({ response: [bad] });
-    const result = await request("/");
+    const result = await request("/archive/p3s");
     assert.equal(result.status, 503);
     assert.equal(result.headers.get("Cache-Control"), "no-store");
     const html = await result.text();
@@ -363,10 +368,12 @@ test("unreadable, invalid and mixed feeds never produce installation links", asy
     assert.equal((await request("/builds/p3s.json")).status, 503);
   }
   const env = { ROM: { async get() { throw new Error("internal bucket diagnostics"); } } };
-  const result = await worker.fetch(new Request(host + "/p3sks"), env, {});
+  const result = await worker.fetch(new Request(host + "/archive/p3sks"), env, {});
   assert.equal(result.status, 503);
   const page = await result.text();
   assert.match(page, /Try again/);
+  assert.ok(page.includes('class="retry" href="/archive/p3sks"'));
+  assert.equal((await worker.fetch(new Request(host + "/p3sks"), env, {})).status, 200);
   assert.doesNotMatch(page, /internal bucket diagnostics|\.zip/);
   assert.equal((await worker.fetch(new Request(host + "/builds/p3sks.json"), env, {})).body, null);
 });
@@ -472,7 +479,7 @@ test("the experimental channel is opt-in, model-specific and never changes the s
       download: `${host}/${variant}/v12.5-${day}-${variant}/${name}` };
     for (const sha256 of [record.base, "0".repeat(64)]) {
       const ROM = { get: async () => ({ json: async () => ({ response: [{ ...stable, sha256 }], changelog: day }) }) };
-      const page = await (await worker.fetch(new Request(host + "/" + variant), { ROM }, { waitUntil() {} })).text();
+      const page = await (await worker.fetch(new Request(host + "/archive/" + variant), { ROM }, { waitUntil() {} })).text();
       const section = page.match(experimentalSection)?.[0];
       assert.equal(Boolean(section), sha256 === record.base);
       if (section) {
