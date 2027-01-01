@@ -1,0 +1,17 @@
+Give the fingerprint nodes their ownership when they appear late, as they can
+on the Linux 5.10 alpha kernel. The 5.4 kernel is unaffected.
+
+--- a/init/ueventd.exynos2100.rc
++++ b/init/ueventd.exynos2100.rc
+@@ -208,6 +208,11 @@
+ # audio
+ /dev/seiren               0660   system     audio
+
++# A deferred PMIC probe can publish these after init.fingerprint.rc ran.
++# Reuse its ownership and permissions for coldboot and late add events.
++/dev/qbt2000_fd           0660   system     system
++/dev/qbt2000_ipc          0660   system     system
++
+ # TEEGRIS
+ /dev/tzdev                0666   system     system
+ /dev/tziwsock             0666   system     system
