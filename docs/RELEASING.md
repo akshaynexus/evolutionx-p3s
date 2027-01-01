@@ -1,5 +1,7 @@
 # Stable Android 17 releases
 
+For new releases, follow the [private signing and publication procedure](../tools/signing/README.md) after preparing the Android tree. The signed Updater and downloads use `signed/`. The ordinary `release.sh build` and legacy publishing commands below produce test-key builds for the older channel. Keep those files and feeds separate.
+
 The stable server at [evolutionx.appaiproxy.com](https://evolutionx.appaiproxy.com/) serves unofficial Evolution X 12.5 (`cnb`, Android 17, SDK 37). QPR2 development stays in the separate `cnb-q2` tree.
 
 | Phone | Build variant | Samsung product | Default product directory | New SourceForge and R2 prefix |
@@ -59,7 +61,7 @@ Include the [December 24 follow-up checks](HARDWARE_STATUS.md#december-24-follow
 
 ## Publish
 
-The public December builds use Android test keys. These establish signing compatibility with recovery but cannot establish publisher identity. Plan a separately tested transition to controlled release keys. See [Android build signing](https://source.android.com/docs/core/ota/sign_builds). Never disable signature, model or rollback checks.
+The December Updater trusts a public Android test key and rejects the new signer. Keep the channels separate and recommend the [clean install procedure](INSTALL.md#switch-to-the-privately-signed-build) until a data-preserving migration has passed phone testing. See [Android build signing](https://source.android.com/docs/core/ota/sign_builds). Never disable signature, model or rollback checks.
 
 The December 29 international and Korean releases are available on the [CDN](https://evolutionx.appaiproxy.com/) and [SourceForge](https://sourceforge.net/projects/evolutionx-p3s/files/). The [SM-G998N Beta report](HARDWARE_STATUS.md#december-29-releases) confirms boot and routine use at WQHD+. Verify resolution changes on both models before marking the display fix as working on hardware.
 

@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Start one memory-capped build of the unsigned target-files for a variant.
+# Prints the systemd unit and log. The unit keeps running after this returns.
+set -euo pipefail
+variant="${1:?Expected p3s or p3sks}"
+repo="$(cd "$(dirname "$0")/../.." && pwd -P)"
+case "$variant" in
+    p3s) entry=scripts/build.sh ;;
+    p3sks) entry=scripts/build-korean.sh ;;
+    *) echo "Expected p3s or p3sks" >&2; exit 2 ;;
+esac
+w="${SIGNED_WORK:-$HOME/evox-signed}"
+mkdir -p "$w/tmp"
+export EVO_VARIANT="$variant" EVO_BRANCH=cnb EVO_ROOT="${EVO_ROOT:-$HOME/builds/evox-cnb}"
+git -C "$EVO_ROOT/bootable/recovery" apply --check --reverse "$repo/project-patches/p3s-recovery-signature.patch" ||
+    { echo "Apply the cnb recovery verification patch with scripts/apply-patches.sh first." >&2; exit 1; }
+export EVOX_IN_MEM_SCOPE=1 JOBS="${JOBS:-2}" TMPDIR="$w/tmp" AKCODE_PROGRESS_DEBUG=1
+export GOMEMLIMIT=17GiB GOGC=35 GOMAXPROCS="$JOBS"
+# Blueprint sets its own concurrency from NumCPU, independent of Ninja's -j.
+cpus="$(python3 -B -c 'import os; print(",".join(map(str,sorted(os.sched_getaffinity(0))[:8])))')"
+# Soong analysis alone can exceed the memory cap. Its bootstrap drops the
+# environment, so hand the Go heap limits to it through a private soong.go.
+soong="$EVO_ROOT/build/soong/ui/build/soong.go"
+grep -Fq 'invocationEnv := make(map[string]string)' "$soong"
+sed '/invocationEnv := make(map\[string\]string)/a\
+\tinvocationEnv["GOMEMLIMIT"] = "18GiB"\
+\tinvocationEnv["GOGC"] = "25"' "$soong" >"$w/soong.go.new"
+grep -Fq 'invocationEnv["GOMEMLIMIT"]' "$w/soong.go.new"
+# Keep the mtime stable so a retry does not rebuild the graph for it.
+cmp -s "$w/soong.go.new" "$w/soong.go" || mv "$w/soong.go.new" "$w/soong.go"
+export SOONG_INCREMENTAL_ANALYSIS=false
+updater="$EVO_ROOT/packages/apps/Updater/app/src/main"
+files=(res/values/strings.xml java/org/evolution/updater/data/source/network/UpdatesNetworkDataSource.kt
+       java/org/evolution/updater/download/DownloadClient.java)
+stage="$(mktemp -d "$w/updater.XXXXXX")"
+(cd "$updater" && cp --parents "${files[@]}" "$stage/")
+patch --batch --fuzz=0 --silent -d "$stage" -p1 < "$repo/tools/signing/updater.patch"
+mounts=(--ro-bind "$w/soong.go" "$soong")
+for file in "${files[@]}"; do
+    mounts+=(--ro-bind "$stage/$file" "$updater/$file")
+done
+log="$(mktemp "$w/$variant-build.XXXXXX")"
+unit="evox-signed-$variant-${log##*.}"
+args=()
+for name in $(compgen -e); do
+    case "$name" in
+        AKCODE_PROGRESS*|AKCODE_TERMINAL_ID|AKCODE_THREAD_ID|T3CODE_PROGRESS*|T3CODE_TERMINAL_ID|T3CODE_THREAD_ID|T3CODE_HOST|T3CODE_PORT|EVO_VARIANT|EVO_ROOT|EVO_BRANCH|EVOX_IN_MEM_SCOPE|JOBS|TMPDIR|PATH|SOONG_INCREMENTAL_ANALYSIS|GOMEMLIMIT|GOGC|GOMAXPROCS) args+=("--setenv=$name") ;;
+    esac
+done
+systemd-run --user --collect --quiet --unit="$unit" --working-directory="$repo" --service-type=exec \
+    --property=MemoryHigh=infinity --property="MemoryMax=${SIGNING_MEMORY_MAX:-30G}" \
+    --property="MemorySwapMax=${SIGNING_SWAP_MAX:-2G}" \
+    --property=OOMScoreAdjust=1000 --property="StandardOutput=append:$log" \
+    --property=StandardError=inherit "${args[@]}" \
+    /usr/bin/taskset -c "$cpus" /usr/bin/bash -c '
+        rc=0
+        bwrap --die-with-parent --bind / / --dev-bind /dev /dev "${@:3}" -- bash "$1" target-files || rc=$?
+        echo "$rc" >"$2"
+        exit "$rc"' _ "$entry" "$log.exit" "${mounts[@]}"
+printf '%s\n%s\n' "$unit" "$log"

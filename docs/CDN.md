@@ -4,10 +4,14 @@ The [Worker](../ota/worker.mjs) serves the website and the phone Updater on [evo
 
 ## Pick the right files
 
-| Page | Supported model | Stable feed |
+| Page | Supported model | Updater feed |
 | --- | --- | --- |
+| `/signed/p3s` | International SM-G998B and SM-G998B/DS · private keys | `signed/p3s.json` |
+| `/signed/p3sks` | Korean SM-G998N · private keys | `signed/p3sks.json` |
 | `/` or `/p3s` | International SM-G998B and SM-G998B/DS | `builds/p3s.json` |
 | `/p3sks` | Korean SM-G998N | `builds/p3sks.json` |
+
+The [signed catalog](../ota/signed.json) supplies the signed feeds, changelogs and file hashes. The [signing pipeline](../tools/signing/README.md) uploads files to a separate R2 prefix before deployment. The Worker checks the stored SHA-256 metadata for each signed download. The December pages link to a clean install guide. Their Updater feeds remain separate, and the signed feeds include only the full 5.4 ROM. The 5.10 alpha and matching restore packages are manual downloads.
 
 Both models report `p3s` to Android. Validate the variant in the URL, ZIP name and release record before presenting any files. An empty channel shows compatibility information only. A read error or an inconsistent record shows a retry page with HTTP 503.
 

@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { randomBytes, scryptSync } from "node:crypto";
 import worker from "../ota/worker.mjs";
 import kernels from "../ota/kernelsu.json" with { type: "json" };
+import signed from "../ota/signed.json" with { type: "json" };
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
@@ -144,6 +145,33 @@ test("model picker, copy, theme, responsive guide, file choices and accessibilit
   await page.waitForURL(origin + "/p3s");
   assert.ok(await page.locator(".primary").isVisible());
 });
+
+test("private-key migration opens only the signed recovery, ROM and matching kernels",
+  { skip: !signed.p3s || !signed.p3sks }, async t => {
+    const page = await openPage(t, { viewport: { width: 360, height: 820 } });
+    await page.locator('a[href="/signed/p3s"]').click();
+    for (const variant of ["p3s", "p3sks"]) {
+      await page.waitForURL(origin + "/signed/" + variant);
+      const record = signed[variant];
+      assert.equal(await page.locator(".primary").getAttribute("href"), record.ota.download);
+      assert.ok(await page.locator("#install").isChecked());
+      assert.match(await page.locator("#migration-warning").innerText(), /format data/i);
+      for (const link of await page.locator("a[download]").all()) {
+        const href = await link.getAttribute("href");
+        assert.ok(href.startsWith(new URL(".", record.ota.download).href));
+        assert.ok(Object.hasOwn(record.files, href.split("/").at(-1)));
+      }
+      await page.locator("#alpha-guide summary").click();
+      await checkLayout(page);
+      await audit(page);
+      await page.locator('.files a[href="#guide"]').click();
+      assert.ok(await page.locator("#install").isChecked());
+      await page.locator("label:has(#update)").click();
+      assert.match(await page.locator(".preparation .update-steps").innerText(), /December ROM/);
+      await page.locator("#nav-downloads").click();
+      if (variant === "p3s") await page.locator('[data-model="p3sks"]').click();
+    }
+  });
 
 test("December 29 website selects the matching signed ZIP and recovery links for each model", async t => {
   const feeds = {};

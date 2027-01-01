@@ -1,6 +1,7 @@
 import { downloadPage, MODELS, releaseDate, SOURCEFORGE } from "./downloads.mjs";
 import experimental from "./experimental.json" with { type: "json" };
 import kernels from "./kernelsu.json" with { type: "json" };
+import signed from "./signed.json" with { type: "json" };
 import { count, countFile, statistics } from "./statistics.mjs";
 
 // Optional BOOT files are explicitly pinned. They never enter either OTA API.
@@ -18,6 +19,33 @@ const RELEASE_FILE = /^(p3s|p3sks)\/v12\.5-\d{8}-\1\/(?:SHA256SUMS|\1\.json|reco
 const LEGACY = "v12.5-20261226-p3s/EvolutionX-17.0-20261226-p3s-12.5-Unofficial.zip";
 const ORIGIN = "https://evolutionx.appaiproxy.com/";
 const BLOCK = 8 * 1024 * 1024; // ParallelDownloadClient.BLOCK
+
+// A bad or incomplete catalog must never fall back to the public-key feed.
+// Pin the exact signed objects, including the ROM itself, before routing them.
+export function signedReleases(catalog) {
+  const releases = new Map();
+  for (const [variant, { model }] of Object.entries(MODELS)) {
+    const { ota, files, changelog } = catalog?.[variant] ?? {};
+    if (typeof ota?.download !== "string" || !ota.download.startsWith(ORIGIN + "signed/")
+        || !files || !changelog) continue;
+    const path = ota.download.slice((ORIGIN + "signed/").length);
+    const match = ZIP.exec(path);
+    if (match?.[1] !== variant || !validEntry({ ...ota, download: ORIGIN + path }, variant)
+        || !ota.device?.includes(model) || ota.os_sdk_level !== 37 || ota.mirrors?.length !== 0
+        || files[ota.filename] !== ota.sha256 || typeof changelog !== "string") continue;
+    const day = match[2];
+    const kernel = `Alpha-FloppyKernel-5.10-${model}-for-${day}.zip`;
+    const restore = `Restore-Kernel-5.4-${model}-${day}.zip`;
+    const required = [ota.filename, "recovery-vbmeta-odin.tar", "recovery.img", "vbmeta.img",
+      "boot.img", "dtbo.img", "vendor_boot.img", variant + ".json", "SHA256SUMS", kernel, restore];
+    if (Object.keys(files).length !== required.length ||
+        required.some(name => typeof files[name] !== "string" || !/^[0-9a-f]{64}$/.test(files[name]))) continue;
+    const prefix = "signed/" + path.slice(0, -ota.filename.length);
+    releases.set(variant, { ota, changelog, kernel, restore,
+      objects: required.map(name => [prefix + name, files[name]]) });
+  }
+  return releases;
+}
 
 function lineage(entry) {
   const { timestamp, version, filename, os_patch_level, os_sdk_level,
@@ -58,9 +86,9 @@ function rangeFor(value, size) {
   return { offset, length: end - offset + 1 };
 }
 
-async function download(request, bucket, ctx, key) {
+async function download(request, bucket, ctx, key, digest) {
   const meta = await bucket.head(key);
-  if (!meta || (optional.has(key) && meta.customMetadata?.sha256 !== optional.get(key))) {
+  if (!meta || (digest && meta.customMetadata?.sha256 !== digest)) {
     return new Response(null, { status: 404 });
   }
   const headers = new Headers({
@@ -111,15 +139,20 @@ async function download(request, bucket, ctx, key) {
   return new Response(chunk.body, { status: 206, headers });
 }
 
-export default {
-  async fetch(request, env, ctx) {
+export function createWorker(catalog) {
+  const signedChannel = signedReleases(catalog);
+  const pins = new Map(optional);
+  for (const { objects } of signedChannel.values()) {
+    for (const [key, digest] of objects) pins.set(key, digest);
+  }
+  async function fetch(request, env, ctx) {
     const key = new URL(request.url).pathname.slice(1);
     if (key === "api/statistics") return statistics(request, env);
     if (!["GET", "HEAD"].includes(request.method)) {
       return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     }
-    if (key === LEGACY || ZIP.test(key) || RELEASE_FILE.test(key) || optional.has(key)) {
-      const response = await download(request, env.ROM, ctx, key);
+    if (key === LEGACY || ZIP.test(key) || RELEASE_FILE.test(key) || pins.has(key)) {
+      const response = await download(request, env.ROM, ctx, key, pins.get(key));
       if (request.method === "GET") countFile(env, ctx, key, response);
       return response;
     }
@@ -136,15 +169,24 @@ export default {
         "X-Content-Type-Options": "nosniff",
       } });
     }
-    const variant = Object.keys(MODELS).find(v => [
+    const signedVariant = Object.keys(MODELS).find(v => [
+      "signed/" + v, "signed/" + v + "/", "signed/" + v + ".json", "signed/changelogs/" + v + ".txt",
+    ].includes(key));
+    const variant = signedVariant ?? Object.keys(MODELS).find(v => [
       v, v + "/", "builds/" + v + ".json", "changelogs/" + v + ".txt", "api/v2/devices/" + v + "/builds",
     ].includes(key) || (key === "" && v === "p3s"));
     if (!variant) return new Response(null, { status: 404 });
 
-    const isPage = !key || key === variant || key === variant + "/";
+    const route = signedVariant ? key.slice("signed/".length) : key;
+    const isPage = !route || route === variant || route === variant + "/";
+    const channel = signedChannel.get(variant);
     let response, changelog;
     let status = 200;
-    try {
+    if (signedVariant) {
+      if (!channel) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+      response = [channel.ota];
+      changelog = channel.changelog;
+    } else try {
       const object = await env.ROM.get(`builds/${variant}.json`);
       ({ response, changelog = "" } = object ? await object.json() : { response: [] });
       // Both products report p3s to Android. Reject crossed or incomplete records.
@@ -162,15 +204,17 @@ export default {
     }
     let type = "application/json";
     let body;
-    if (key.startsWith("builds/")) body = JSON.stringify({ response });
+    if (key.startsWith("builds/") || route === variant + ".json") body = JSON.stringify({ response });
     if (key.startsWith("api/")) body = JSON.stringify(response.map(lineage));
-    if (key.startsWith("changelogs/")) {
+    if (route.startsWith("changelogs/")) {
       type = "text/plain";
       body = changelog;
     }
     if (isPage) {
       type = "text/html";
-      body = downloadPage(variant, response[0], changelog, status);
+      body = downloadPage(variant, response[0], changelog, status, {
+        signed: signedVariant ? channel : null, migration: !signedVariant && !!channel,
+      });
     }
     if (status === 200 && request.method === "GET" && (isPage || type === "application/json")) {
       count(env, ctx, variant, isPage ? "page" : "update");
@@ -182,5 +226,8 @@ export default {
       "Referrer-Policy": "no-referrer",
       "X-Content-Type-Options": "nosniff",
     } });
-  },
-};
+  }
+  return { fetch };
+}
+
+export default createWorker(signed);

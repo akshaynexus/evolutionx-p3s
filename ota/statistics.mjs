@@ -120,8 +120,10 @@ export function countFile(env, ctx, key, response) {
   // Count full GETs and initial ranges once. Resume and parallel ranges
   // contribute bytes only. Skip single-byte probes, metadata and checksums.
   const first = response.status === 200 || response.headers.get("Content-Range")?.startsWith("bytes 0-") === true;
-  const model = key.startsWith("p3sks/") ? "p3sks" : "p3s";
+  const model = /^(?:signed\/)?p3sks\//.test(key) ? "p3sks" : "p3s";
   const kind = key.includes("/kernelsu-next/") ? (key.includes("-restore-") ? "restore" : "kernel")
+    : key.includes("/Alpha-FloppyKernel-") ? "kernel"
+    : key.includes("/Restore-Kernel-") ? "restore"
     : key.endsWith(".zip") ? "rom" : "image";
   count(env, ctx, model, kind, key, Number(first), bytes);
 }

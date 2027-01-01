@@ -1,5 +1,11 @@
 # Hardware & Verification Status — Evolution X 17 (`cnb`) on `p3s`
 
+## January 1 private-key builds
+
+The new 5.4 builds include the [resolution change](#resolution-switching-on-the-bundled-kernel), [fingerprint permissions for late device nodes](../project-patches/p3s-fingerprint-nodes.patch) and [recovery ZIP verification](../project-patches/p3s-recovery-signature.patch). Test the [recommended clean install](INSTALL.md#switch-to-the-privately-signed-build) on both models. Check boot, update discovery, FHD+ with touch at all four corners, fingerprint and USB OTG first on the included kernel. Record separate results for the optional 5.10 alpha and the 5.4 restore ZIP. The December phone reports below apply only to the builds named.
+
+**Host results for both models.** The Android verifier accepted each January ROM with the release certificate and rejected both December certificates. The installed system and recovery trust the release key alone. The OTA data matched the signed partition images, including the updated display library and fingerprint rules. Each build passed checks for 473 APKs, 40 APEX modules and all indexed kernel modules. The Android host simulator passed ten install, restore and rejection cases per model for the optional kernel ZIPs. These checks do not establish a successful boot or a migration that preserves data.
+
 ## December 29 releases
 
 **SM-G998N Beta boots and works well at the default WQHD+ resolution.** [Isaac 1 on XDA](https://xdaforums.com/t/rom-17-unofficial-p3s-evolution-x-12-5-for-samsung-galaxy-s21-ultra-5g-exynos.4815060/post-90884843) reported a clean boot after installing through TWRP. Keep WQHD+ (1440 × 3200) on the December 29 build. Changing to FHD+ can leave only one corner usable. Use the [firmware and installation guide for your model](INSTALL.md) and back up off the phone.

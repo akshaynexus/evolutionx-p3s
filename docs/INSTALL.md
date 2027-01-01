@@ -1,5 +1,21 @@
 # Installing unofficial Evolution X 12.5 on the Galaxy S21 Ultra Exynos
 
+## Switch to the privately signed build
+
+The January 1, 2027 builds replace the public Android test keys. The December Updater rejects the new signer before starting recovery. Changing recovery alone cannot change the keys trusted by that Updater. The December feeds remain separate.
+
+Changing keys does not itself erase data. Keeping data across this change of platform, app and module keys has yet to be tested on either phone. We recommend a clean install if you choose to switch. **Formatting erases your data.** Boot, display switching, fingerprint and USB OTG still need phone testing.
+
+1. Back up personal files and authenticator codes off the phone. Keep matching stock firmware available. Check Product Name in Samsung Download Mode and confirm the [firmware for your model](#pick-your-phone).
+2. Open the signed guide for [Global SM-G998B or SM-G998B/DS](https://evolutionx.appaiproxy.com/signed/p3s) or [Korean SM-G998N](https://evolutionx.appaiproxy.com/signed/p3sks). Select **First install**. Get the full ROM, its recovery and vbmeta, and `SHA256SUMS` from that page. Verify the files against the [published hashes](../ota/signed.json). Keep them separate from December downloads.
+3. Flash the new recovery and vbmeta using the matching Odin TAR or both Heimdall images. Boot directly into that recovery. Select **Factory reset → Format data/factory reset**. Choose **Apply update → Apply from ADB** and sideload the full signed ZIP shown on the page. Stop on any signature, model or firmware error.
+4. Wait for recovery to report success. Boot with the bundled 5.4 kernel before trying the optional 5.10 alpha. Keep the signed ROM and matching 5.4 restore ZIP on your computer. Use the restore ZIP before updating if you install the alpha.
+5. Once on the private-key release, check **Settings → System → System updates** for future signed releases.
+
+## December 29 archive
+
+The filenames, checksums, root packages and in-place update instructions below apply only to the December releases. Never use them to switch keys.
+
 **December 29, 2026 · Android 17 · Google apps included.** Both builds use public Android test keys. See [phone reports for each model](HARDWARE_STATUS.md#december-29-releases), including the international issues that need retesting.
 
 **Korean Beta · SM-G998N.** A tester confirmed a clean boot and good results at WQHD+ (1440p). Keep this setting. Switching to FHD+ can leave only a corner of the screen usable. If it happens, return to WQHD+ in **Settings → Display → Screen resolution**.
@@ -51,6 +67,8 @@ On Linux run `sha256sum -c --ignore-missing SHA256SUMS`. Require an `OK` for eve
 6. Wait for **recovery to report success**. The host may stop near 47%. A percentage alone is insufficient. Stop on any model, firmware, signature or installation error. Google apps are included. Select **Reboot system now** after success.
 
 ## Updating later
+
+**Stay within the same signing channel.** To switch from test keys, follow the [clean install above](#switch-to-the-privately-signed-build).
 
 Back up first. The December 24 and 26 international builds require one manual update to get this project’s Updater. Boot Evolution X Recovery, choose **Apply update → Apply from ADB** and sideload the verified international ZIP as above. Skip formatting for a compatible in-place update of this exact ROM. The December 28 international build can check **Settings → System → System updates**. December 29 is the first public Korean release.
 
