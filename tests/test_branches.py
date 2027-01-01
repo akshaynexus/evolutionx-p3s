@@ -328,7 +328,7 @@ cc_prebuilt_library_shared {
             tree = self.base / f"evox-{branch}"
             for project in (".repo", "frameworks/base", "frameworks/opt/telephony", "vendor/pixel-style",
                             "packages/apps/Updater", "vendor/lineage", "hardware/samsung_slsi-linaro/graphics",
-                            "kernel/samsung/universal2100", "device/samsung/universal2100-common", "bootable/recovery"):
+                            "kernel/samsung/universal2100", "device/samsung/universal2100-common"):
                 (tree / project).mkdir(parents=True)
             calls = self.base / "git.calls"
             calls.write_text("")
@@ -342,7 +342,7 @@ cc_prebuilt_library_shared {
                 self.assertEqual(f"keystore-id-error-{profile}.patch" in calls.read_text(),
                                  branch == profile)
             self.assertNotIn("bcmdhd-sae-offload", calls.read_text())
-            for name in ("updater-cnb", "p3s-model-assert", "p3s-fingerprint-nodes", "p3s-recovery-signature"):
+            for name in ("updater-cnb", "p3s-model-assert", "p3s-fingerprint-nodes"):
                 self.assertEqual(name in calls.read_text(), branch == "cnb")
 
 

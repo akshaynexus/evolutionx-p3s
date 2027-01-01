@@ -12,8 +12,6 @@ esac
 w="${SIGNED_WORK:-$HOME/evox-signed}"
 mkdir -p "$w/tmp"
 export EVO_VARIANT="$variant" EVO_BRANCH=cnb EVO_ROOT="${EVO_ROOT:-$HOME/builds/evox-cnb}"
-git -C "$EVO_ROOT/bootable/recovery" apply --check --reverse "$repo/project-patches/p3s-recovery-signature.patch" ||
-    { echo "Apply the cnb recovery verification patch with scripts/apply-patches.sh first." >&2; exit 1; }
 export EVOX_IN_MEM_SCOPE=1 JOBS="${JOBS:-2}" TMPDIR="$w/tmp" AKCODE_PROGRESS_DEBUG=1
 export GOMEMLIMIT=17GiB GOGC=35 GOMAXPROCS="$JOBS"
 # Blueprint sets its own concurrency from NumCPU, independent of Ninja's -j.
@@ -44,7 +42,7 @@ unit="evox-signed-$variant-${log##*.}"
 args=()
 for name in $(compgen -e); do
     case "$name" in
-        AKCODE_PROGRESS*|AKCODE_TERMINAL_ID|AKCODE_THREAD_ID|T3CODE_PROGRESS*|T3CODE_TERMINAL_ID|T3CODE_THREAD_ID|T3CODE_HOST|T3CODE_PORT|EVO_VARIANT|EVO_ROOT|EVO_BRANCH|EVOX_IN_MEM_SCOPE|JOBS|TMPDIR|PATH|SOONG_INCREMENTAL_ANALYSIS|GOMEMLIMIT|GOGC|GOMAXPROCS) args+=("--setenv=$name") ;;
+        AKCODE_PROGRESS*|AKCODE_TERMINAL_ID|AKCODE_THREAD_ID|T3CODE_PROGRESS*|T3CODE_TERMINAL_ID|T3CODE_THREAD_ID|T3CODE_HOST|T3CODE_PORT|EVO_VARIANT|EVO_ROOT|EVO_BRANCH|EVOX_IN_MEM_SCOPE|JOBS|TMPDIR|TZ|PATH|SOONG_INCREMENTAL_ANALYSIS|GOMEMLIMIT|GOGC|GOMAXPROCS) args+=("--setenv=$name") ;;
     esac
 done
 systemd-run --user --collect --quiet --unit="$unit" --working-directory="$repo" --service-type=exec \

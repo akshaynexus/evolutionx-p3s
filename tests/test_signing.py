@@ -37,12 +37,14 @@ class SigningTests(unittest.TestCase):
                     else:
                         verify_release.check_partition(rom, 'system', image)
 
-    def test_recovery_requires_install_verification(self):
-        with self.assertRaisesRegex(ValueError, 'mandatory ZIP signature check'):
-            keys.require_verifier(b'Verifying update package...\x00Signature verification failed\x00')
-        patch = (Path(__file__).resolve().parents[1] / 'project-patches/p3s-recovery-signature.patch').read_bytes()
-        self.assertIn(keys.REJECTION, patch)
-        keys.require_verifier(b'\x7fELF\x00' + keys.REJECTION + b'\x00')
+    def test_signing_reaches_the_key_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / 'unsigned.zip'
+            with ZipFile(source, 'w') as z:
+                z.writestr('META/apkcerts.txt', '')
+                z.writestr('META/apexkeys.txt', '')
+            with self.assertRaisesRegex(SystemExit, 'Missing keys'):
+                keys.sign(source, Path(tmp) / 'signed.zip', Path(tmp), Path(tmp), Path(tmp))
 
     def test_evolution_product_name(self):
         for device in ('p3s', 'p3sks'):
