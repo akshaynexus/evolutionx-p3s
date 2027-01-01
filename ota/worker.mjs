@@ -169,23 +169,27 @@ export function createWorker(catalog) {
         "X-Content-Type-Options": "nosniff",
       } });
     }
-    const signedVariant = Object.keys(MODELS).find(v => [
-      "signed/" + v, "signed/" + v + "/", "signed/" + v + ".json", "signed/changelogs/" + v + ".txt",
+    // The website defaults to the private keys. Installed Updaters keep their
+    // original feed URLs, regardless of which page a visitor opens.
+    const page = key === "" ? "p3s" : Object.keys(MODELS).find(v => [
+      v, v + "/", "signed/" + v, "signed/" + v + "/", "archive/" + v, "archive/" + v + "/",
     ].includes(key));
-    const variant = signedVariant ?? Object.keys(MODELS).find(v => [
-      v, v + "/", "builds/" + v + ".json", "changelogs/" + v + ".txt", "api/v2/devices/" + v + "/builds",
-    ].includes(key) || (key === "" && v === "p3s"));
+    const variant = page ?? Object.keys(MODELS).find(v => [
+      "signed/" + v + ".json", "signed/changelogs/" + v + ".txt",
+      "builds/" + v + ".json", "changelogs/" + v + ".txt", "api/v2/devices/" + v + "/builds",
+    ].includes(key));
     if (!variant) return new Response(null, { status: 404 });
 
-    const route = signedVariant ? key.slice("signed/".length) : key;
-    const isPage = !route || route === variant || route === variant + "/";
-    const channel = signedChannel.get(variant);
+    const archive = key.startsWith("archive/");
+    const useSigned = page ? !archive : key.startsWith("signed/");
+    const channel = useSigned ? signedChannel.get(variant) : null;
     let response, changelog;
     let status = 200;
-    if (signedVariant) {
-      if (!channel) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
-      response = [channel.ota];
-      changelog = channel.changelog;
+    if (useSigned) {
+      if (!channel && !page) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+      if (!channel) status = 503;
+      response = channel ? [channel.ota] : [];
+      changelog = channel?.changelog;
     } else try {
       const object = await env.ROM.get(`builds/${variant}.json`);
       ({ response, changelog = "" } = object ? await object.json() : { response: [] });
@@ -197,27 +201,24 @@ export function createWorker(catalog) {
       response = response.map(entry => entry.download === ORIGIN + LEGACY && entry.mirrors?.length
         ? { ...entry, mirrors: [SOURCEFORGE + "p3s/" + LEGACY] } : entry);
     } catch {
-      if (!isPage) return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
+      if (!page) return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
       status = 503;
       response = [];
       changelog = "";
     }
     let type = "application/json";
     let body;
-    if (key.startsWith("builds/") || route === variant + ".json") body = JSON.stringify({ response });
-    if (key.startsWith("api/")) body = JSON.stringify(response.map(lineage));
-    if (route.startsWith("changelogs/")) {
+    if (page) {
+      type = "text/html";
+      body = downloadPage(variant, response[0], changelog, status, { signed: channel, archive });
+    } else if (key.endsWith(".txt")) {
       type = "text/plain";
       body = changelog;
+    } else {
+      body = JSON.stringify(key.startsWith("api/") ? response.map(lineage) : { response });
     }
-    if (isPage) {
-      type = "text/html";
-      body = downloadPage(variant, response[0], changelog, status, {
-        signed: signedVariant ? channel : null, migration: !signedVariant && !!channel,
-      });
-    }
-    if (status === 200 && request.method === "GET" && (isPage || type === "application/json")) {
-      count(env, ctx, variant, isPage ? "page" : "update");
+    if (status === 200 && request.method === "GET" && (page || type === "application/json")) {
+      count(env, ctx, variant, page ? "page" : "update");
     }
     return new Response(request.method === "HEAD" ? null : body, { status, headers: {
       "Content-Type": type + "; charset=utf-8",

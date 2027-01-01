@@ -23,7 +23,7 @@ const assets = new URL("../ota/public/assets/", import.meta.url);
 const mime = { css: "text/css", js: "text/javascript", svg: "image/svg+xml", woff2: "font/woff2" };
 
 // Run the actual Worker without a browser server, network access or cloud credentials.
-async function openPage(t, options = {}, feeds = { "builds/p3s.json": feed }, stats = {}) {
+async function openPage(t, { path = "/p3s", ...options } = {}, feeds = { "builds/p3s.json": feed }, stats = {}) {
   const browser = await chromium.launch({ chromiumSandbox: true });
   t.after(() => browser.close());
   const context = await browser.newContext({ colorScheme: "light", reducedMotion: "reduce",
@@ -57,7 +57,7 @@ async function openPage(t, options = {}, feeds = { "builds/p3s.json": feed }, st
     failures.push(message.text());
   });
   t.after(() => assert.deepEqual(failures, []));
-  await page.goto(origin + "/p3s");
+  await page.goto(origin + path);
   await page.evaluate(() => document.fonts.ready);
   return page;
 }
@@ -92,7 +92,7 @@ async function checkLayout(page) {
 }
 
 test("model picker, copy, theme, responsive guide, file choices and accessibility", async t => {
-  const page = await openPage(t, { permissions: ["clipboard-read", "clipboard-write"] });
+  const page = await openPage(t, { path: "/archive/p3s", permissions: ["clipboard-read", "clipboard-write"] });
   assert.ok(await page.evaluate(() => document.fonts.check('600 24px "Google Sans Flex"')
     && [...document.images].every(img => img.naturalWidth > 0)));
   assert.ok(await page.locator(".brand .unofficial").isVisible());
@@ -133,7 +133,7 @@ test("model picker, copy, theme, responsive guide, file choices and accessibilit
   assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
   await audit(page);
   await page.locator('[data-model="p3sks"]').click();
-  await page.waitForURL(origin + "/p3sks");
+  await page.waitForURL(origin + "/archive/p3sks");
   assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
   assert.ok(await page.locator('[data-model="p3sks"][aria-current="page"]').isVisible());
   assert.ok(await page.locator(".brand .unofficial").isVisible());
@@ -142,38 +142,43 @@ test("model picker, copy, theme, responsive guide, file choices and accessibilit
   await audit(page);
   await checkLayout(page);
   await page.locator('[data-model="p3s"]').click();
-  await page.waitForURL(origin + "/p3s");
+  await page.waitForURL(origin + "/archive/p3s");
   assert.ok(await page.locator(".primary").isVisible());
 });
 
-test("private-key migration opens only the signed recovery, ROM and matching kernels",
-  { skip: !signed.p3s || !signed.p3sks }, async t => {
-    const page = await openPage(t, { viewport: { width: 360, height: 820 } });
-    await page.locator('a[href="/signed/p3s"]').click();
-    for (const variant of ["p3s", "p3sks"]) {
-      await page.waitForURL(origin + "/signed/" + variant);
-      const record = signed[variant];
-      assert.equal(await page.locator(".primary").getAttribute("href"), record.ota.download);
-      assert.ok(await page.locator("#install").isChecked());
-      assert.match(await page.locator("#migration-warning").innerText(), /format data/i);
-      for (const link of await page.locator("a[download]").all()) {
-        const href = await link.getAttribute("href");
-        assert.ok(href.startsWith(new URL(".", record.ota.download).href));
-        assert.ok(Object.hasOwn(record.files, href.split("/").at(-1)));
-      }
-      await page.locator("#alpha-guide summary").click();
-      await checkLayout(page);
-      await audit(page);
-      await page.locator('.files a[href="#guide"]').click();
-      assert.ok(await page.locator("#install").isChecked());
-      await page.locator("label:has(#update)").click();
-      assert.match(await page.locator(".preparation .update-steps").innerText(), /December ROM/);
-      await page.locator("#nav-downloads").click();
-      if (variant === "p3s") await page.locator('[data-model="p3sks"]').click();
+test("new visitors get signed files and can visit the matching December archive and return", async t => {
+  const feeds = archiveFeeds();
+  const page = await openPage(t, { path: "/", viewport: { width: 360, height: 820 } }, feeds);
+  for (const variant of ["p3s", "p3sks"]) {
+    await page.waitForURL(origin + (variant === "p3s" ? "/" : "/p3sks"));
+    const record = signed[variant];
+    assert.equal(await page.locator(".primary").getAttribute("href"), record.ota.download);
+    assert.ok(await page.locator("#install").isChecked());
+    assert.match(await page.locator("#migration-warning").innerText(), /format data/i);
+    for (const link of await page.locator("a[download]").all()) {
+      const href = await link.getAttribute("href");
+      assert.ok(href.startsWith(new URL(".", record.ota.download).href));
+      assert.ok(Object.hasOwn(record.files, href.split("/").at(-1)));
     }
-  });
+    await page.locator("#alpha-guide summary").click();
+    await checkLayout(page);
+    await audit(page);
+    await page.locator('.files a[href="#guide"]').click();
+    assert.ok(await page.locator("#install").isChecked());
+    await page.locator("label:has(#update)").click();
+    assert.match(await page.locator(".preparation .update-steps").innerText(), /December ROM/);
+    await page.locator("#nav-downloads").click();
+    await page.locator(`footer a[href="/archive/${variant}"]`).click();
+    await page.waitForURL(origin + "/archive/" + variant);
+    assert.equal(await page.locator(".primary").getAttribute("href"), feeds["builds/" + variant + ".json"].response[0].download);
+    await page.locator(".migration a").click();
+    await page.waitForURL(origin + "/" + variant);
+    assert.equal(await page.locator(".primary").getAttribute("href"), record.ota.download);
+    if (variant === "p3s") await page.locator('[data-model="p3sks"]').click();
+  }
+});
 
-test("December 29 website selects the matching signed ZIP and recovery links for each model", async t => {
+function archiveFeeds() {
   const feeds = {};
   for (const [variant, model] of [["p3s", "SM-G998B"], ["p3sks", "SM-G998N"]]) {
     const filename = `EvolutionX-17.0-20261229-${variant}-12.5-Unofficial.zip`;
@@ -183,7 +188,11 @@ test("December 29 website selects the matching signed ZIP and recovery links for
       changelog: "Unofficial Evolution X 12.5 • " + model + "\n• Corrected current and watts\n• Restored defaults",
     };
   }
-  const page = await openPage(t, { viewport: { width: 380, height: 820 } }, feeds);
+  return feeds;
+}
+
+test("December 29 archive selects the matching ZIP and recovery links for each model", async t => {
+  const page = await openPage(t, { path: "/archive/p3s", viewport: { width: 380, height: 820 } }, archiveFeeds());
   assert.ok(await page.locator("#update").isChecked());
   await page.locator('.build a[href="#testing"]').click();
   assert.ok(await page.locator("#testing").evaluate(el => el === document.activeElement));
@@ -191,7 +200,7 @@ test("December 29 website selects the matching signed ZIP and recovery links for
   assert.equal(await page.locator("#resolution-warning").count(), 0);
   assert.match(await page.locator(".primary").getAttribute("href"), /\/p3s\/v12\.5-20261229-p3s\//);
   await page.locator('[data-model="p3sks"]').click();
-  await page.waitForURL(origin + "/p3sks");
+  await page.waitForURL(origin + "/archive/p3sks");
   assert.ok(await page.locator("#install").isChecked());
   assert.match(await page.locator("#resolution-warning").textContent(), /Korean Beta.*Boot confirmed.*WQHD\+.*FHD\+/);
   assert.match(await page.locator(".primary").getAttribute("aria-describedby"), /resolution-warning/);
@@ -239,7 +248,7 @@ test("December 29 website selects the matching signed ZIP and recovery links for
 });
 
 test("a focused two-column layout keeps the release and its files together", async t => {
-  const page = await openPage(t, { viewport: { width: 1366, height: 768 } });
+  const page = await openPage(t, { path: "/archive/p3s", viewport: { width: 1366, height: 768 } });
   const selected = id => page.locator("#nav-" + id).getAttribute("aria-selected");
   for (const width of [1150, 1280, 1366, 1440, 1920]) {
     await page.setViewportSize({ width, height: 768 });
@@ -281,7 +290,7 @@ test("a focused two-column layout keeps the release and its files together", asy
   assert.equal(await selected("docs"), "true");
   await page.locator("#rollback summary").click();
   assert.match(await page.locator("#rollback").textContent(), /p3s-20261229-original-boot.tar/);
-  assert.equal(await page.locator("[data-model=p3sks]").getAttribute("href"), origin + "/p3sks#docs");
+  assert.equal(await page.locator("[data-model=p3sks]").getAttribute("href"), origin + "/archive/p3sks#docs");
   await page.locator("#report summary").click();
   assert.ok(await page.locator("#diagnostic").isVisible());
   await audit(page);
@@ -331,7 +340,7 @@ test("Statistics stays private through tab switches, wrong passwords, refresh an
   const submit = page.locator(".stats-unlock");
   assert.ok(!(await page.content()).includes(secret));
   assert.equal(await page.locator("#dashboard-title").count(), 0);
-  await page.locator("#nav-root").focus();
+  await page.locator("#nav-downloads").focus();
   await page.keyboard.press("End");
   await page.waitForURL(origin + "/p3s#statistics");
   await page.locator("#stats-password:enabled").waitFor();
@@ -414,12 +423,11 @@ test("direct links render model-specific guides without any remote documentation
     .replaceAll("20261229-p3s-", "20261229-p3sks-").replaceAll("SM-G998B", "SM-G998N")
     .replaceAll("evolutionx-p3sks/", "evolutionx-p3s/"));
   korean.response[0].sha256 = kernels.p3sks.rom;
-  const page = await openPage(t, { viewport: { width: 390, height: 844 } },
+  const page = await openPage(t, { path: "/archive/p3s#magisk", viewport: { width: 390, height: 844 } },
     { "builds/p3s.json": feed, "builds/p3sks.json": korean });
-  await page.goto(origin + "/p3s#magisk");
   assert.ok(await page.locator("#boot-push").isVisible());
   await page.locator("[data-model=p3sks]").click();
-  await page.waitForURL(origin + "/p3sks#root");
+  await page.waitForURL(origin + "/archive/p3sks#root");
   assert.ok(await page.locator("#root").isVisible());
   await page.locator("#flash-boot summary").click();
   assert.match(await page.locator("#odin-list").textContent(), /p3sks-20261229-/);
@@ -453,7 +461,7 @@ test("native model links, guide choices and disclosures survive disabled scripts
   assert.ok(await page.locator("#hash-linux").isVisible());
   await page.locator('[data-model="p3sks"]').click();
   await page.waitForURL(origin + "/p3sks");
-  assert.ok(await page.locator("#availability").isVisible());
+  assert.equal(await page.locator(".primary").getAttribute("href"), signed.p3sks.ota.download);
 });
 
 test("copy fallback and deep links work when clipboard access is blocked", async t => {

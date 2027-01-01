@@ -6,20 +6,22 @@ The [Worker](../ota/worker.mjs) serves the website and the phone Updater on [evo
 
 | Page | Supported model | Updater feed |
 | --- | --- | --- |
-| `/signed/p3s` | International SM-G998B and SM-G998B/DS · private keys | `signed/p3s.json` |
-| `/signed/p3sks` | Korean SM-G998N · private keys | `signed/p3sks.json` |
-| `/` or `/p3s` | International SM-G998B and SM-G998B/DS | `builds/p3s.json` |
-| `/p3sks` | Korean SM-G998N | `builds/p3sks.json` |
+| `/` or `/p3s` | International SM-G998B and SM-G998B/DS · private keys | `signed/p3s.json` |
+| `/p3sks` | Korean SM-G998N · private keys | `signed/p3sks.json` |
+| `/archive/p3s` | December SM-G998B and SM-G998B/DS · public test keys | `builds/p3s.json` |
+| `/archive/p3sks` | December SM-G998N · public test keys | `builds/p3sks.json` |
+
+New visitors go directly to the privately signed builds. Existing links to `/signed/p3s` and `/signed/p3sks` open the same pages. Switching models stays within the current release or the archive. If the signed catalog is missing or invalid, the current page returns HTTP 503 without a download button.
 
 The [signed catalog](../ota/signed.json) supplies the signed feeds, changelogs and file hashes. The [signing pipeline](../tools/signing/README.md) uploads files to a separate R2 prefix before deployment. The Worker checks the stored SHA-256 metadata for each signed download. The December pages link to a clean install guide. Their Updater feeds remain separate, and the signed feeds include only the full 5.4 ROM. The 5.10 alpha and matching restore packages are manual downloads.
 
-Both models report `p3s` to Android. Validate the variant in the URL, ZIP name and release record before presenting any files. An empty channel shows compatibility information only. A read error or an inconsistent record shows a retry page with HTTP 503.
+Both models report `p3s` to Android. Validate the variant in the URL, ZIP name and release record before presenting any files. An empty archive shows compatibility information only. A read error or an inconsistent record shows a retry page with HTTP 503.
 
 Each release page renders **Downloads**, **Install**, **Root** when supported, **Docs** and a locked **Statistics** tab. A reader can switch sections with the keyboard, keep the current section when changing models, follow a fragment link, or read the guides with JavaScript disabled. The desktop layout keeps the ROM beside matching device files. On smaller screens the same panels stack in reading order.
 
-The [Korean Beta](https://evolutionx.appaiproxy.com/p3sks#testing) has a confirmed boot report and a warning about switching to FHD+. The [international page](https://evolutionx.appaiproxy.com/p3s#testing) separates earlier phone results from December 29 retests. Testing sections are tied to the inspected ROM hashes so a newer ZIP cannot inherit the reports.
+The [Korean Beta](https://evolutionx.appaiproxy.com/archive/p3sks#testing) has a confirmed boot report and a warning about switching to FHD+. The [international page](https://evolutionx.appaiproxy.com/archive/p3s#testing) separates earlier phone results from December 29 retests. Testing sections are tied to the inspected ROM hashes so a newer ZIP cannot inherit the reports.
 
-The main download and phone update APIs always point to the unrooted ROM. The optional KernelSU section only appears for an exact, inspected ROM SHA-256. [International](https://evolutionx.appaiproxy.com/p3s#kernelsu) and [Korean](https://evolutionx.appaiproxy.com/p3sks#kernelsu) packages live under each release’s separate `kernelsu-next/` folder. The Worker checks the [allowlist and object hashes](../ota/kernelsu.json) before serving those files.
+The main download and phone update APIs always point to the unrooted ROM. The optional KernelSU section only appears for an exact, inspected ROM SHA-256. [International](https://evolutionx.appaiproxy.com/archive/p3s#kernelsu) and [Korean](https://evolutionx.appaiproxy.com/archive/p3sks#kernelsu) packages live under each release’s separate `kernelsu-next/` folder. The Worker checks the [allowlist and object hashes](../ota/kernelsu.json) before serving those files.
 
 Keep the [rendered guide](../ota/downloads.mjs), [installation instructions](INSTALL.md), [KernelSU guide](KERNELSU.md), [release process](RELEASING.md) and [XDA post](XDA_POST_20261229.txt) consistent. Firmware, hashes, release date and model guards must match the actual ROM when adding another file set.
 
@@ -79,6 +81,7 @@ Node 24 and the following development tools were used for local checks. The opti
 
 ```bash
 node tests/ota-worker.test.mjs
+node tests/ota-signed.test.mjs
 node tests/ota-statistics.test.mjs
 python3 -B -m unittest discover -s tests -p 'test_cdn_access.py' -v
 

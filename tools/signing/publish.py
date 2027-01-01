@@ -120,9 +120,17 @@ def check_public(records, plans):
             raise ValueError(f'Wrong Updater feed for {variant}')
         if get(f'signed/changelogs/{variant}.txt').decode() != record['changelog']:
             raise ValueError(f'Wrong signed changelog for {variant}')
-        if (f'href="/signed/{variant}"' not in get(variant).decode()
-                or entry['download'] not in get(f'signed/{variant}').decode()):
-            raise ValueError(f'Missing migration or signed download link for {variant}')
+        current = get(variant).decode()
+        if (f'href="{entry["download"]}" class="primary"' not in current
+                or f'href="/archive/{variant}"' not in current):
+            raise ValueError(f'Wrong default download or missing archive link for {variant}')
+        if get(f'signed/{variant}').decode() != current or (variant == 'p3s' and get('').decode() != current):
+            raise ValueError(f'Download pages disagree for {variant}')
+        archive = get(f'archive/{variant}').decode()
+        legacy = json.loads(get(f'builds/{variant}.json'))['response']
+        if (f'href="/{variant}"' not in archive or entry['download'] in archive
+                or not legacy or f'href="{legacy[0]["download"]}" class="primary"' not in archive):
+            raise ValueError(f'Wrong archived download or missing return link for {variant}')
         for item in files:
             ota.check_remote(ota.BASE + '/' + prefix + item.name, item)
             if item.name in ('SHA256SUMS', variant + '.json') and get(prefix + item.name) != item.read_bytes():

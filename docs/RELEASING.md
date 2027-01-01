@@ -1,6 +1,6 @@
 # Stable Android 17 releases
 
-For new releases, follow the [private signing and publication procedure](../tools/signing/README.md) after preparing the Android tree. The signed Updater and downloads use `signed/`. The ordinary `release.sh build` and legacy publishing commands below produce test-key builds for the older channel. Keep those files and feeds separate.
+For new releases, follow the [private signing and publication procedure](../tools/signing/README.md) after preparing the Android tree. The default download pages use the signed catalog. The signed Updater and files use `signed/`. The ordinary `release.sh build` and legacy publishing commands below produce test-key builds for the older channel. Keep those files and feeds separate.
 
 The stable server at [evolutionx.appaiproxy.com](https://evolutionx.appaiproxy.com/) serves unofficial Evolution X 12.5 (`cnb`, Android 17, SDK 37). QPR2 development stays in the separate `cnb-q2` tree.
 
@@ -105,14 +105,17 @@ For an explicitly approved off-host transfer of a regular ROM, see the [private 
 
 ## Update service
 
-The read-only Worker maps a single private R2 record per device to the [Evolution X](https://github.com/Evolution-X/packages_apps_Updater/blob/cnb/README.md) and [LineageOS](https://github.com/LineageOS/android_packages_apps_Updater#server-requirements) response formats. These endpoints serve Evolution X packages only.
+The [signed catalog](../ota/signed.json) supplies the default downloads and signed Updater feeds. For December builds, the Worker maps a separate R2 record per device to the [Evolution X](https://github.com/Evolution-X/packages_apps_Updater/blob/cnb/README.md) and [LineageOS](https://github.com/LineageOS/android_packages_apps_Updater#server-requirements) response formats. These endpoints serve Evolution X packages only.
 
 | View | International | Korean |
 | --- | --- | --- |
 | Downloads | [p3s](https://evolutionx.appaiproxy.com/p3s) | [p3sks](https://evolutionx.appaiproxy.com/p3sks) |
-| Evolution X | [p3s.json](https://evolutionx.appaiproxy.com/builds/p3s.json) | [p3sks.json](https://evolutionx.appaiproxy.com/builds/p3sks.json) |
-| Release notes | [p3s.txt](https://evolutionx.appaiproxy.com/changelogs/p3s.txt) | [p3sks.txt](https://evolutionx.appaiproxy.com/changelogs/p3sks.txt) |
-| LineageOS format | [p3s builds](https://evolutionx.appaiproxy.com/api/v2/devices/p3s/builds) | [p3sks builds](https://evolutionx.appaiproxy.com/api/v2/devices/p3sks/builds) |
+| Signed Updater | [p3s.json](https://evolutionx.appaiproxy.com/signed/p3s.json) | [p3sks.json](https://evolutionx.appaiproxy.com/signed/p3sks.json) |
+| Signed release notes | [p3s.txt](https://evolutionx.appaiproxy.com/signed/changelogs/p3s.txt) | [p3sks.txt](https://evolutionx.appaiproxy.com/signed/changelogs/p3sks.txt) |
+| December archive | [p3s](https://evolutionx.appaiproxy.com/archive/p3s) | [p3sks](https://evolutionx.appaiproxy.com/archive/p3sks) |
+| December Updater | [p3s.json](https://evolutionx.appaiproxy.com/builds/p3s.json) | [p3sks.json](https://evolutionx.appaiproxy.com/builds/p3sks.json) |
+| December release notes | [p3s.txt](https://evolutionx.appaiproxy.com/changelogs/p3s.txt) | [p3sks.txt](https://evolutionx.appaiproxy.com/changelogs/p3sks.txt) |
+| December LineageOS format | [p3s builds](https://evolutionx.appaiproxy.com/api/v2/devices/p3s/builds) | [p3sks builds](https://evolutionx.appaiproxy.com/api/v2/devices/p3sks/builds) |
 
 The private [APAC bucket](https://developers.cloudflare.com/r2/reference/data-location/) and Worker are already deployed. For site changes, follow the [Worker test and deployment guide](CDN.md#check-and-deploy-the-site). Keep the bucket private, the Worker on the custom hostname and the preview URLs disabled.
 

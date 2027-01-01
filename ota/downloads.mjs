@@ -85,9 +85,9 @@ function statisticsPanel() {
   </div>`;
 }
 
-function hero(variant, signed) {
+function hero(variant, archive) {
   const options = Object.entries(MODELS).map(([id, { name, label }]) =>
-    `<a href="/${signed ? "signed/" : ""}${id}" data-model="${id}"${id === variant ? ' aria-current="page"' : ""}>
+    `<a href="/${archive ? "archive/" : ""}${id}" data-model="${id}"${id === variant ? ' aria-current="page"' : ""}>
       <span class="selection">${icon("check", 17)}</span>
       <span>${name}<small>${label}</small></span>
     </a>`).join("");
@@ -351,24 +351,23 @@ function downloads(variant, release) {
     <p class="file-help"><a href="#verify">Verify checksums</a> before flashing.</p>
     ${mirror ? `<p class="all-files"><a href="https://sourceforge.net/projects/evolutionx-p3s/files/${variant}/v12.5-${date.replaceAll("-", "")}-${variant}/">Browse SourceForge files ${icon("external", 15)}</a></p>` : ""}`) : "";
   return `<div id="downloads" class="panels live" data-view>
-  ${release.migration ? `<p class="notice migration">${icon("shield", 20)}
-    <span>The December Updater uses public test keys. <a href="/signed/${variant}">See the privately signed ROM and migration guide</a>.
-      <strong>Back up before a clean install.</strong></span>
+  ${release.archive ? `<p class="notice migration">${icon("shield", 20)}
+    <span><strong>Archive · Public test keys.</strong> For a new install, <a href="/${variant}">get the latest privately signed ROM</a>.</span>
   </p>` : ""}
   <section class="panel downloads" aria-labelledby="download-title">
     <div class="heading">
-      <h2 id="download-title">${release.signed ? "Private-key release" : release.migration ? "Legacy release" : "Latest release"}</h2>
+      <h2 id="download-title">${release.archive ? "Archived release" : "Latest release"}</h2>
       <time datetime="${date}">${icon("calendar", 18)}${display}</time>
     </div>
     <div class="build">
       <div class="rosette">${icon("android", 37)}</div>
-      <div><h3>Unofficial Evolution X ${version}</h3><p>Android 17 <span>·</span> Google apps included${date === "2026-12-29" ? "<br>Public test keys" : ""}${release.inspected ? ' · <a href="#testing">Testing status</a>' : ""}</p></div>
+      <div><h3>Unofficial Evolution X ${version}</h3><p>Android 17 <span>·</span> Google apps included<br>${release.signed ? "Private release keys · Linux 5.4" : "Public test keys"}${release.inspected ? ' · <a href="#testing">Testing status</a>' : ""}</p></div>
     </div>
     ${koreanBeta ? `<p id="resolution-warning" class="notice">${icon("info", 18)}<span><strong>Korean Beta · Boot confirmed</strong><br>Keep WQHD+ (1440p). Switching to FHD+ can leave only one corner of the screen usable. <a href="#known-issues">Kernel options and risks</a></span></p>` : ""}
-    ${release.signed ? `<p id="migration-warning" class="notice">${icon("info", 18)}<span><strong>New signing keys · Phone testing pending</strong><br>The December Updater cannot verify this ZIP. A migration that keeps your data is untested. We recommend a <a href="#guide" data-method="install">clean install</a>. Back up off the phone, flash the matching recovery and vbmeta, then format data and sideload. <strong>Formatting erases all data.</strong></span></p>` : ""}
+    ${release.signed ? `<p id="migration-warning" class="notice">${icon("info", 18)}<span><strong>Phone testing pending</strong><br>We recommend a <a href="#guide" data-method="install">clean install</a>. Back up off the phone before you format data. <strong>Formatting erases all data.</strong> The December Updater cannot verify this ZIP. Keeping data across the key change is untested.</span></p>` : ""}
     <span class="sr-only" id="download-model">${MODELS[variant].name} · ${MODELS[variant].label} · ${release.filename}</span>
     <a href="${url}" class="primary" download aria-describedby="download-model${koreanBeta ? " resolution-warning" : release.signed ? " migration-warning" : ""}" title="${release.filename}">
-      ${icon("download", 23)}${release.migration ? "Download legacy ROM" : "Download ROM"}<span>${(size / 1e9).toFixed(2)} GB</span>
+      ${icon("download", 23)}${release.archive ? "Download archived ROM" : "Download ROM"}<span>${(size / 1e9).toFixed(2)} GB</span>
     </a>
     <div class="source">
       <span>${MODELS[variant].label} · Project CDN</span>
@@ -388,7 +387,7 @@ function downloads(variant, release) {
   </section>
   <section class="panel files" aria-labelledby="files-title" id="files">
     <div class="heading"><h2 id="files-title">Device files</h2><span>${MODELS[variant].label}</span></div>
-    <p class="intro">${release.signed ? "Use these recovery files to switch from public test keys. Future updates arrive through the signed Updater." : "Use the verified ROM ZIP alone for a normal update."}</p>
+    <p class="intro">${release.signed ? "Use these recovery files for a first install or to switch from the December builds. Future updates arrive through the signed Updater." : "Use the verified ROM ZIP alone for a normal update."}</p>
     ${disclosure("recovery", "folder", "Recovery files", extras, true)}
     ${images}
     ${release.inspected ? `<a class="optional-link" href="#kernelsu">${icon("shield", 21)}KernelSU Next<span>Optional root</span>${icon("arrow", 18)}</a>` : ""}
@@ -540,7 +539,7 @@ function documentation(variant, release) {
   </div>`;
 }
 
-function unavailable(variant, error) {
+function unavailable(variant, error, archive) {
   const { model } = MODELS[variant];
   const other = MODELS[variant === "p3s" ? "p3sks" : "p3s"].model;
   return `<section class="panel unavailable" aria-labelledby="availability">
@@ -548,7 +547,7 @@ function unavailable(variant, error) {
     <h2 id="availability">${error ? "Downloads unavailable" : "No public release yet"}</h2>
     <p>${error ? `We couldn’t verify the release for ${model}. Try again later.`
       : `The ${model} build hasn’t been published. Files will appear here when it’s ready.`}</p>
-    ${error ? `<a class="retry" href="/${variant}">${icon("update")}Try again</a>` : ""}
+    ${error ? `<a class="retry" href="/${archive ? "archive/" : ""}${variant}">${icon("update")}Try again</a>` : ""}
   </section>
   <section id="guide" class="panel compatibility" aria-labelledby="guide-title">
     <h2 id="guide-title">Compatibility</h2>
@@ -558,8 +557,8 @@ function unavailable(variant, error) {
   </section>`;
 }
 
-export function downloadPage(variant, entry, notes, status, { signed, migration } = {}) {
-  const release = entry && { ...releaseForPage(variant, entry, notes), signed, migration };
+export function downloadPage(variant, entry, notes, status, { signed, archive }) {
+  const release = entry && { ...releaseForPage(variant, entry, notes), signed, archive };
   const { model, name } = MODELS[variant];
   return `<!doctype html>
 <html lang="en">
@@ -568,8 +567,9 @@ export function downloadPage(variant, entry, notes, status, { signed, migration 
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Unofficial Evolution X downloads and installation guide for the ${name} Samsung Galaxy S21 Ultra Exynos (${model}).">
-  <title>Unofficial Evolution X · Galaxy S21 Ultra · ${model}</title>
-  <meta property="og:title" content="Unofficial Evolution X for Galaxy S21 Ultra · ${model}">
+  ${archive ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="https://evolutionx.appaiproxy.com/${variant}">`}
+  <title>Unofficial Evolution X · Galaxy S21 Ultra · ${model}${archive ? " · Archive" : ""}</title>
+  <meta property="og:title" content="Unofficial Evolution X for Galaxy S21 Ultra · ${model}${archive ? " · Archive" : ""}">
   <meta property="og:description" content="Community builds for the ${name} Exynos model. Downloads, checksums and installation guide.">
   <link rel="icon" href="/assets/evolution.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -580,16 +580,16 @@ export function downloadPage(variant, entry, notes, status, { signed, migration 
   <a href="#main" class="skip">Skip to downloads</a>
   ${header(!!release)}
   <main id="main">
-    ${hero(variant, signed)}
+    ${hero(variant, archive)}
     ${navigation(release?.inspected, !!release)}
     ${release ? downloads(variant, release) + guide(variant, release)
       + rootGuide(variant, release) + documentation(variant, release)
-      : `<div id="downloads" data-view class="panels">${unavailable(variant, status !== 200)}</div>`}
+      : `<div id="downloads" data-view class="panels">${unavailable(variant, status !== 200, archive)}</div>`}
     ${statisticsPanel()}
   </main>
   <footer>
     <span>Community build by <a href="${PROJECT}">akshaynexus</a> · ${model} · ${variant}</span>
-    <span>${signed ? `<a href="/${variant}">Legacy downloads</a> · ` : release && release.date !== "2026-12-29" ? "Public Android test keys · " : ""}${release ? `<a href="#known-issues">Known issues</a>` : `<a href="#guide">Compatibility</a>`}</span>
+    <span>${archive ? `<a href="/${variant}">Latest release</a>` : `<a href="/archive/${variant}">December archive</a>`} · ${release ? `<a href="#known-issues">Known issues</a>` : `<a href="#guide">Compatibility</a>`}</span>
   </footer>
   <div role="status" class="snack"></div>
 </body>

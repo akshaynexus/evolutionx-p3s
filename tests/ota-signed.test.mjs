@@ -35,15 +35,33 @@ function setup(catalog, digest = sha256) {
   return { fetch, reads };
 }
 
-test("an invalid signed catalog leaves December feeds available", async () => {
+test("an invalid signed catalog keeps December feeds available without falling back to them", async () => {
   for (const catalog of [null, {}, { p3s: null, p3sks: { files: {} } }]) {
     const { fetch, reads } = setup(catalog);
+    for (const path of ["/", "/p3s", "/p3sks/", "/signed/p3sks"]) {
+      const result = await fetch(path);
+      assert.equal(result.status, 503);
+      assert.equal(result.headers.get("Cache-Control"), "no-store");
+      const page = await result.text();
+      assert.match(page, /Downloads unavailable/);
+      assert.doesNotMatch(page, /class="primary"|adb sideload|\.zip/);
+    }
+    assert.deepEqual(reads, []);
     for (const variant of Object.keys(MODELS)) {
       assert.equal((await fetch(`signed/${variant}.json`)).status, 404);
       assert.deepEqual(await (await fetch(`builds/${variant}.json`)).json(), { response: [] });
     }
     assert.deepEqual(reads, ["builds/p3s.json", "builds/p3sks.json"]);
   }
+});
+
+test("only known model pages and feed paths are routed", async () => {
+  const { fetch, reads } = setup(signed);
+  for (const path of ["/archive/", "/archive/p3q", "/archive/p3s.json", "/archive/builds/p3s.json",
+    "/signed/", "/signed/builds/p3s.json", "/p3s.json", "/p3sks//", "/signed/archive/p3sks"]) {
+    assert.equal((await fetch(path)).status, 404, path);
+  }
+  assert.deepEqual(reads, []);
 });
 
 for (const variant of Object.keys(MODELS)) {
@@ -104,9 +122,26 @@ for (const variant of Object.keys(MODELS)) {
       assert.deepEqual(reads, []);
     }
   });
-  if (signed[variant]) test(`${model} release catalog serves the reviewed signed files`, async () => {
+  test(`${model} defaults to the reviewed signed files at every current download URL`, async () => {
     const { ota, files } = signed[variant];
-    assert.deepEqual(await (await setup(signed).fetch(feed)).json(), { response: [ota] });
+    const { fetch, reads } = setup(signed);
+    assert.deepEqual(await (await fetch(feed)).json(), { response: [ota] });
+    const paths = [variant, variant + "/", "signed/" + variant, "signed/" + variant + "/"];
+    if (variant === "p3s") paths.push("/");
+    for (const path of paths) {
+      const result = await fetch(path);
+      assert.equal(result.status, 200, path);
+      const page = await result.text();
+      assert.ok(page.includes(`href="${ota.download}" class="primary"`), path);
+      assert.ok(page.includes(`href="/archive/${variant}">December archive</a>`));
+      assert.ok(page.includes(`rel="canonical" href="${host}${variant}"`));
+      assert.match(page, /Latest release/);
+      assert.match(page, /Private release keys · Linux 5\.4/);
+      assert.match(page, /id="install"[^>]*checked/);
+      assert.doesNotMatch(page, /20261229|Download archived ROM|noindex/);
+      for (const v of Object.keys(MODELS)) assert.ok(page.includes(`href="/${v}" data-model="${v}"`));
+    }
+    assert.deepEqual(reads, []);
     for (const [name, digest] of Object.entries(files)) {
       assert.equal((await setup(signed, digest).fetch(new URL(name, ota.download), { method: "HEAD" })).status, 200);
     }

@@ -7,7 +7,7 @@ The January 1, 2027 builds replace the public Android test keys. The December Up
 Changing keys does not itself erase data. Keeping data across this change of platform, app and module keys has yet to be tested on either phone. We recommend a clean install if you choose to switch. **Formatting erases your data.** Boot, display switching, fingerprint and USB OTG still need phone testing.
 
 1. Back up personal files and authenticator codes off the phone. Keep matching stock firmware available. Check Product Name in Samsung Download Mode and confirm the [firmware for your model](#pick-your-phone).
-2. Open the signed guide for [Global SM-G998B or SM-G998B/DS](https://evolutionx.appaiproxy.com/signed/p3s) or [Korean SM-G998N](https://evolutionx.appaiproxy.com/signed/p3sks). Select **First install**. Get the full ROM, its recovery and vbmeta, and `SHA256SUMS` from that page. Verify the files against the [published hashes](../ota/signed.json). Keep them separate from December downloads.
+2. Open the signed guide for [Global SM-G998B or SM-G998B/DS](https://evolutionx.appaiproxy.com/p3s) or [Korean SM-G998N](https://evolutionx.appaiproxy.com/p3sks). Select **First install**. Get the full ROM, its recovery and vbmeta, and `SHA256SUMS` from that page. Verify the files against the [published hashes](../ota/signed.json). Keep them separate from December downloads.
 3. Flash the new recovery and vbmeta using the matching Odin TAR or both Heimdall images. Boot directly into that recovery. Select **Factory reset → Format data/factory reset**. Choose **Apply update → Apply from ADB** and sideload the full signed ZIP shown on the page. Stop on any signature, model or firmware error.
 4. Wait for recovery to report success. Boot with the bundled 5.4 kernel before trying the optional 5.10 alpha. Keep the signed ROM and matching 5.4 restore ZIP on your computer. Use the restore ZIP before updating if you install the alpha.
 5. Once on the private-key release, check **Settings → System → System updates** for future signed releases.
@@ -28,8 +28,8 @@ Confirm **Product Name in Samsung Download Mode**. Both variants can report `p3s
 
 | Phone | Downloads and matching files | Bootloader | Modem |
 | --- | --- | --- | --- |
-| International SM-G998B or SM-G998B/DS | [p3s](https://evolutionx.appaiproxy.com/p3s) · [SourceForge](https://sourceforge.net/projects/evolutionx-p3s/files/p3s/v12.5-20261229-p3s/) · [Notes](../ota/changelogs/p3s.txt) | `G998BXXSJHZC2` | `G998BXXSJHZA6` |
-| Korean SM-G998N | [p3sks](https://evolutionx.appaiproxy.com/p3sks) · [SourceForge](https://sourceforge.net/projects/evolutionx-p3s/files/p3sks/v12.5-20261229-p3sks/) · [Notes](../ota/changelogs/p3sks.txt) | `G998NKSSCHZA9` (KOO) | `G998NKOSCHZA5` |
+| International SM-G998B or SM-G998B/DS | [p3s](https://evolutionx.appaiproxy.com/archive/p3s) · [SourceForge](https://sourceforge.net/projects/evolutionx-p3s/files/p3s/v12.5-20261229-p3s/) · [Notes](../ota/changelogs/p3s.txt) | `G998BXXSJHZC2` | `G998BXXSJHZA6` |
+| Korean SM-G998N | [p3sks](https://evolutionx.appaiproxy.com/archive/p3sks) · [SourceForge](https://sourceforge.net/projects/evolutionx-p3s/files/p3sks/v12.5-20261229-p3sks/) · [Notes](../ota/changelogs/p3sks.txt) | `G998NKSSCHZA9` (KOO) | `G998NKOSCHZA5` |
 
 Stop for Snapdragon variants, S21, S21+, S21 FE, `p3sx`, or any other model. If already on this ROM, see [Updating later](#updating-later). Coming from Samsung One UI or another ROM requires a clean installation.
 
