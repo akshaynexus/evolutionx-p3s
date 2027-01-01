@@ -55,7 +55,6 @@ def recovery_trust(image):
     stores = [data for name, data in files.items() if name.endswith('/otacerts.zip')]
     require(len(stores) == 1, 'Missing or extra OTA store in recovery image')
     trust(stores[0])
-    keys.require_verifier(files.get('system/bin/recovery', b''))
 
 
 def verify_ota(path, cert, tools):

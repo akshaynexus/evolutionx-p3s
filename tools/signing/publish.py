@@ -22,11 +22,10 @@ def notes(variant, day, patch):
 Google apps included · Android security patch {patch}
 
 • Switches from public Android test keys to this project's private release keys.
-• Checks the signature in Evolution X Recovery before installation.
 • Updates the display driver interface to switch panel geometry before changing resolution.
 • Applies fingerprint device permissions even if the driver starts late.
 
-The December Updater cannot verify this ZIP. A migration that keeps your data is untested. For the recommended clean install, back up off the phone, flash this build's recovery and vbmeta, format data in recovery and sideload the signed ROM. Formatting erases your data. Stop if verification fails. Future signed updates use the new Updater.
+The December Updater cannot verify this ZIP. A migration that keeps your data is untested. For the recommended clean install, back up off the phone, flash this build's recovery and vbmeta, format data in recovery and sideload the signed ROM. Formatting erases your data. Future signed updates use the new Updater, which checks their signature.
 
 The ROM includes Linux 5.4. The separate Linux 5.10 alpha and restore ZIPs are for this exact build. Boot, FHD+, fingerprint and USB OTG still need phone testing.
 """

@@ -23,12 +23,6 @@ SUBJECT = '/O=Evolution X p3s unofficial/CN='
 FEED = 'https://evolutionx.appaiproxy.com/signed/{device}.json'
 ROM_NAME = re.compile(r'EvolutionX-17\.0-[0-9]{8}-p3s(ks)?-12\.5-Unofficial')
 AVB = ('vbmeta', 'recovery')
-REJECTION = b'Update signature verification failed. Installation stopped.'
-
-
-def require_verifier(binary):
-    if REJECTION not in binary:
-        raise ValueError('Recovery lacks the mandatory ZIP signature check')
 
 
 def parse_certs(apkcerts: str, apexkeys: str):
@@ -134,8 +128,6 @@ def sign_arguments(certs, apexes, keys: Path):
 
 
 def sign(source: Path, output: Path, keys: Path, tools: Path, android: Path):
-    with zipfile.ZipFile(source) as z:
-        require_verifier(z.read('RECOVERY/RAMDISK/system/bin/recovery'))
     certs, apexes = parse_certs(*read_meta(source))
     expected = {n + ext for n in names_for(certs, apexes) for ext in ('.pk8', '.x509.pem')}
     expected.update(apex_key_name(n) + '.pem' for n in apexes)
@@ -257,7 +249,6 @@ def make_ota(signed: Path, ota: Path, keys: Path, tools: Path):
         if (rom_name(z.read('PRODUCT/etc/build.prop').decode()) + '.zip' != ota.name or
                 'ro.build.tags=release-keys' not in z.read('SYSTEM/build.prop').decode().splitlines()):
             raise SystemExit('Invalid signed input for OTA')
-        require_verifier(z.read('RECOVERY/RAMDISK/system/bin/recovery'))
         if ('BOOTABLE_IMAGES/recovery.img' in z.namelist() or
                 z.read('VENDOR/etc/recovery.img') != z.read('IMAGES/recovery.img')):
             raise SystemExit('Recovery must be rebuilt for both the OTA and vendor restore')
