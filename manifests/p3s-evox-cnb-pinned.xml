@@ -343,10 +343,10 @@
   <project name="external_piex" path="external/piex" remote="evo" revision="f036cb56369c876cd9b03b5acfa60d2511837b17" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb" groups="pdk"/>
   <project name="external_steam-audio" path="external/steam-audio" remote="evo" revision="1540a227e3d34d84734e3aebddb655753170778c" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb"/>
   <project name="external_zstd" path="external/zstd" remote="evo" revision="72f8b7d8a2aa3c28a3b7484bd78926baf991a912" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb"/>
-  <project name="device_samsung_universal2100-common" path="device/samsung/universal2100-common" remote="evox-p3s" revision="3316a59c442e4ecc91b4935b0718df6bff399b5f" upstream="refs/heads/cnb" groups="local::roomservice"/>
+  <project name="device_samsung_universal2100-common" path="device/samsung/universal2100-common" remote="evox-p3s" revision="fc4c94d1ed64ebca272b747829d79d026b26ced2" upstream="refs/heads/cnb" groups="local::roomservice"/>
   <project name="hardware_samsung" path="hardware/samsung" remote="evox-p3s" revision="2be0f615c1cd6c86cbbe9d7bd353917abda10e3b" upstream="refs/heads/cnb" groups="local::roomservice"/>
   <project name="kernel_samsung_universal2100" path="kernel/samsung/universal2100" remote="evox-p3s" revision="c68cbe9c3fa4063340a2292309f7abaeeeadbeaa" upstream="refs/heads/cnb" groups="local::roomservice"/>
-  <project name="vendor_samsung_universal2100-common" path="vendor/samsung/universal2100-common" remote="evox-p3s" revision="b6803b77cf4ad604a440d6abded8a1d34e85a169" upstream="refs/heads/cnb" groups="local::roomservice"/>
+  <project name="vendor_samsung_universal2100-common" path="vendor/samsung/universal2100-common" remote="evox-p3s" revision="e2b7e61a547e45e1f8e7f722a8cad4af07471fc0" upstream="refs/heads/cnb" groups="local::roomservice"/>
   <project name="vendor_samsung_p3s" path="vendor/samsung/p3s" remote="evox-p3s" revision="69d24c7517d542421c1aec3e4f13c59731273b3f" upstream="refs/heads/cnb" groups="local::roomservice"/>
   <project name="frameworks_av" path="frameworks/av" remote="evo" revision="72b194fa30cfebf7ee305c34307872d03aea6889" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb" groups="pdk,sysui-studio"/>
   <project name="frameworks_base" path="frameworks/base" remote="evo" revision="04287d168358adb85c67e77cf897dadf1eec216f" upstream="refs/heads/cnb" dest-branch="refs/heads/cnb" groups="pdk-cw-fs,pdk-fs,sysui-studio"/>
