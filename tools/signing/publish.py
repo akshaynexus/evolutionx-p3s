@@ -21,13 +21,15 @@ def notes(variant, day, patch):
     return f"""Evolution X 12.5 · Android 17 · {ota.MODELS[variant]} · {day}
 Google apps included · Android security patch {patch}
 
-• Switches from public Android test keys to this project's private release keys.
-• Updates the display driver interface to switch panel geometry before changing resolution.
-• Applies fingerprint device permissions even if the driver starts late.
+• Calls: VoLTE and Wi-Fi calling now use LineageOS's ImsStack in place of PhhIms, with two fixes to Samsung's radio library.
+• Hotspot: adds WPA3 and moves 5 GHz to channel 149, the one the Wi-Fi driver is built for.
+• Root stays optional. The separate KernelSU Next folder now includes an app-removal module.
 
-The December Updater cannot verify this ZIP. A migration that keeps your data is untested. For the recommended clean install, back up off the phone, flash this build's recovery and vbmeta, format data in recovery and sideload the signed ROM. Formatting erases your data. Future signed updates use the new Updater, which checks their signature.
+None of these changes has been tested on a phone, and the radio library change also affects ordinary calls, SMS and mobile data. If VoLTE does not appear, check the VoLTE switch in the SIM settings and reset the APNs to default. Reports on calls, SMS and hotspot are welcome.
 
-The ROM includes Linux 5.4. The separate Linux 5.10 alpha and restore ZIPs are for this exact build. Boot, FHD+, fingerprint and USB OTG still need phone testing.
+From the January 2 private-key build, update in Settings → System → System updates. The December Updater cannot verify this ZIP. For the recommended clean install from December, back up off the phone, flash this build's recovery and vbmeta, format data in recovery and sideload the signed ROM. Formatting erases your data.
+
+The ROM includes Linux 5.4. The separate Linux 5.10 alpha and restore ZIPs are for this exact build and include WPA3 Wi-Fi (SAE offload) and SSP fixes ported from 5.4.
 """
 
 

@@ -1,0 +1,20 @@
+[SIZE=5][B]Update • January 3, 2027 builds[/B][/SIZE]
+
+[B]Download:[/B] [URL='https://evolutionx.appaiproxy.com/p3s']Global • SM-G998B / DS[/URL]  |  [URL='https://evolutionx.appaiproxy.com/p3sks']Korea • SM-G998N • Beta[/URL]
+
+[LIST]
+[*][B]VoLTE:[/B] new calling stack (LineageOS ImsStack) and two radio library fixes. Turn VoLTE on in the SIM settings; if it doesn't show up, reset your APNs to default.
+[*][B]Hotspot:[/B] WPA3 support, 5 GHz on channel 149.
+[*][B]Optional 5.10 alpha:[/B] updated with the Broadcom WPA3 Wi-Fi ([ICODE]SAE_OFFLOAD[/ICODE]) and Exynos SSP fixes ported from 5.4. Main OTA remains on FloppyKernel 5.4.
+[*][B]Root:[/B] KernelSU ZIPs for this build, plus an optional module to remove system apps.
+[*]From January 2: Settings → System → System updates (restore 5.4 first if on 5.10; January 2 restore links remain live). From December: one manual install, clean flash recommended.
+[/LIST]
+
+[COLOR=red][B]Not tested on a phone.[/B][/COLOR] The radio change affects ordinary calls, SMS and mobile data as well, so keep the January 2 files in case you need to go back. Reports with your carrier name are very welcome; for call problems attach [ICODE]adb logcat -b all[/ICODE] taken during the call (remove your numbers first).
+
+Direct downloads:
+[LIST]
+[*]SM-G998B: [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270103-p3s/EvolutionX-17.0-20270103-p3s-12.5-Unofficial.zip']ROM ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270103-p3s/recovery-vbmeta-odin.tar']recovery Odin TAR[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270103-p3s/kernelsu-next/SM-G998B-20270103-KernelSU-Next.zip']KernelSU ZIP[/URL]
+[*]SM-G998N: [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270103-p3sks/EvolutionX-17.0-20270103-p3sks-12.5-Unofficial.zip']ROM ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270103-p3sks/recovery-vbmeta-odin.tar']recovery Odin TAR[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270103-p3sks/kernelsu-next/SM-G998N-20270103-KernelSU-Next.zip']KernelSU ZIP[/URL]
+[/LIST]
+Install steps, root files and checksums are in the [URL='https://xdaforums.com/t/rom-17-unofficial-p3s-evolution-x-12-5-for-samsung-galaxy-s21-ultra-5g-exynos.4815060/']first post[/URL].

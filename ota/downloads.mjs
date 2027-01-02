@@ -190,6 +190,8 @@ function rootGuide(variant, release) {
     ${file(options, bootSet + "-KernelSU-Next.zip", "Install · Recovery ZIP")}
     ${file(options, bootSet + "-restore-boot.zip", "Restore · Recovery ZIP")}
     ${file(options, "SHA256SUMS", "KernelSU checksums")}
+    ${record.files["debloat-module.zip"] ? `${file(options, "debloat-module.zip", "Optional module · Remove system apps")}
+    <p>Install the module ZIP in the Manager, not in recovery. KernelSU Next mounts module files only with a metamodule, so install <a href="https://github.com/KernelSU-Modules-Repo/meta-overlayfs/releases/tag/v1.3.1">meta-overlayfs</a> and reboot first. <a href="${PROJECT}/blob/main/tools/debloat/README.md">How to list the apps</a>.</p>` : ""}
     <p>Keep these files in a separate folder. Verify both ZIPs against this SHA-256 list. The ZIPs use ${signed ? "this project's private release key" : "public test keys"}.</p>
     <p><a href="#ksu-install">Install steps</a> · <a href="${options.files}README.txt">Readme</a>${release.mirror ? ` · <a href="https://sourceforge.net/projects/evolutionx-p3s/files/${record.folder}/">SourceForge ${icon("external", 15)}</a>` : ""}</p>`;
   const ksuSource = signed

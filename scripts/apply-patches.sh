@@ -38,4 +38,9 @@ while read -r proj patch branch; do
   fi
 done < "$REPO_ROOT/project-patches/project-map.txt"
 
+# The RIL wrapper in p3s-volte.patch needs the Samsung library under a new name.
+if [[ "$EVO_BRANCH" == cnb ]]; then
+  python3 -I "$SCRIPT_DIR/prepare-ril-blob.py" "$EVO_ROOT"
+fi
+
 echo "Done."

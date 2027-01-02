@@ -6,7 +6,7 @@ Reproducible manifests, forward-ported Android 17 / Evolution X patches, curated
 
 > **Repository boundary:** This repository contains **only** manifests, patches, open-source configs/HAL shims, scripts, and documentation. **No proprietary Samsung blobs, stock FUS firmware, ROM ZIPs, images, `out/` trees, or signing keys are ever committed.**
 
-## Latest downloads · January 2, 2027
+## Latest downloads · January 3, 2027
 
 | Download Mode model | Signed ROM, recovery, vbmeta and install guide |
 | --- | --- |
@@ -44,7 +44,7 @@ For the cloud pipeline use `EVO_BRANCH=cnb-q2 ./scripts/gcp-full-build.sh` after
 | ROM Base | Evolution X `cnb` (`android-17.0.0_r1` / LineageOS 24.0 / `cp2a`, EvoX 12.5) |
 | Build Target | `lunch lineage_p3s-cp2a-userdebug` && `m evolution` |
 | Kernel | **FloppyKernel `5.4.305`** (`FlopKernel-Series/flop_exynos2100_kernel`, Vanilla) + Android 17 VINTF level-7 configs, `CONFIG_CFI_CLANG`, narrow `__nocfi` initcall dispatch, `sched_feat_keys` export |
-| IMS / Calling | Open-source **VoLTE & VoWiFi** (`krazey/ims` `PhhIms` + WebRTC AEC3 + RNNoise + `Iwlan` + `QualifiedNetworksService`) |
+| IMS / Calling | Open-source **VoLTE & VoWiFi**: LineageOS `ImsStack` + `ImsMedia` + `CarrierSettings` + `Iwlan` + `QualifiedNetworksService` (`cnb`; untested on S21 Ultra). `cnb-q2` keeps `krazey/ims` `PhhIms` |
 | Stock Firmware Base | Official Samsung FUS `G998BXXSJHZC2` (fetched via `scripts/samfirm.py`) |
 
 See [`docs/BRANCH_EVALUATION.md`](docs/BRANCH_EVALUATION.md) for the two build profiles, [`docs/BUILD_REPORT.md`](docs/BUILD_REPORT.md) + [`artifacts-SHA256SUMS`](artifacts-SHA256SUMS) for the verified build report & checksums, [`docs/HARDWARE_STATUS.md`](docs/HARDWARE_STATUS.md) for subsystem & verification status, and [`docs/INSTALL.md`](docs/INSTALL.md) for step-by-step installation instructions.
@@ -161,5 +161,6 @@ For `all`, `evolution`, `boot` and `recovery`, the build helper runs the kernel'
 - **Atakan** — `system_app` `sysfs_fingerprint` SELinux fix ([`exy2100/android_device_samsung_slsi_sepolicy@776eaec`](https://github.com/exy2100/android_device_samsung_slsi_sepolicy/commit/776eaec37c8306245d3543704159ab8f2776f6ef))
 - [jonte1809/lineage24-p3s](https://github.com/jonte1809/lineage24-p3s) (LineageOS 24.0 / Android 17 `p3s` forward-port fixes & `samfirm.py`)
 - [FlopKernel-Series/flop_exynos2100_kernel](https://github.com/FlopKernel-Series/flop_exynos2100_kernel) (FloppyKernel `5.4.305` for Exynos 2100)
-- [krazey/ims](https://github.com/krazey/ims) (`PhhIms` open-source VoLTE/VoWiFi IMS with WebRTC AEC3 & RNNoise)
+- [krazey/ims](https://github.com/krazey/ims) (`PhhIms` open-source VoLTE/VoWiFi IMS with WebRTC AEC3 & RNNoise, `cnb-q2`)
+- [Macktherealonereally/galaxy-s21-exynos-lineageos-fixes](https://github.com/Macktherealonereally/galaxy-s21-exynos-lineageos-fixes) (S21 VoLTE, radio library wrapper and WPA3 hotspot work)
 - LineageOS (`lineage-24.0` Samsung SLSI HALs & sepolicy)

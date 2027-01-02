@@ -97,8 +97,10 @@ Light sensor calibration, eight earpiece volume steps, charging readout units, W
 [LIST]
 [*][B]Global:[/B] 4G/5G, Wi-Fi, hotspot sharing, Bluetooth, AOD, ultrasonic fingerprint (including from AOD), S Pen, haptics, speakers, Dolby Atmos and all camera lenses worked.
 [*][B]G998N (December 29):[/B] boots; fingerprint setup, camera, mobile data, Wi-Fi, Bluetooth, hotspot, sound and haptics worked. FHD+ was broken. Thanks [URL='https://xdaforums.com/posts/90884843/']Isaac 1[/URL].
-[*][B]Retest:[/B] joining another phone's hotspot, adaptive brightness, earpiece volume, Google app and launcher battery drain, Android Auto display, charging readout. Play Integrity was BASIC only.
-[*][B]Untested:[/B] VoLTE, Wi-Fi calling, NFC.
+[*][B]Newer December 29 tester report:[/B] auto-brightness, earpiece volume and joining another phone's hotspot (WPA2/WPA3, 5 GHz) now work.
+[*][B]Known issues (January builds have no fix yet):[/B] calls don't connect with VoLTE on (turn it off), and clients can only join this phone's hotspot with WPA2-Personal on 2.4 GHz. Play Integrity passes BASIC only.
+[*][B]Retest:[/B] Google app and launcher battery drain, Android Auto display, charging readout.
+[*][B]Untested:[/B] Wi-Fi calling, NFC.
 [*]108 MP full-resolution mode is unavailable.
 [/LIST]
 

@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """Check executable and page ownership in the pinned Exynos SSP driver."""
+import argparse
 import os
 from pathlib import Path
 import subprocess
 import tempfile
 
 
-kernel = Path(os.environ["EVO_ROOT"]) / "kernel/samsung/universal2100"
-driver = (kernel / "drivers/soc/samsung/exynos-ssp.c").read_text()
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--floppy510", type=Path)
+args = parser.parse_args()
+kernel = args.floppy510 or Path(os.environ["EVO_ROOT"]) / "kernel/samsung/universal2100"
+samsung = kernel / "drivers/soc/samsung"
+driver = ((samsung / "exynos" if args.floppy510 else samsung) / "exynos-ssp.c").read_text()
 start = driver.index("static int exynos_ssp_get_path(")
 get_path = driver[start:driver.index("\n}", start) + 2]
 
