@@ -5,11 +5,11 @@
       "currently_maintained": true,
       "oem": "Samsung",
       "device": "Galaxy S21 Ultra 5G (Exynos, SM-G998B)",
-      "filename": "EvolutionX-17.0-20270103-p3s-12.5-Unofficial.zip",
-      "download": "https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270103-p3s/EvolutionX-17.0-20270103-p3s-12.5-Unofficial.zip",
-      "timestamp": 1798849281,
-      "sha256": "a7c93e77186030813bdd5e990a3760cb240f4f72b28f18c07ca1feda105d5a58",
-      "size": 3084815707,
+      "filename": "EvolutionX-17.0-20270104-p3s-12.5-Unofficial.zip",
+      "download": "https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270104-p3s/EvolutionX-17.0-20270104-p3s-12.5-Unofficial.zip",
+      "timestamp": 1798872654,
+      "sha256": "bff6bec6cd92098ccb46a9d85e9988c78f2cfceb34056dcb9ed2e10a2c7ba389",
+      "size": 3084817163,
       "version": "12.5",
       "buildtype": "userdebug",
       "os_sdk_level": 37,
@@ -19,19 +19,19 @@
       "mirrors": []
     },
     "files": {
-      "EvolutionX-17.0-20270103-p3s-12.5-Unofficial.zip": "a7c93e77186030813bdd5e990a3760cb240f4f72b28f18c07ca1feda105d5a58",
-      "recovery-vbmeta-odin.tar": "5c35afb72f50ea41f1912aceb449820f5ac92c4e86cb62b77647c990d183a1d8",
+      "EvolutionX-17.0-20270104-p3s-12.5-Unofficial.zip": "bff6bec6cd92098ccb46a9d85e9988c78f2cfceb34056dcb9ed2e10a2c7ba389",
+      "recovery-vbmeta-odin.tar": "50a687d1dc7cf4ae6d96f7f28721fdd88d7f327fa6a50cc626e6d808cc4d8cb4",
       "boot.img": "5cb278042c2b6c680c5309e9352dcdc5e2812234abf4eae94fe18192ca4d601e",
       "dtbo.img": "08e0e0a14c480c9e4787003b72e5ecafe659d493aa306628ecf18d1537473e62",
-      "recovery.img": "bfd560a77bb083b63bff48a456da048f37a9ad1342a1afe3057d731d5d38ca25",
-      "vbmeta.img": "68202550083f1fec82f5111cec2d1ee383eed572cbf16635ccab6500bc082aa6",
+      "recovery.img": "876276f9b24b5feaf9314e28437ee435555bd5725df312ac8d9bddcce7148e1e",
+      "vbmeta.img": "1a5a005e3587e5ecc70603efce8bb36921d3265408060db3cdd967ad843a639d",
       "vendor_boot.img": "06573267bd2cf81fb415829d98eac515c4f694bcfe065728082f99ae2dda1fc9",
-      "p3s.json": "02a6d4b1564b8c1bbfe3379b9a445247029da00d15f59ca79174870dd74c034b",
-      "SHA256SUMS": "46c157d4f19af9160a465d12ef2138d6892d80cb1c76ae1dcb0590172749c416",
-      "Alpha-FloppyKernel-5.10-SM-G998B-for-20270103.zip": "5767b20120661a6869ae913c685cc49585561d8389d41b106b3aed48b2701385",
-      "Restore-Kernel-5.4-SM-G998B-20270103.zip": "de3318e60ebf4213463e0b6413390e2531df276f9a41b1779136da7e1d4590f2"
+      "p3s.json": "47d1aab92e7385b235442041018a2fbce88949e4016ade911e7c960c9c258027",
+      "SHA256SUMS": "14389e2e7cac4383193210fec698a04431f37174a61f2bda6fc58277b73b7f42",
+      "Alpha-FloppyKernel-5.10-SM-G998B-for-20270104.zip": "2af600bba8e46d0972e3869d9df27538f152d15c50e5bb751b60d564881c444a",
+      "Restore-Kernel-5.4-SM-G998B-20270104.zip": "6b5ca5cc9ac387f4a6c0d6c2c0276141599654b0effef4aaa844e5c1ac6dd269"
     },
-    "changelog": "Evolution X 12.5 · Android 17 · SM-G998B · 20270103\nGoogle apps included · Android security patch 2026-12-01\n\n• Calls: VoLTE and Wi-Fi calling now use LineageOS's ImsStack in place of PhhIms, with two fixes to Samsung's radio library.\n• Hotspot: adds WPA3 and moves 5 GHz to channel 149, the one the Wi-Fi driver is built for.\n• Root stays optional. The separate KernelSU Next folder now includes an app-removal module.\n\nNone of these changes has been tested on a phone, and the radio library change also affects ordinary calls, SMS and mobile data. If VoLTE does not appear, check the VoLTE switch in the SIM settings and reset the APNs to default. Reports on calls, SMS and hotspot are welcome.\n\nFrom the January 2 private-key build, update in Settings → System → System updates. The December Updater cannot verify this ZIP. For the recommended clean install from December, back up off the phone, flash this build's recovery and vbmeta, format data in recovery and sideload the signed ROM. Formatting erases your data.\n\nThe ROM includes Linux 5.4. The separate Linux 5.10 alpha and restore ZIPs are for this exact build and include WPA3 Wi-Fi (SAE offload) and SSP fixes ported from 5.4.\n"
+    "changelog": "Evolution X 12.5 · Android 17 · SM-G998B · 20270104\nGoogle apps included · Android security patch 2026-12-01\n\n• Play Integrity: drops the local keystore ID-error patch so Evolution X's upstream TrickyStore fallback works on Samsung Keymaster, and stops forcing PIF/TrickyStore off by default.\n• Calls & hotspot: includes LineageOS ImsStack VoLTE with Samsung radio fixes, plus WPA3 and 5 GHz channel 149 hotspot support.\n• Root stays optional. The separate KernelSU Next folder includes the app-removal module; optional S21 Ultra Fox recovery is also available on the download page.\n\nNone of these changes has been tested on a phone, and the radio library change also affects ordinary calls, SMS and mobile data. If VoLTE does not appear, check the VoLTE switch in the SIM settings and reset the APNs to default. Previously saved PIF/TrickyStore settings take precedence after an upgrade. Reports on Play Integrity, calls, SMS and hotspot are welcome.\n\nFrom a January 2 or January 3 private-key build, update in Settings → System → System updates (restore 5.4 / stock BOOT first if on 5.10 or KernelSU). The December Updater cannot verify this ZIP. For the recommended clean install from December, back up off the phone, flash this build's recovery and vbmeta, format data in recovery and sideload the signed ROM. Formatting erases your data.\n\nThe ROM includes Linux 5.4. The separate Linux 5.10 alpha and restore ZIPs are for this exact build and include WPA3 Wi-Fi (SAE offload) and SSP fixes ported from 5.4.\n"
   },
   "p3sks": {
     "ota": {
@@ -39,11 +39,11 @@
       "currently_maintained": true,
       "oem": "Samsung",
       "device": "Galaxy S21 Ultra 5G (Exynos, SM-G998N)",
-      "filename": "EvolutionX-17.0-20270103-p3sks-12.5-Unofficial.zip",
-      "download": "https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270103-p3sks/EvolutionX-17.0-20270103-p3sks-12.5-Unofficial.zip",
-      "timestamp": 1798845873,
-      "sha256": "760a0bbb1164d952969fd45244b83a04850e20d79e1170a8dd0b02510a0439f9",
-      "size": 3084978702,
+      "filename": "EvolutionX-17.0-20270104-p3sks-12.5-Unofficial.zip",
+      "download": "https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270104-p3sks/EvolutionX-17.0-20270104-p3sks-12.5-Unofficial.zip",
+      "timestamp": 1798869353,
+      "sha256": "b0f9089be01f23237b9a238582e90e088a32bf50a588ac811f6e852b6b52b5b4",
+      "size": 3084977781,
       "version": "12.5",
       "buildtype": "userdebug",
       "os_sdk_level": 37,
@@ -53,18 +53,18 @@
       "mirrors": []
     },
     "files": {
-      "EvolutionX-17.0-20270103-p3sks-12.5-Unofficial.zip": "760a0bbb1164d952969fd45244b83a04850e20d79e1170a8dd0b02510a0439f9",
-      "recovery-vbmeta-odin.tar": "4f0584e6da38bb91d358037d3514ca7e1d73189c837631dd772fc8d4bc232f7a",
+      "EvolutionX-17.0-20270104-p3sks-12.5-Unofficial.zip": "b0f9089be01f23237b9a238582e90e088a32bf50a588ac811f6e852b6b52b5b4",
+      "recovery-vbmeta-odin.tar": "e8656e9051adb1b4f704203ee9a13386e32e66106bdd9008cfcf0f9efe1c242c",
       "boot.img": "96c040650408c02cfd88f5e39f3311e58125b50f4d4daf517ccf6aa3d6e86d3b",
       "dtbo.img": "e12b01afa825ca96030d9801f35e35864777292bc1f309a98e35ee6df509cacc",
-      "recovery.img": "f5e28a414ebea404b9fd7e62e2d2a44a09e9e75a5049effdf68c2a26c25bad00",
-      "vbmeta.img": "ef6269964e2466539eb1f1fe34247f8b983025121047d903246d92609bed4b8f",
+      "recovery.img": "a813e30605a9ab67b8811b9d94a468f65e56824821cf3d4dbb519cbaf4c42db7",
+      "vbmeta.img": "67d046b7087a8719935b777b481287c5ca163ec0e7d6f26e004085135ec5be04",
       "vendor_boot.img": "fe3cc6d852433f0f208047dfb887bdd1f83212383bf424c4e0a53b2c36313e2f",
-      "p3sks.json": "4c1bc409311b69b7ba505382349775e93d61e9ae1c21f58ab390f89aff2b1563",
-      "SHA256SUMS": "6d5c81ab5ff7347fd1b8adaea99cac75e15a4350fe6363d1fac7bbabf427090b",
-      "Alpha-FloppyKernel-5.10-SM-G998N-for-20270103.zip": "f34968bcdebf7c7243d5568ea72d6e7d773c3b35589761bed1feb9181f6d5a2c",
-      "Restore-Kernel-5.4-SM-G998N-20270103.zip": "213d69540a5f800e189ca9b70a12ec310ea390ea7cacce257abf8ebd3c1cab36"
+      "p3sks.json": "5f5ebab429da09344730dbbbe90facd6278845a1579e20ca17e8ad577afde896",
+      "SHA256SUMS": "249f357db4599f1a3f1cdc76d7f82c454d9ed0b25532d2c01ac1f6c23ca96f3b",
+      "Alpha-FloppyKernel-5.10-SM-G998N-for-20270104.zip": "b34ac797f251ebf99cd04351ca3f69778daf95444ae16efe56a6845b5d094635",
+      "Restore-Kernel-5.4-SM-G998N-20270104.zip": "1c5c88a19a024c349fe84c8d80bef0a34f33aac6043b935b24b8a656885ab75f"
     },
-    "changelog": "Evolution X 12.5 · Android 17 · SM-G998N · 20270103\nGoogle apps included · Android security patch 2026-12-01\n\n• Calls: VoLTE and Wi-Fi calling now use LineageOS's ImsStack in place of PhhIms, with two fixes to Samsung's radio library.\n• Hotspot: adds WPA3 and moves 5 GHz to channel 149, the one the Wi-Fi driver is built for.\n• Root stays optional. The separate KernelSU Next folder now includes an app-removal module.\n\nNone of these changes has been tested on a phone, and the radio library change also affects ordinary calls, SMS and mobile data. If VoLTE does not appear, check the VoLTE switch in the SIM settings and reset the APNs to default. Reports on calls, SMS and hotspot are welcome.\n\nFrom the January 2 private-key build, update in Settings → System → System updates. The December Updater cannot verify this ZIP. For the recommended clean install from December, back up off the phone, flash this build's recovery and vbmeta, format data in recovery and sideload the signed ROM. Formatting erases your data.\n\nThe ROM includes Linux 5.4. The separate Linux 5.10 alpha and restore ZIPs are for this exact build and include WPA3 Wi-Fi (SAE offload) and SSP fixes ported from 5.4.\n"
+    "changelog": "Evolution X 12.5 · Android 17 · SM-G998N · 20270104\nGoogle apps included · Android security patch 2026-12-01\n\n• Play Integrity: drops the local keystore ID-error patch so Evolution X's upstream TrickyStore fallback works on Samsung Keymaster, and stops forcing PIF/TrickyStore off by default.\n• Calls & hotspot: includes LineageOS ImsStack VoLTE with Samsung radio fixes, plus WPA3 and 5 GHz channel 149 hotspot support.\n• Root stays optional. The separate KernelSU Next folder includes the app-removal module; optional S21 Ultra Fox recovery is also available on the download page.\n\nNone of these changes has been tested on a phone, and the radio library change also affects ordinary calls, SMS and mobile data. If VoLTE does not appear, check the VoLTE switch in the SIM settings and reset the APNs to default. Previously saved PIF/TrickyStore settings take precedence after an upgrade. Reports on Play Integrity, calls, SMS and hotspot are welcome.\n\nFrom a January 2 or January 3 private-key build, update in Settings → System → System updates (restore 5.4 / stock BOOT first if on 5.10 or KernelSU). The December Updater cannot verify this ZIP. For the recommended clean install from December, back up off the phone, flash this build's recovery and vbmeta, format data in recovery and sideload the signed ROM. Formatting erases your data.\n\nThe ROM includes Linux 5.4. The separate Linux 5.10 alpha and restore ZIPs are for this exact build and include WPA3 Wi-Fi (SAE offload) and SSP fixes ported from 5.4.\n"
   }
 }

@@ -98,8 +98,58 @@ function files(rows) {
   </section>`;
 }
 
+function issueReports(reports = []) {
+  const openCount = reports.filter(r => r.status === "open").length;
+  return `<section class="panel stats-reports" aria-labelledby="stats-reports-heading">
+    <div class="heading">
+      <h3 id="stats-reports-heading">Issue reports</h3>
+      <span>${count(openCount)} open · ${count(reports.length)} total</span>
+    </div>
+    ${!reports.length ? `<p>No issue reports submitted yet. Reports submitted from the ROM appear here.</p>` :
+      `<div class="report-list">${reports.map(r => {
+        const next = r.status === "open" ? "resolved" : "open";
+        const paste = r.paste_id
+          ? `<a href="/paste/${escape(r.paste_id)}" target="_blank" rel="noopener">Attached log (${escape(r.paste_id)}) ${icon("external", 14)}</a>`
+          : "";
+        let meta = {};
+        try { if (r.device_meta) meta = JSON.parse(r.device_meta); } catch { /* ignore */ }
+        const firmware = [meta.bootloader, meta.baseband].filter(Boolean).join(" / ");
+        const romExtra = [meta.android, meta.securityPatch, meta.buildTags, meta.selinux].filter(Boolean).join(" · ");
+        return `<details class="report-item" data-status="${escape(r.status)}">
+          <summary>
+            <span class="report-item-head">
+              <span class="report-badge ${r.status === "open" ? "open" : "resolved"}">${r.status === "open" ? "Open" : "Resolved"}</span>
+              <strong>${escape(r.title)}</strong>
+              <small>${escape(r.id)} · ${escape(r.model)}${r.variant ? ` (${escape(r.variant)})` : ""} · ${escape(r.category)} · ${date(r.created)} ${time(r.created)} UTC · ${r.source === "rom" ? "In-ROM" : "Web"}</small>
+            </span>
+            ${icon("down")}
+          </summary>
+          <div class="inside report-body">
+            <dl class="report-meta">
+              <div><dt>Build</dt><dd>${escape(r.build)}</dd></div>
+              <div><dt>Kernel</dt><dd>${escape(r.kernel)}</dd></div>
+              <div><dt>Root</dt><dd>${escape(meta.rootDetails || r.root)}</dd></div>
+              ${firmware ? `<div><dt>BL / Modem</dt><dd>${escape(firmware)}</dd></div>` : ""}
+              ${romExtra ? `<div><dt>OS / Patch / SELinux</dt><dd>${escape(romExtra)}</dd></div>` : ""}
+              ${meta.hwRev || meta.csc || meta.display ? `<div><dt>HW / Display</dt><dd>${escape([meta.hwRev ? "rev " + meta.hwRev : "", meta.csc, meta.display].filter(Boolean).join(" · "))}</dd></div>` : ""}
+              ${r.severity ? `<div><dt>Severity</dt><dd>${escape(r.severity)}</dd></div>` : ""}
+              ${r.reproducibility ? `<div><dt>Frequency</dt><dd>${escape(r.reproducibility)}</dd></div>` : ""}
+              ${r.install_type ? `<div><dt>Install</dt><dd>${escape(r.install_type)}</dd></div>` : ""}
+              ${r.feature ? `<div><dt>Feature</dt><dd>${escape(r.feature)}</dd></div>` : ""}
+            </dl>
+            <pre class="report-details">${escape(r.details)}</pre>
+            <div class="report-item-actions">
+              ${paste}
+              <button type="button" class="report-toggle" data-report-id="${escape(r.id)}" data-report-status="${next}">${r.status === "open" ? "Mark resolved" : "Reopen"}</button>
+            </div>
+          </div>
+        </details>`;
+      }).join("")}</div>`}
+  </section>`;
+}
+
 // This fragment is generated only after the server has verified a session.
-export function dashboard({ now, since, rows }, days) {
+export function dashboard({ now, since, rows, reports = [] }, days) {
   const totals = summary(rows);
   const metrics = [["ROM starts", count(totals.rom), "download"], ["Update checks", count(totals.update), "update"],
     ["Page views", count(totals.page), "guide"], ["File traffic", traffic(totals.bytes), "chart"]];
@@ -118,6 +168,7 @@ export function dashboard({ now, since, rows }, days) {
     `<div><dt>${icon(symbol, 18)}${label}</dt><dd>${value}</dd></div>`).join("")}</dl>
   <div class="stats-grid">${trend(rows, now, since, days)}${breakdown(rows)}</div>
   ${files(rows)}
+  ${issueReports(reports)}
   <p class="stats-note">CDN activity over the last ${days} days including today (UTC).
     Starts count full file requests and first ranges. Retries can count again. Traffic includes resumed ranges and may include interrupted downloads.
     These figures exclude SourceForge and cannot confirm installs or unique devices.</p>`;

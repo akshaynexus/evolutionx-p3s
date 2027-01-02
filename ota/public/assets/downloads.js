@@ -70,22 +70,25 @@ function statisticsPanel() {
     message.textContent = text;
   }
 
-  async function load(method, target = "") {
+  async function load(method, target = "", payload) {
     pending?.abort();
     const current = pending = new AbortController();
     const unlock = method === "POST";
     const locking = method === "DELETE";
-    const body = unlock ? password.value : undefined;
+    const patching = method === "PATCH";
+    const body = unlock ? password.value : patching ? JSON.stringify(payload) : undefined;
+    const headers = { "X-OTA-Statistics": "1" };
+    if (patching) headers["Content-Type"] = "application/json; charset=utf-8";
     password.value = "";
     password.disabled = true;
     form.querySelector("button").disabled = true;
     panel.setAttribute("aria-busy", "true");
-    message.textContent = unlock ? "Checking password…" : locking ? "Locking…" : "Loading statistics…";
+    message.textContent = unlock ? "Checking password…" : locking ? "Locking…" : patching ? "Updating report…" : "Loading statistics…";
     try {
       if (signOut && !locking) await signOut;
       if (current !== pending) return;
       const response = await fetch("/api/statistics?days=" + days, {
-        method, body, headers: { "X-OTA-Statistics": "1" }, mode: "same-origin", redirect: "error",
+        method, body, headers, mode: "same-origin", redirect: "error",
         credentials: "same-origin", cache: "no-store", signal: locking ? undefined : current.signal, keepalive: locking,
       });
       if (response.status === 204 && locking) channels?.postMessage("locked");
@@ -145,6 +148,11 @@ function statisticsPanel() {
     } else if (button.dataset.days) {
       days = Number(button.dataset.days);
       load("GET", "[aria-pressed=true]");
+    } else if (button.dataset.reportId && button.dataset.reportStatus) {
+      load("PATCH", "#stats-reports-heading", {
+        id: button.dataset.reportId,
+        status: button.dataset.reportStatus,
+      });
     }
   });
 

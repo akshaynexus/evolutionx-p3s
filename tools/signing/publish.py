@@ -21,13 +21,13 @@ def notes(variant, day, patch):
     return f"""Evolution X 12.5 · Android 17 · {ota.MODELS[variant]} · {day}
 Google apps included · Android security patch {patch}
 
-• Calls: VoLTE and Wi-Fi calling now use LineageOS's ImsStack in place of PhhIms, with two fixes to Samsung's radio library.
-• Hotspot: adds WPA3 and moves 5 GHz to channel 149, the one the Wi-Fi driver is built for.
-• Root stays optional. The separate KernelSU Next folder now includes an app-removal module.
+• Play Integrity: drops the local keystore ID-error patch so Evolution X's upstream TrickyStore fallback works on Samsung Keymaster, and stops forcing PIF/TrickyStore off by default.
+• Calls & hotspot: includes LineageOS ImsStack VoLTE with Samsung radio fixes, plus WPA3 and 5 GHz channel 149 hotspot support.
+• Root stays optional. The separate KernelSU Next folder includes the app-removal module; optional S21 Ultra Fox recovery is also available on the download page.
 
-None of these changes has been tested on a phone, and the radio library change also affects ordinary calls, SMS and mobile data. If VoLTE does not appear, check the VoLTE switch in the SIM settings and reset the APNs to default. Reports on calls, SMS and hotspot are welcome.
+None of these changes has been tested on a phone, and the radio library change also affects ordinary calls, SMS and mobile data. If VoLTE does not appear, check the VoLTE switch in the SIM settings and reset the APNs to default. Previously saved PIF/TrickyStore settings take precedence after an upgrade. Reports on Play Integrity, calls, SMS and hotspot are welcome.
 
-From the January 2 private-key build, update in Settings → System → System updates. The December Updater cannot verify this ZIP. For the recommended clean install from December, back up off the phone, flash this build's recovery and vbmeta, format data in recovery and sideload the signed ROM. Formatting erases your data.
+From a January 2 or January 3 private-key build, update in Settings → System → System updates (restore 5.4 / stock BOOT first if on 5.10 or KernelSU). The December Updater cannot verify this ZIP. For the recommended clean install from December, back up off the phone, flash this build's recovery and vbmeta, format data in recovery and sideload the signed ROM. Formatting erases your data.
 
 The ROM includes Linux 5.4. The separate Linux 5.10 alpha and restore ZIPs are for this exact build and include WPA3 Wi-Fi (SAE offload) and SSP fixes ported from 5.4.
 """

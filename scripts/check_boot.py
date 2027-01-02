@@ -17,7 +17,7 @@ PINS = {
     "p3sks": "35b4cdf43dc021ddfc3f3e36392421d753e431f962502a4c5062148a84e4a81c",
 }
 # The current privately signed release.
-SIGNED_DAY = "20270103"
+SIGNED_DAY = "20270104"
 SIGNED_PINS = {
     "p3s": "5cb278042c2b6c680c5309e9352dcdc5e2812234abf4eae94fe18192ca4d601e",
     "p3sks": "96c040650408c02cfd88f5e39f3311e58125b50f4d4daf517ccf6aa3d6e86d3b",
