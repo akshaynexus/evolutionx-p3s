@@ -22,10 +22,12 @@ kernel_make() {
 kernel_make vendor/exynos2100-perf_defconfig vendor/unified.config vendor/p3s.config
 kernel_make olddefconfig
 for setting in DEFAULT_SUPPORT_AOSP FAKE_UNAME_NONE VMAP_STACK KFENCE DEBUG_LIST SCHED_DEBUG \
-               DRM_SAMSUNG_DPU30_FBDEV FINGERPRINT_SECURE SECURITY_SELINUX USB_DWC3_DUAL_ROLE; do
+               DRM_SAMSUNG_DPU30_FBDEV FINGERPRINT_SECURE SECURITY_SELINUX USB_DWC3_DUAL_ROLE \
+               PELT_UTIL_HALFLIFE_16; do
     grep -Fx "CONFIG_$setting=y" "$out/.config"
 done
-for setting in SYSVIPC DISABLE_LOCKSCREEN_USB_RESTRICTION SEC_FACTORY SECURITY_SELINUX_ALWAYS_PERMISSIVE; do
+for setting in SYSVIPC DISABLE_LOCKSCREEN_USB_RESTRICTION SEC_FACTORY SECURITY_SELINUX_ALWAYS_PERMISSIVE \
+               PELT_UTIL_HALFLIFE_32; do
     grep -Fx "# CONFIG_$setting is not set" "$out/.config"
 done
 # Android's bionic defines sched_param and imports the exported sched_attr.

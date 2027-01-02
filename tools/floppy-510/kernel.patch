@@ -1,11 +1,11 @@
 diff --git a/arch/arm64/boot/dts/exynos/p3s/Makefile b/arch/arm64/boot/dts/exynos/p3s/Makefile
-index 749c09f6e3f5b696c228c64c15233bbfc1c43e7b..987326d4e2f6aee2fadeff4a874aeba93682ed2c 100644
+index 749c09f6e..987326d4e 100644
 --- a/arch/arm64/boot/dts/exynos/p3s/Makefile
 +++ b/arch/arm64/boot/dts/exynos/p3s/Makefile
 @@ -8,6 +8,16 @@ dtbo-y += p3s_eur_openx_w01_r20.dtbo
  dtbo-y += p3s_eur_openx_w01_r21.dtbo
  dtbo-y += p3s_eur_openx_w01_r22.dtbo
-
+ 
 +dtbo-y += p3s_kor_singlex_w01_r02.dtbo
 +dtbo-y += p3s_kor_singlex_w01_r16.dtbo
 +dtbo-y += p3s_kor_singlex_w01_r17.dtbo
@@ -17,10 +17,10 @@ index 749c09f6e3f5b696c228c64c15233bbfc1c43e7b..987326d4e2f6aee2fadeff4a874aeba9
 +dtbo-y += p3s_kor_singlex_w01_r23.dtbo
 +
  targets += dtbs
-
+ 
  DTB_LIST  := $(dtb-y) $(dtbo-y)
 diff --git a/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r02.dts b/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r02.dts
-index 39533ca3ec5c7ba5dcf277befe88e1459300ccf6..d08205b11a412707577825ba8f43874478cdfbaa 100644
+index 39533ca3e..d08205b11 100644
 --- a/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r02.dts
 +++ b/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r02.dts
 @@ -9459,7 +9459,9 @@ rear4_eeprom@54 {
@@ -32,9 +32,9 @@ index 39533ca3ec5c7ba5dcf277befe88e1459300ccf6..d08205b11a412707577825ba8f438744
 +#endif
  	};
  };
-
+ 
 diff --git a/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r16.dts b/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r16.dts
-index 5fcc3b7dd86075eac54751cc287336a649e573e8..5cc50052aad8762b725b3db5bd0dbf08a676e115 100644
+index 5fcc3b7dd..5cc50052a 100644
 --- a/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r16.dts
 +++ b/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r16.dts
 @@ -755,6 +755,7 @@ qbt2000 {
@@ -54,9 +54,9 @@ index 5fcc3b7dd86075eac54751cc287336a649e573e8..5cc50052aad8762b725b3db5bd0dbf08
 +#endif
  	};
  };
-
+ 
 diff --git a/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r17.dts b/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r17.dts
-index 3acdf720195ad35a0431e374762f4ae0b35e2e80..c1aa3ae7929e098daad28a27720bafebb45aaf9e 100644
+index 3acdf7201..c1aa3ae79 100644
 --- a/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r17.dts
 +++ b/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r17.dts
 @@ -755,6 +755,7 @@ qbt2000 {
@@ -70,7 +70,7 @@ index 3acdf720195ad35a0431e374762f4ae0b35e2e80..c1aa3ae7929e098daad28a27720bafeb
 @@ -10190,9 +10191,11 @@ gpg2-3 {
  	};
  };
-
+ 
 +#ifndef P3S_KOR_REV
  &hsi2c_41 {
  	rear_eeprom@50 {
@@ -78,9 +78,9 @@ index 3acdf720195ad35a0431e374762f4ae0b35e2e80..c1aa3ae7929e098daad28a27720bafeb
  	};
  };
 +#endif
-
+ 
 diff --git a/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r18.dts b/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r18.dts
-index 19a4f3da9fcadb792c23844dd305c336749d51d7..73f9d8dce329821db44ce505d84431ff1376202b 100644
+index 19a4f3da9..73f9d8dce 100644
 --- a/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r18.dts
 +++ b/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r18.dts
 @@ -762,6 +762,7 @@ qbt2000 {
@@ -92,7 +92,7 @@ index 19a4f3da9fcadb792c23844dd305c336749d51d7..73f9d8dce329821db44ce505d84431ff
  		qcom,modelinfo = "G99X";
  		qcom,chipid = "QBT2608";
 diff --git a/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r19.dts b/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r19.dts
-index 06e9664ff6abe64d849757d7f6546d63e9a351ea..5f6275d5127063d6aa10e61cb90566fcdcd58cea 100644
+index 06e9664ff..5f6275d51 100644
 --- a/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r19.dts
 +++ b/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r19.dts
 @@ -762,6 +762,7 @@ qbt2000 {
@@ -104,7 +104,7 @@ index 06e9664ff6abe64d849757d7f6546d63e9a351ea..5f6275d5127063d6aa10e61cb90566fc
  		qcom,modelinfo = "G99X";
  		qcom,chipid = "QBT2608";
 diff --git a/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r20.dts b/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r20.dts
-index 6772d355daa6017b776fda8e92fb55fb70df8daf..08221e297a51dc97cbb70fce57cd6ca6694853e8 100644
+index 6772d355d..08221e297 100644
 --- a/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r20.dts
 +++ b/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r20.dts
 @@ -762,6 +762,7 @@ qbt2000 {
@@ -116,7 +116,7 @@ index 6772d355daa6017b776fda8e92fb55fb70df8daf..08221e297a51dc97cbb70fce57cd6ca6
  		qcom,modelinfo = "G99X";
  		qcom,chipid = "QBT2608";
 diff --git a/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r21.dts b/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r21.dts
-index 6e8921e2ea40480768fc8b35302f6599828a6e8f..33d45235304636add7eaf083d485282fb00345e1 100644
+index 6e8921e2e..33d452353 100644
 --- a/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r21.dts
 +++ b/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r21.dts
 @@ -762,6 +762,7 @@ qbt2000 {
@@ -128,7 +128,7 @@ index 6e8921e2ea40480768fc8b35302f6599828a6e8f..33d45235304636add7eaf083d485282f
  		qcom,modelinfo = "G99X";
  		qcom,chipid = "QBT2608";
 diff --git a/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r22.dts b/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r22.dts
-index 51614af759eb66600ceb4c69fb8d05b92d2728c4..5b7a72b7f3f8d1f52ba1cbd554a327a4640ade6f 100644
+index 51614af75..5b7a72b7f 100644
 --- a/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r22.dts
 +++ b/arch/arm64/boot/dts/exynos/p3s/p3s_eur_openx_w01_r22.dts
 @@ -762,6 +762,7 @@ qbt2000 {
@@ -141,7 +141,7 @@ index 51614af759eb66600ceb4c69fb8d05b92d2728c4..5b7a72b7f3f8d1f52ba1cbd554a327a4
  		qcom,chipid = "QBT2608";
 diff --git a/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex.dtsi b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex.dtsi
 new file mode 100644
-index 0000000000000000000000000000000000000000..ee58d9d7cb5ac26394e51b13552b646a9eaedc23
+index 000000000..ee58d9d7c
 --- /dev/null
 +++ b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex.dtsi
 @@ -0,0 +1,72 @@
@@ -219,7 +219,7 @@ index 0000000000000000000000000000000000000000..ee58d9d7cb5ac26394e51b13552b646a
 +#endif
 diff --git a/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r02.dts b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r02.dts
 new file mode 100644
-index 0000000000000000000000000000000000000000..f290b70144106b9d1ded94c82c5be39623d4e225
+index 000000000..f290b7014
 --- /dev/null
 +++ b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r02.dts
 @@ -0,0 +1,4 @@
@@ -229,7 +229,7 @@ index 0000000000000000000000000000000000000000..f290b70144106b9d1ded94c82c5be396
 +#include "p3s_kor_singlex.dtsi"
 diff --git a/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r16.dts b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r16.dts
 new file mode 100644
-index 0000000000000000000000000000000000000000..4819c995270dfa49193d6553e7931023cb3fcc84
+index 000000000..4819c9952
 --- /dev/null
 +++ b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r16.dts
 @@ -0,0 +1,4 @@
@@ -239,7 +239,7 @@ index 0000000000000000000000000000000000000000..4819c995270dfa49193d6553e7931023
 +#include "p3s_kor_singlex.dtsi"
 diff --git a/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r17.dts b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r17.dts
 new file mode 100644
-index 0000000000000000000000000000000000000000..37a1e9b7ef3726bab626fbe2724a145cf6fbba4c
+index 000000000..37a1e9b7e
 --- /dev/null
 +++ b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r17.dts
 @@ -0,0 +1,4 @@
@@ -249,7 +249,7 @@ index 0000000000000000000000000000000000000000..37a1e9b7ef3726bab626fbe2724a145c
 +#include "p3s_kor_singlex.dtsi"
 diff --git a/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r18.dts b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r18.dts
 new file mode 100644
-index 0000000000000000000000000000000000000000..b94b22271fbdfd66c6f64112ed67603ba048e9b9
+index 000000000..b94b22271
 --- /dev/null
 +++ b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r18.dts
 @@ -0,0 +1,4 @@
@@ -259,7 +259,7 @@ index 0000000000000000000000000000000000000000..b94b22271fbdfd66c6f64112ed67603b
 +#include "p3s_kor_singlex.dtsi"
 diff --git a/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r19.dts b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r19.dts
 new file mode 100644
-index 0000000000000000000000000000000000000000..143c69b866fc95a834a78279112ce98453d13d0f
+index 000000000..143c69b86
 --- /dev/null
 +++ b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r19.dts
 @@ -0,0 +1,4 @@
@@ -269,7 +269,7 @@ index 0000000000000000000000000000000000000000..143c69b866fc95a834a78279112ce984
 +#include "p3s_kor_singlex.dtsi"
 diff --git a/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r20.dts b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r20.dts
 new file mode 100644
-index 0000000000000000000000000000000000000000..49ccd822f62e8fab3039ac4c509ad988ff08da66
+index 000000000..49ccd822f
 --- /dev/null
 +++ b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r20.dts
 @@ -0,0 +1,4 @@
@@ -279,7 +279,7 @@ index 0000000000000000000000000000000000000000..49ccd822f62e8fab3039ac4c509ad988
 +#include "p3s_kor_singlex.dtsi"
 diff --git a/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r21.dts b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r21.dts
 new file mode 100644
-index 0000000000000000000000000000000000000000..77b0528f0a44e6284d0f968df590aac1d109a421
+index 000000000..77b0528f0
 --- /dev/null
 +++ b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r21.dts
 @@ -0,0 +1,4 @@
@@ -289,7 +289,7 @@ index 0000000000000000000000000000000000000000..77b0528f0a44e6284d0f968df590aac1
 +#include "p3s_kor_singlex.dtsi"
 diff --git a/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r22.dts b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r22.dts
 new file mode 100644
-index 0000000000000000000000000000000000000000..a0aa933b17d018194864d7a270ace9d94b14e57f
+index 000000000..a0aa933b1
 --- /dev/null
 +++ b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r22.dts
 @@ -0,0 +1,4 @@
@@ -299,7 +299,7 @@ index 0000000000000000000000000000000000000000..a0aa933b17d018194864d7a270ace9d9
 +#include "p3s_kor_singlex.dtsi"
 diff --git a/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r23.dts b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r23.dts
 new file mode 100644
-index 0000000000000000000000000000000000000000..add5b0a6925636456173088a7348196335da05fb
+index 000000000..add5b0a69
 --- /dev/null
 +++ b/arch/arm64/boot/dts/exynos/p3s/p3s_kor_singlex_w01_r23.dts
 @@ -0,0 +1,4 @@
@@ -309,10 +309,10 @@ index 0000000000000000000000000000000000000000..add5b0a6925636456173088a73481963
 +#include "p3s_kor_singlex.dtsi"
 diff --git a/arch/arm64/configs/vendor/p3s.config b/arch/arm64/configs/vendor/p3s.config
 new file mode 100644
-index 0000000000000000000000000000000000000000..7c26bb83a157d576c1273063ffb29137631ca6e4
+index 000000000..438c473d1
 --- /dev/null
 +++ b/arch/arm64/configs/vendor/p3s.config
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,21 @@
 +# SPDX-License-Identifier: GPL-2.0-only
 +# Apply after exynos2100-perf_defconfig and unified.config.
 +CONFIG_LOCALVERSION="-Floppy-v2.0.0-p3s"
@@ -330,8 +330,71 @@ index 0000000000000000000000000000000000000000..7c26bb83a157d576c1273063ffb29137
 +CONFIG_SCHED_DEBUG=y
 +CONFIG_KFENCE=y
 +CONFIG_VMAP_STACK=y
++
++# Match Linux 5.4 16 ms PELT half-life for faster UI frequency ramp.
++# CONFIG_PELT_UTIL_HALFLIFE_32 is not set
++CONFIG_PELT_UTIL_HALFLIFE_16=y
+diff --git a/drivers/gpu/drm/samsung/dpu/panel/mcd-panel-samsung-drv.c b/drivers/gpu/drm/samsung/dpu/panel/mcd-panel-samsung-drv.c
+index fb3424c62..0f68ca96e 100755
+--- a/drivers/gpu/drm/samsung/dpu/panel/mcd-panel-samsung-drv.c
++++ b/drivers/gpu/drm/samsung/dpu/panel/mcd-panel-samsung-drv.c
+@@ -398,6 +398,31 @@ exynos_panel_get_mode(struct exynos_panel *ctx,
+ 	return NULL;
+ }
+ 
++static bool exynos_panel_mode_res_changed(
++			const struct exynos_panel_mode *new_pmode,
++			const struct exynos_panel_mode *old_pmode)
++{
++	const struct drm_display_mode *new_mode = &new_pmode->mode;
++	const struct drm_display_mode *old_mode = &old_pmode->mode;
++	const struct exynos_display_dsc *new_dsc = &new_pmode->exynos_mode.dsc;
++	const struct exynos_display_dsc *old_dsc = &old_pmode->exynos_mode.dsc;
++
++	/* Exclude vscan: 60hs uses vscan=2 while 120hs uses vscan=0 at the same size. */
++	return new_mode->hdisplay != old_mode->hdisplay ||
++	       new_mode->hsync_start != old_mode->hsync_start ||
++	       new_mode->hsync_end != old_mode->hsync_end ||
++	       new_mode->htotal != old_mode->htotal ||
++	       new_mode->hskew != old_mode->hskew ||
++	       new_mode->vdisplay != old_mode->vdisplay ||
++	       new_mode->vsync_start != old_mode->vsync_start ||
++	       new_mode->vsync_end != old_mode->vsync_end ||
++	       new_mode->vtotal != old_mode->vtotal ||
++	       new_dsc->enabled != old_dsc->enabled ||
++	       new_dsc->dsc_count != old_dsc->dsc_count ||
++	       new_dsc->slice_count != old_dsc->slice_count ||
++	       new_dsc->slice_height != old_dsc->slice_height;
++}
++
+ static void exynos_drm_connector_check_seamless_modeset(
+ 			struct exynos_drm_connector_state *exynos_conn_state,
+ 			const struct exynos_panel_mode *new_pmode,
+@@ -405,16 +430,20 @@ static void exynos_drm_connector_check_seamless_modeset(
+ {
+ 	const struct drm_display_mode *new_mode;
+ 	const struct drm_display_mode *old_mode;
++	bool res_changed;
+ 
+ 	if (!old_pmode)
+ 		return;
+ 
+ 	new_mode = &new_pmode->mode;
+ 	old_mode = &old_pmode->mode;
++	res_changed = exynos_panel_mode_res_changed(new_pmode, old_pmode);
+ 
+-	if (!drm_mode_match(new_mode, old_mode, DRM_MODE_MATCH_TIMINGS))
++	if (res_changed)
+ 		exynos_conn_state->seamless_modeset |= SEAMLESS_MODESET_MRES;
+-	if (drm_mode_vrefresh(new_mode) != drm_mode_vrefresh(old_mode))
++	if (drm_mode_vrefresh(new_mode) != drm_mode_vrefresh(old_mode) ||
++	    new_mode->vscan != old_mode->vscan ||
++	    (!res_changed && strcmp(new_mode->name, old_mode->name)))
+ 		exynos_conn_state->seamless_modeset |= SEAMLESS_MODESET_VREF;
+ 	if (new_pmode->exynos_mode.is_lp_mode != old_pmode->exynos_mode.is_lp_mode)
+ 		exynos_conn_state->seamless_modeset |= SEAMLESS_MODESET_LP;
 diff --git a/drivers/input/fingerprint/fingerprint_sysfs.c b/drivers/input/fingerprint/fingerprint_sysfs.c
-index 5068f51b26795432b0db0db703eba4b8fd471570..5dea9a0a7ee092638273a03320ba77f8bb4debb9 100644
+index 5068f51b2..5dea9a0a7 100644
 --- a/drivers/input/fingerprint/fingerprint_sysfs.c
 +++ b/drivers/input/fingerprint/fingerprint_sysfs.c
 @@ -59,10 +59,10 @@ EXPORT_SYMBOL_GPL(fingerprint_register);
@@ -348,13 +411,13 @@ index 5068f51b26795432b0db0db703eba4b8fd471570..5dea9a0a7ee092638273a03320ba77f8
 +	device_destroy(fingerprint_class, 0);
  }
  EXPORT_SYMBOL_GPL(fingerprint_unregister);
-
+ 
 diff --git a/drivers/input/fingerprint/qbt2000_common.c b/drivers/input/fingerprint/qbt2000_common.c
-index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce9624a1b521 100644
+index 4b286e41e..7cf48a498 100644
 --- a/drivers/input/fingerprint/qbt2000_common.c
 +++ b/drivers/input/fingerprint/qbt2000_common.c
 @@ -188,10 +188,10 @@ static struct device_attribute *fp_attrs[] = {
-
+ 
  int qbt2000_pinctrl_register(struct qbt2000_drvdata *drvdata)
  {
 -	drvdata->p = pinctrl_get_select_default(drvdata->dev);
@@ -364,7 +427,7 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
 -		goto pinctrl_register_default_exit;
 +		return PTR_ERR(drvdata->p);
  	}
-
+ 
  #if !defined(ENABLE_SENSORS_FPRINT_SECURE) || defined(DISABLED_GPIO_PROTECTION)
 @@ -199,75 +199,53 @@ int qbt2000_pinctrl_register(struct qbt2000_drvdata *drvdata)
  	if (IS_ERR(drvdata->pins_poweroff)) {
@@ -373,7 +436,7 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
 -		goto pinctrl_register_exit;
 +		return PTR_ERR(drvdata->pins_poweroff);
  	}
-
+ 
  	drvdata->pins_poweron = pinctrl_lookup_state(drvdata->p, "pins_poweron");
  	if (IS_ERR(drvdata->pins_poweron)) {
  		pr_err("could not get pins idle_state (%li)\n",
@@ -394,12 +457,12 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
 -	pr_err("failed\n");
 -	return -ENODEV;
  }
-
+ 
 -static int qbt2000_power_control(struct qbt2000_drvdata *drvdata, int onoff)
 +static int qbt2000_power_control(struct qbt2000_drvdata *drvdata, bool onoff)
  {
  	int rc = 0;
-
+ 
 -	if ((drvdata->regulator_1p8 == NULL) && (drvdata->ldogpio < 0)) {
 -		pr_info("This hw revision does not support power control\n");
 -		return rc;
@@ -409,7 +472,7 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
 +	 */
 +	if (drvdata->enabled_ldo == onoff)
 +		return 0;
-
+ 
 -	if (drvdata->regulator_1p8 != NULL) {
 -		if (regulator_is_enabled(drvdata->regulator_1p8) == onoff) {
 -			pr_err("regulator already turned %s\n", onoff ? "on" : "off");
@@ -441,7 +504,7 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
  		if (onoff)
  			usleep_range(2000, 2050);
  	}
-
+ 
 -	if (!rc) {
 +	drvdata->enabled_ldo = onoff;
  #if !defined(ENABLE_SENSORS_FPRINT_SECURE) || defined(DISABLED_GPIO_PROTECTION)
@@ -462,7 +525,7 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
 -		drvdata->enabled_ldo = onoff;
 -	}
  	pr_info("%s, rc=%d\n", onoff ? "ON" : "OFF", rc);
-
+ 
  	return rc;
 @@ -499,10 +477,7 @@ static long qbt2000_ioctl(
  			rc = -EFAULT;
@@ -483,7 +546,7 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
 -		goto err_cdev_add;
 +		goto err_cdev_add_ipc;
  	}
-
+ 
  	drvdata->qbt2000_class = class_create(THIS_MODULE, QBT2000_DEV);
 @@ -773,11 +748,11 @@ static int qbt2000_dev_register(struct qbt2000_drvdata *drvdata)
  err_dev_create_fd:
@@ -507,7 +570,7 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
 -		goto fd_gpio_failed_request;
 +		goto fd_gpio_failed;
  	}
-
+ 
  	drvdata->fd_gpio.irq = irq;
 @@ -908,14 +883,12 @@ static int qbt2000_setup_fd_gpio_irq(struct platform_device *pdev,
  	if (rc < 0) {
@@ -532,7 +595,7 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
 -		goto ipc_gpio_failed_request;
 +		goto ipc_gpio_failed;
  	}
-
+ 
  	enable_irq_wake(drvdata->fw_ipc.irq);
 @@ -958,8 +931,6 @@ static int qbt2000_setup_ipc_irq(struct platform_device *pdev,
  	qbt2000_disable_ipc(drvdata);
@@ -544,7 +607,7 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
  	return rc;
  }
 @@ -1000,32 +971,28 @@ static int qbt2000_read_device_tree(struct platform_device *pdev,
-
+ 
  	drvdata->ldogpio = of_get_named_gpio(pdev->dev.of_node,
  					"qcom,ldo-gpio", 0);
 -	if (drvdata->ldogpio < 0) {
@@ -561,7 +624,7 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
 +		if (rc)
 +			return rc;
  	}
-
+ 
 -	if (of_property_read_string(pdev->dev.of_node, "qcom,btp-regulator",
 -				&drvdata->btp_vdd) < 0) {
 -		pr_info("not use btp_regulator\n");
@@ -594,11 +657,11 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
 +		if (rc)
 +			return rc;
  	}
-
+ 
  	if (of_property_read_u32(pdev->dev.of_node, "qcom,min_cpufreq_limit",
 @@ -1114,8 +1081,16 @@ static int qbt2000_probe(struct platform_device *pdev)
  	platform_set_drvdata(pdev, drvdata);
-
+ 
  	rc = qbt2000_read_device_tree(pdev, drvdata);
 -	if (rc < 0)
 -		goto probe_failed_dt;
@@ -612,13 +675,13 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
 +	rc = spi_clk_register(drvdata->clk_setting, dev);
 +	if (rc)
 +		return rc;
-
+ 
  	atomic_set(&drvdata->fd_available, 1);
  	atomic_set(&drvdata->ipc_available, 1);
 @@ -1125,10 +1100,6 @@ static int qbt2000_probe(struct platform_device *pdev)
  	mutex_init(&drvdata->fd_events_mutex);
  	mutex_init(&drvdata->ipc_events_mutex);
-
+ 
 -	rc = qbt2000_dev_register(drvdata);
 -	if (rc < 0)
 -		goto probe_failed_dev_register;
@@ -629,7 +692,7 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
 @@ -1137,32 +1108,22 @@ static int qbt2000_probe(struct platform_device *pdev)
  	drvdata->clk_setting->spi_wake_lock = wakeup_source_register(dev, "qbt2000_spi_lock");
  	drvdata->fp_signal_lock = wakeup_source_register(dev, "qbt2000_signal_lock");
-
+ 
 -	rc = qbt2000_pinctrl_register(drvdata);
 -	if (rc < 0)
 -		pr_err("register pinctrl failed: %d\n", rc);
@@ -637,17 +700,17 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
 +		rc = -ENOMEM;
 +		goto err_wakeup;
 +	}
-
+ 
  	rc = qbt2000_setup_fd_gpio_irq(pdev, drvdata);
  	if (rc < 0)
 -		goto probe_failed_fd_gpio;
 +		goto err_wakeup;
-
+ 
  	rc = qbt2000_setup_ipc_irq(pdev, drvdata);
  	if (rc < 0)
 -		goto probe_failed_ipc_gpio;
 +		goto err_fd;
-
+ 
  	rc = device_init_wakeup(dev, 1);
 -	if (rc < 0)
 -		goto probe_failed_device_init_wakeup;
@@ -664,24 +727,24 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
 -	}
 +	if (rc)
 +		goto err_fd;
-
+ 
  	drvdata->clk_setting->spi_speed = SPI_CLOCK_MAX;
  	drvdata->sensortype = 7;
 @@ -1177,41 +1138,35 @@ static int qbt2000_probe(struct platform_device *pdev)
  	drvdata->tz_mode = false;
  #endif
-
+ 
 -	g_logger = drvdata->logger;
 -	set_fp_debug_timer(drvdata->logger, qbt2000_work_func_debug);
 -	enable_fp_debug_timer(drvdata->logger);
 +	rc = set_fp_debug_timer(drvdata->logger, qbt2000_work_func_debug);
 +	if (rc)
 +		goto err_device;
-
+ 
 +	rc = fingerprint_register(drvdata->fp_device, drvdata, fp_attrs, "fingerprint");
 +	if (rc)
 +		goto err_logger;
-
+ 
 -	pr_info("finished\n");
 +	/* A successful open must always see initialized clocks, IRQs and FIFOs. */
 +	rc = qbt2000_dev_register(drvdata);
@@ -692,7 +755,7 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
 +	enable_fp_debug_timer(drvdata->logger);
 +	dev_info(dev, "QBT2000 ready, secure=%d\n", drvdata->tz_mode);
  	return 0;
-
+ 
 -probe_failed_sysfs_register:
 -	spi_clk_unregister(drvdata->clk_setting);
 -probe_failed_spi_clk_register:
@@ -731,11 +794,11 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
 -	pr_err("failed: %d\n", rc);
  	return rc;
  }
-
+ 
 @@ -1219,35 +1174,28 @@ static int qbt2000_remove(struct platform_device *pdev)
  {
  	struct qbt2000_drvdata *drvdata = platform_get_drvdata(pdev);
-
+ 
 -	pr_info("called\n");
 -
 -	mutex_destroy(&drvdata->mutex);
@@ -771,7 +834,7 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
 -		drvdata->p = NULL;
 -	}
 -	drvdata = NULL;
-
+ 
 +	disable_fp_debug_timer(drvdata->logger);
 +	destroy_workqueue(drvdata->logger->wq_dbg);
 +	qbt2000_disable_wuhb(drvdata);
@@ -784,22 +847,22 @@ index 4b286e41efd3d9c35f7944c4e79659288e8ea83e..7cf48a498dc7dc070ae2f5d36c0cce96
 +	wakeup_source_unregister(drvdata->fp_signal_lock);
  	return 0;
  }
-
+ 
 diff --git a/drivers/input/fingerprint/qbt2000_spidev.c b/drivers/input/fingerprint/qbt2000_spidev.c
-index d2544aab522594ca029e2792af2c6d25c60643d6..8c3db3be4d905052bbad1f85793fbfbeba6eefe1 100644
+index d2544aab5..8c3db3be4 100644
 --- a/drivers/input/fingerprint/qbt2000_spidev.c
 +++ b/drivers/input/fingerprint/qbt2000_spidev.c
 @@ -690,7 +690,7 @@ static int qbtspi_remove(struct spi_device *spi)
  #endif
  }
-
+ 
 -static struct spi_driver qbtspi_spi_driver = {
 +static struct spi_driver qbtspi_spi_driver __maybe_unused = {
  	.driver = {
  		.name =		QBTSPI_DEV,
  		.owner = THIS_MODULE,
 @@ -744,9 +744,11 @@ int qbtspi_init(void)
-
+ 
  void qbtspi_exit(void)
  {
 +#if !defined(ENABLE_SENSORS_FPRINT_SECURE)
@@ -808,10 +871,10 @@ index d2544aab522594ca029e2792af2c6d25c60643d6..8c3db3be4d905052bbad1f85793fbfbe
  	unregister_chrdev(QBTSPI_MAJOR, qbtspi_spi_driver.driver.name);
 +#endif
  }
-
+ 
  MODULE_AUTHOR("Kangwook.Her");
 diff --git a/drivers/net/wireless/broadcom/bcm4389/wl_cfg80211.c b/drivers/net/wireless/broadcom/bcm4389/wl_cfg80211.c
-index 252686464bff608585e5e2b40e52407758196e94..134c8783bbda5d5fb715975a02a396471df1be43 100644
+index 252686464..134c8783b 100644
 --- a/drivers/net/wireless/broadcom/bcm4389/wl_cfg80211.c
 +++ b/drivers/net/wireless/broadcom/bcm4389/wl_cfg80211.c
 @@ -10419,6 +10419,10 @@ static s32 wl_setup_wiphy(struct wireless_dev *wdev, struct device *sdiofunc_dev
@@ -826,7 +889,7 @@ index 252686464bff608585e5e2b40e52407758196e94..134c8783bbda5d5fb715975a02a39647
  	wiphy_ext_feature_set(wdev->wiphy, NL80211_EXT_FEATURE_MGMT_TX_RANDOM_TA);
  #endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0) && defined(WL_ACT_FRAME_MAC_RAND) */
 diff --git a/drivers/net/wireless/broadcom/bcmdhd4375/wl_cfg80211.c b/drivers/net/wireless/broadcom/bcmdhd4375/wl_cfg80211.c
-index e9298e512e67fded66bca66654a8dbe5d2a2f0bf..794c86fd9ea48fab7d33b2d1ca89bc2af7dccada 100644
+index e9298e512..794c86fd9 100644
 --- a/drivers/net/wireless/broadcom/bcmdhd4375/wl_cfg80211.c
 +++ b/drivers/net/wireless/broadcom/bcmdhd4375/wl_cfg80211.c
 @@ -10131,6 +10131,10 @@ static s32 wl_setup_wiphy(struct wireless_dev *wdev, struct device *sdiofunc_dev
@@ -841,7 +904,7 @@ index e9298e512e67fded66bca66654a8dbe5d2a2f0bf..794c86fd9ea48fab7d33b2d1ca89bc2a
  	defined(WL_SUPPORT_BACKPORTED_ANQP_RMAC)) && defined(WL_ACT_FRAME_MAC_RAND)
  	wiphy_ext_feature_set(wdev->wiphy, NL80211_EXT_FEATURE_MGMT_TX_RANDOM_TA);
 diff --git a/drivers/soc/samsung/exynos/exynos-ssp.c b/drivers/soc/samsung/exynos/exynos-ssp.c
-index 9e52ab0fbd79d829986bae950e3aa4d20bdc0b70..5ba00257771b26fbb6e32be419245ced5e9d9949 100644
+index 9e52ab0fb..5ba002577 100644
 --- a/drivers/soc/samsung/exynos/exynos-ssp.c
 +++ b/drivers/soc/samsung/exynos/exynos-ssp.c
 @@ -25,6 +25,7 @@
@@ -859,31 +922,31 @@ index 9e52ab0fbd79d829986bae950e3aa4d20bdc0b70..5ba00257771b26fbb6e32be419245ced
 -		goto end;
 +		goto put_file;
  	}
-
+ 
  	memset(task_path, 0, SSP_MAX_USER_PATH_LEN);
  	strncpy(task_path, path, SSP_MAX_USER_PATH_LEN - 1);
 +put_file:
 +	fput(exe_file);
  end:
  	free_page((unsigned long)buf);
-
+ 
 diff --git a/drivers/usb/notify/usb_notify.c b/drivers/usb/notify/usb_notify.c
-index 01a11aeb2b35a808bbde076af6bb1025c4474c51..bc01a1c2fe86c7aa740df1d5f8b54fd577d7ac5f 100644
+index 01a11aeb2..bc01a1c2f 100644
 --- a/drivers/usb/notify/usb_notify.c
 +++ b/drivers/usb/notify/usb_notify.c
 @@ -3740,7 +3740,8 @@ int set_otg_notify(struct otg_notify *n)
  	}
-
+ 
  #ifndef CONFIG_DISABLE_LOCKSCREEN_USB_RESTRICTION
 -	u_notify->udev.secure_lock = USB_NOTIFY_INIT_STATE;
 +	if (usb_sl_enabled())
 +		u_notify->udev.secure_lock = USB_NOTIFY_INIT_STATE;
  #endif
  	u_notify->typec_status.usb_comm_capable = USB_NOTIFY_INIT_COM_CAPABLE;
-
+ 
 @@ -3763,7 +3764,8 @@ int set_otg_notify(struct otg_notify *n)
  #endif
-
+ 
  	if (n->booting_delay_sec) {
 -		u_notify->lock_state = USB_NOTIFY_INIT_STATE;
 +		if (usb_sl_enabled())
@@ -892,7 +955,7 @@ index 01a11aeb2b35a808bbde076af6bb1025c4474c51..bc01a1c2fe86c7aa740df1d5f8b54fd5
  				  reserve_state_check);
  		schedule_delayed_work(&u_notify->b_delay.booting_work,
 diff --git a/drivers/usb/notify/usb_notify_sysfs.h b/drivers/usb/notify/usb_notify_sysfs.h
-index 2eba0a3dab07c4152f9ef6a1424d2be298f748c6..75b431f9a1780a500cdc2295d1933fc4908cf34c 100644
+index 2eba0a3da..75b431f9a 100644
 --- a/drivers/usb/notify/usb_notify_sysfs.h
 +++ b/drivers/usb/notify/usb_notify_sysfs.h
 @@ -20,7 +20,8 @@ static inline bool usb_sl_enabled(void)
@@ -904,48 +967,48 @@ index 2eba0a3dab07c4152f9ef6a1424d2be298f748c6..75b431f9a1780a500cdc2295d1933fc4
 +	return !is_aosp_mode() && !is_usb_sl_disabled();
  #endif
  }
-
+ 
 diff --git a/include/uapi/linux/sched/types.h b/include/uapi/linux/sched/types.h
-index f2c4589d4dbfe0cee2a23abd796dad67c68f8002..b688724f399f39647b8b0ca19a115dac9901ffe2 100644
+index f2c4589d4..b688724f3 100644
 --- a/include/uapi/linux/sched/types.h
 +++ b/include/uapi/linux/sched/types.h
 @@ -4,9 +4,11 @@
-
+ 
  #include <linux/types.h>
-
+ 
 +#ifdef __KERNEL__
  struct sched_param {
  	int sched_priority;
  };
 +#endif
-
+ 
  #define SCHED_ATTR_SIZE_VER0	48	/* sizeof first published struct */
  #define SCHED_ATTR_SIZE_VER1	56	/* add: util_{min,max} */
 diff --git a/kernel/Makefile b/kernel/Makefile
-index cfddeead3313adf5c24275396cde9252aa21e4bb..24096f9053c390d67aaaeaf28088f13e32f04062 100644
+index cfddeead3..24096f905 100644
 --- a/kernel/Makefile
 +++ b/kernel/Makefile
 @@ -140,6 +140,8 @@ KCOV_INSTRUMENT_stackleak.o := n
-
+ 
  obj-$(CONFIG_SCF_TORTURE_TEST) += scftorture.o
-
+ 
 +# ThinLTO cannot see changes to the .incbin payload in configs.c.
 +CFLAGS_REMOVE_configs.o += $(CC_FLAGS_LTO)
  $(obj)/configs.o: $(obj)/config_data.gz
-
+ 
  targets += config_data config_data.gz
 @@ -148,7 +150,7 @@ $(obj)/config_data.gz: $(obj)/config_data FORCE
-
+ 
  filechk_cat = cat $<
-
+ 
 -$(obj)/config_data: $(srctree)/arch/arm64/configs/s5e9925-r0sxxx-stock_defconfig FORCE
 +$(obj)/config_data: $(KCONFIG_CONFIG) FORCE
  	$(call filechk,cat)
-
+ 
  $(obj)/kheaders.o: $(obj)/kheaders_data.tar.xz
 diff --git a/kernel_build/dtconfigs/p3sks.cfg b/kernel_build/dtconfigs/p3sks.cfg
 new file mode 100644
-index 0000000000000000000000000000000000000000..cdbd0ae455067955a91d6104fb09a7dad0d84199
+index 000000000..cdbd0ae45
 --- /dev/null
 +++ b/kernel_build/dtconfigs/p3sks.cfg
 @@ -0,0 +1,35 @@

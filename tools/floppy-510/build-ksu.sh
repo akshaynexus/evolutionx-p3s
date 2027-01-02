@@ -7,7 +7,7 @@ EVO_ROOT="$(realpath -e "${EVO_ROOT:-$HOME/builds/evox-cnb}")"
 export EVO_ROOT
 out="$(realpath -m "${FLOPPY_KSU_OUT:-$repo/out/floppy-510-ksu}")"
 base_src="$(realpath -e "${FLOPPY_SRC:?Set FLOPPY_SRC to the verified pinned 5.10 kernel checkout}")"
-patched=6df72dc0591065d17da20a7949d9ef9438771eb8
+patched=2ea676cda682b8a675af14d0412483bae9f94af9
 if [[ ! -d "$base_src/.git" || "$(git -C "$base_src" write-tree)" != "$patched" ]] ||
         ! git -C "$base_src" diff --quiet || [[ -n "$(git -C "$base_src" ls-files -o --exclude-standard)" ]]; then
     echo "Expected the pinned, patched FloppyKernel 5.10 tree at FLOPPY_SRC." >&2

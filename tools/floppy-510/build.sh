@@ -9,7 +9,7 @@ out="$(realpath -m "${FLOPPY_OUT:-$repo/out/floppy-510}")"
 src="$(realpath -m "${FLOPPY_SRC:-$out/kernel}")"
 upstream=https://github.com/FlopKernel-Series/flop_exynos2100_kernel-5.10.git
 pin=820a163c6d9ac8223102dd181a28e3dd77160890
-patched=6df72dc0591065d17da20a7949d9ef9438771eb8
+patched=2ea676cda682b8a675af14d0412483bae9f94af9
 variant="${1:-kernel}"
 case "$variant" in
     kernel) label='FloppyKernel · SM-G998B / SM-G998N · experimental/floppy-5.10' ;;
