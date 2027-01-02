@@ -6,6 +6,7 @@ import { countFile } from "../ota/statistics.mjs";
 import signed from "../ota/signed.json" with { type: "json" };
 import signedArchive from "../ota/signed-archive.json" with { type: "json" };
 import kernels from "../ota/kernelsu-signed.json" with { type: "json" };
+import ultrafox from "../ota/ultrafox.json" with { type: "json" };
 
 const host = "https://evolutionx.appaiproxy.com/";
 const sha256 = "09".repeat(32);
@@ -194,5 +195,23 @@ test("retained previous signed releases stay pinned without entering OTA feeds",
       assert.equal((await setup(signed, digest).fetch(key, { method: "HEAD" })).status, 200, key);
       assert.equal((await setup(signed, "ff".repeat(32)).fetch(key, { method: "HEAD" })).status, 404, key);
     }
+  }
+});
+
+test("optional UltraFox recovery files are model-specific and pinned without entering OTA feeds", async () => {
+  for (const variant of Object.keys(MODELS)) {
+    const { model } = MODELS[variant];
+    const other = MODELS[variant === "p3s" ? "p3sks" : "p3s"].model;
+    const { name, folder, files } = ultrafox[variant];
+    assert.ok(name.includes(model) && !name.includes(other), name);
+    assert.equal(folder, `${variant}/ultrafox/${name}`);
+    const page = await (await setup(signed).fetch(variant)).text();
+    for (const file of [`${name}.tar`, `${name}.img`, "SHA256SUMS", "NOTICE.md", "R13-NOTICE.md", "sources.txt"]) {
+      assert.match(files[file], /^[0-9a-f]{64}$/, file);
+      assert.ok(page.includes(`${host}${folder}/${file}`), file);
+      assert.equal((await setup(signed, files[file]).fetch(`${folder}/${file}`, { method: "HEAD" })).status, 200, file);
+      assert.equal((await setup(signed, "ff".repeat(32)).fetch(`${folder}/${file}`, { method: "HEAD" })).status, 404, file);
+    }
+    assert.ok(!page.includes(`UltraFox-EvoX-${other}`), "cross-model UltraFox link on " + variant);
   }
 });
