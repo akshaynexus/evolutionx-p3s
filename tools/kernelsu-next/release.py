@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -21,7 +22,54 @@ DECEMBER = "20261229"
 # Releases from this day ship the app-removal module beside the root files.
 DEBLOAT_DAY = "20270103"
 DEBLOAT = "debloat-module.zip"
+# Releases from this day bundle the official v3.5.0-spoofed Manager APK (user app)
+# and one-step ADB install scripts beside the BOOT-only recovery ZIP.
+MANAGER_DAY = "20270104"
+MANAGER_APK = "KernelSU_Next_v3.5.0-spoofed_33808-release.apk"
+MANAGER_APK_SHA256 = "1685207fba72e510e3a319ad855a41d9ea2322552db3ee095709c9811b7e15ca"
+MANAGER_APK_CERT_SIZE = 998
+MANAGER_APK_CERT_SHA256 = "79e590113c4c4c0c222978e413a5faa801666957b1212a328e46c00c69821bf7"
+MANAGER_APK_PACKAGE = "buyhri.zvhewl.nqjmpc"
+INSTALL_SH = "install-kernelsu.sh"
+INSTALL_PS1 = "install-kernelsu.ps1"
 FIRMWARE = {"p3s": ("G998BXXSJHZC2", "G998BXXSJHZA6"), "p3sks": ("G998NKSSCHZA9", "G998NKOSCHZA5")}
+
+
+def verify_manager_apk(path):
+    """Confirm the bundled Manager APK matches official KernelSU Next v3.5.0-spoofed."""
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"Missing official Manager APK: {path.name}")
+    if ota.file_hash(path) != MANAGER_APK_SHA256:
+        raise ValueError(f"Manager APK SHA-256 mismatch: {path.name}")
+    data = path.read_bytes()
+    eocd = data.rfind(b"PK\x05\x06")
+    if eocd < 0 or eocd + 22 > len(data):
+        raise ValueError("Invalid APK archive")
+    _, cd_off = struct.unpack_from("<II", data, eocd + 12)
+    if cd_off < 32 or data[cd_off - 16:cd_off] != b"APK Sig Block 42":
+        raise ValueError("Missing APK v2 signing block")
+    blk_size = struct.unpack_from("<Q", data, cd_off - 24)[0]
+    pos = cd_off - blk_size
+    end = cd_off - 24
+    certs = []
+    while pos < end:
+        plen = struct.unpack_from("<Q", data, pos)[0]
+        pos += 8
+        pid = struct.unpack_from("<I", data, pos)[0]
+        if pid == 0x7109871A:
+            p = pos + 4
+            p += 12  # signers_len, signer_len, signed_len
+            digests_len = struct.unpack_from("<I", data, p)[0]
+            p += 4 + digests_len
+            p += 4  # certs_len
+            cert_len = struct.unpack_from("<I", data, p)[0]
+            p += 4
+            certs.append(data[p:p + cert_len])
+        pos += plen
+    if len(certs) != 1 or len(certs[0]) != MANAGER_APK_CERT_SIZE:
+        raise ValueError("Unexpected Manager APK v2 certificate size")
+    if hashlib.sha256(certs[0]).hexdigest() != MANAGER_APK_CERT_SHA256:
+        raise ValueError("Unexpected Manager APK v2 certificate SHA-256")
 
 
 def catalog(day):
@@ -43,8 +91,12 @@ def filenames(variant, day=DECEMBER):
     model = ota.MODELS[variant]
     stem = f"{model}-{day}-"
     local = f"{variant}-{day}-"
-    module = {DEBLOAT: DEBLOAT} if day >= DEBLOAT_DAY else {}
-    return module | {
+    extras = {}
+    if day >= DEBLOAT_DAY:
+        extras[DEBLOAT] = DEBLOAT
+    if day >= MANAGER_DAY:
+        extras[MANAGER_APK] = MANAGER_APK
+    return extras | {
         stem + "restore-boot.zip": local + "restore.zip",
         stem + "restore-boot.tar": local + "restore-boot.tar",
         stem + "KernelSU-Next.zip": local + "kernelsu-next.zip",
@@ -53,32 +105,229 @@ def filenames(variant, day=DECEMBER):
     }
 
 
+def install_sh(variant, day, subdir, zip_sha, apk_sha):
+    model = ota.MODELS[variant]
+    _, folder = layout(variant, day, subdir)
+    base = f"{ota.BASE}/{folder}"
+    zip_name = f"{model}-{day}-KernelSU-Next.zip"
+    return f"""#!/usr/bin/env bash
+# One-step KernelSU Next v3.5.0-legacy (UAPI 7) installer for {model} ({day}).
+# Flashes BOOT only via adb sideload, then installs the official v3.5.0-spoofed
+# Manager APK as a normal user app (/data/app) after Android boots.
+set -euo pipefail
+
+MODEL="{model}"
+BASE_URL="{base}"
+ZIP_NAME="{zip_name}"
+ZIP_SHA="{zip_sha}"
+APK_NAME="{MANAGER_APK}"
+APK_SHA="{apk_sha}"
+APK_PKG="{MANAGER_APK_PACKAGE}"
+
+skip_sideload=0
+for arg in "$@"; do
+    case "$arg" in
+        --skip-sideload) skip_sideload=1 ;;
+        -h|--help)
+            echo "Usage: bash $0 [--skip-sideload]"
+            echo "Downloads missing verified files from $BASE_URL, sideloads $ZIP_NAME"
+            echo "in recovery, waits for Android boot, and installs $APK_NAME as a user app."
+            exit 0
+            ;;
+        *) echo "Unknown option: $arg" >&2; exit 2 ;;
+    esac
+done
+
+command -v adb >/dev/null || {{ echo "Missing adb (install Android Platform Tools)." >&2; exit 1; }}
+if command -v sha256sum >/dev/null; then
+    hash_file() {{ sha256sum "$1" | awk '{{print $1}}'; }}
+elif command -v shasum >/dev/null; then
+    hash_file() {{ shasum -a 256 "$1" | awk '{{print $1}}'; }}
+else
+    echo "Missing sha256sum or shasum." >&2; exit 1
+fi
+
+fetch_and_verify() {{
+    local name="$1" expected="$2"
+    if [[ ! -f "$name" ]]; then
+        command -v curl >/dev/null || {{ echo "Missing curl to download $name" >&2; exit 1; }}
+        echo "Downloading $name..."
+        curl -fSL -o "$name.part" "$BASE_URL/$name"
+        mv "$name.part" "$name"
+    fi
+    local actual
+    actual="$(hash_file "$name")"
+    if [[ "$actual" != "$expected" ]]; then
+        echo "SHA-256 mismatch for $name!" >&2
+        echo "  expected: $expected" >&2
+        echo "  actual:   $actual" >&2
+        exit 1
+    fi
+    echo "Verified $name ($actual)"
+}}
+
+if [[ $skip_sideload -eq 0 ]]; then
+    fetch_and_verify "$ZIP_NAME" "$ZIP_SHA"
+fi
+fetch_and_verify "$APK_NAME" "$APK_SHA"
+
+if [[ $skip_sideload -eq 0 ]]; then
+    echo ""
+    echo "Put your $MODEL into Recovery -> Apply update -> Apply from ADB (or UltraFox ADB Sideload)."
+    echo "Waiting for a device in sideload mode..."
+    while ! adb devices | awk 'NR>1 && $2=="sideload" {{found=1}} END {{exit !found}}'; do
+        sleep 2
+    done
+    echo "Sideloading $ZIP_NAME..."
+    adb sideload "$ZIP_NAME"
+    echo ""
+    echo "Check recovery on your phone: stop if there was any E300x or signature error."
+    echo "Otherwise select 'Reboot system now' and unlock Android once it boots."
+fi
+
+echo "Waiting for Android (USB debugging enabled and authorized)..."
+adb wait-for-device
+while [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')" != "1" ]]; do
+    sleep 2
+done
+
+echo "Installing official KernelSU Next v3.5.0-spoofed Manager as a user app..."
+adb install -r "$APK_NAME"
+apk_path="$(adb shell pm path "$APK_PKG" | tr -d '\\r' | head -n 1)"
+if [[ "$apk_path" != package:/data/app/* ]]; then
+    echo "Warning: unexpected install path: $apk_path" >&2
+    exit 1
+fi
+enforce="$(adb shell getenforce | tr -d '\\r')"
+echo ""
+echo "Done!"
+echo "  Manager APK : $apk_path (user app)"
+echo "  SELinux     : $enforce"
+echo "Open KernelSU-Next on your phone to finish setup."
+"""
+
+
+def install_ps1(variant, day, subdir, zip_sha, apk_sha):
+    model = ota.MODELS[variant]
+    _, folder = layout(variant, day, subdir)
+    base = f"{ota.BASE}/{folder}"
+    zip_name = f"{model}-{day}-KernelSU-Next.zip"
+    return f"""# One-step KernelSU Next v3.5.0-legacy (UAPI 7) installer for {model} ({day}).
+# Flashes BOOT only via adb sideload, then installs the official v3.5.0-spoofed
+# Manager APK as a normal user app (/data/app) after Android boots.
+param([switch]$SkipSideload)
+$ErrorActionPreference = "Stop"
+
+$Model   = "{model}"
+$BaseUrl = "{base}"
+$ZipName = "{zip_name}"
+$ZipSha  = "{zip_sha}"
+$ApkName = "{MANAGER_APK}"
+$ApkSha  = "{apk_sha}"
+$ApkPkg  = "{MANAGER_APK_PACKAGE}"
+
+if (-not (Get-Command adb -ErrorAction SilentlyContinue)) {{
+    throw "Missing adb (install Android Platform Tools and add it to PATH)."
+}}
+
+function Get-VerifiedFile($Name, $Expected) {{
+    if (-not (Test-Path $Name)) {{
+        Write-Host "Downloading $Name..."
+        Invoke-WebRequest -Uri "$BaseUrl/$Name" -OutFile "$Name.part"
+        Move-Item -Force "$Name.part" $Name
+    }}
+    $Actual = (Get-FileHash -Algorithm SHA256 $Name).Hash.ToLowerInvariant()
+    if ($Actual -ne $Expected) {{
+        throw "SHA-256 mismatch for $Name! Expected $Expected, got $Actual"
+    }}
+    Write-Host "Verified $Name ($Actual)"
+}}
+
+if (-not $SkipSideload) {{
+    Get-VerifiedFile $ZipName $ZipSha
+}}
+Get-VerifiedFile $ApkName $ApkSha
+
+if (-not $SkipSideload) {{
+    Write-Host ""
+    Write-Host "Put your $Model into Recovery -> Apply update -> Apply from ADB (or UltraFox ADB Sideload)."
+    Write-Host "Waiting for a device in sideload mode..."
+    while ($true) {{
+        $lines = & adb devices
+        if ($lines | Where-Object {{ $_ -match "\\ssideload$" }}) {{ break }}
+        Start-Sleep -Seconds 2
+    }}
+    Write-Host "Sideloading $ZipName..."
+    & adb sideload $ZipName
+    if ($LASTEXITCODE -ne 0) {{ throw "adb sideload failed with exit code $LASTEXITCODE" }}
+    Write-Host ""
+    Write-Host "Check recovery on your phone: stop if there was any E300x or signature error."
+    Write-Host "Otherwise select 'Reboot system now' and unlock Android once it boots."
+}}
+
+Write-Host "Waiting for Android (USB debugging enabled and authorized)..."
+& adb wait-for-device
+while (((& adb shell getprop sys.boot_completed) -join "").Trim() -ne "1") {{
+    Start-Sleep -Seconds 2
+}}
+
+Write-Host "Installing official KernelSU Next v3.5.0-spoofed Manager as a user app..."
+& adb install -r $ApkName
+if ($LASTEXITCODE -ne 0) {{ throw "adb install failed with exit code $LASTEXITCODE" }}
+$ApkPath = ((& adb shell pm path $ApkPkg) -join "").Trim()
+if (-not $ApkPath.StartsWith("package:/data/app/")) {{
+    throw "Unexpected install path: $ApkPath"
+}}
+$Enforce = ((& adb shell getenforce) -join "").Trim()
+Write-Host ""
+Write-Host "Done!"
+Write-Host "  Manager APK : $ApkPath (user app)"
+Write-Host "  SELinux     : $Enforce"
+Write-Host "Open KernelSU-Next on your phone to finish setup."
+"""
+
+
 def readme(variant, day=DECEMBER):
     model = ota.MODELS[variant]
     label = "SM-G998B and SM-G998B/DS" if variant == "p3s" else "SM-G998N (Korea, alpha)"
     ap, cp = FIRMWARE[variant]
     if day != DECEMBER:
         date = f"{day[:4]}-{day[4:6]}-{day[6:]}"
-        return f"""OPTIONAL KernelSU Next for {model} only
+        manager_line = (
+            f"After a successful install check SELinux Enforcing and install the bundled\n"
+            f"official KernelSU Next v3.5.0-spoofed Manager ({MANAGER_APK})\n"
+            f"as a user app via adb install -r, or run {INSTALL_SH} / {INSTALL_PS1} to\n"
+            f"verify, sideload BOOT and install the Manager automatically. Restore before a\n"
+            f"system update. Never combine with Magisk."
+            if day >= MANAGER_DAY
+            else "After a successful install check SELinux Enforcing and the official KernelSU\n"
+                 "Next v3.4.2 Manager. Restore before a system update. Never combine with Magisk."
+        )
+        ksu_ver = "v3.5.0-legacy (UAPI 7, build 33808)" if day >= MANAGER_DAY else "v3.4.2-legacy"
+        return f"""OPTIONAL KernelSU Next {ksu_ver} for {model} only
 Unofficial Evolution X 12.5, Android 17, privately signed release {date}
 Experimental. Not tested on a phone.
 
 This changes BOOT only. Skip this folder for normal installs and updates.
-Use only the unmodified {day} private-key build with its own recovery. First
-confirm that it boots. Restore 5.4 first if you installed the 5.10 alpha.
-Check Download Mode, unlocked bootloader, AP/BL {ap} and CP {cp}.
+Use only the unmodified {day} private-key build. Works from Evolution X
+Recovery or UltraFox/TWRP (checks model, bootloader, boot, vendor_boot and
+dtbo). First confirm that the ROM boots. Restore 5.4 first if you installed
+the 5.10 alpha. Check Download Mode, unlocked bootloader, AP/BL {ap} and CP {cp}.
 Remove other root methods. Verify SHA256SUMS and keep an off-device backup,
 the original ROM, recovery and restore files. Modifying the phone may wipe
 data, permanently trip Knox, break payments or prevent boot.
 
-Use that build's Evolution X Recovery > Apply update > Apply from ADB.
+One-step install (flashes BOOT + installs official spoofed Manager as user app):
+Linux / macOS   bash {INSTALL_SH}
+Windows         .\\{INSTALL_PS1}
+
+Manual recovery sideload (Apply update > Apply from ADB):
 Install   adb sideload {model}-{day}-KernelSU-Next.zip
 Restore   adb sideload {model}-{day}-restore-boot.zip
 
 Choose only one operation. Wait for success in recovery before rebooting.
 Stop on any model, firmware, partition or signature error. Do not bypass it.
-After a successful install check SELinux Enforcing and the official KernelSU
-Next v3.4.2 Manager. Restore before a system update. Never combine with Magisk.
+{manager_line}
 
 For advanced users, Odin AP takes one matching BOOT TAR. The raw
 KernelSU boot image is for BOOT only. Direct writes skip the ZIP checks.
@@ -138,6 +387,17 @@ def rom_hash(variant, day=DECEMBER):
     return rom_sha
 
 
+def generated_texts(variant, day, subdir, file_hashes):
+    texts = {"README.txt": readme(variant, day)}
+    if day >= MANAGER_DAY:
+        model = ota.MODELS[variant]
+        zip_sha = file_hashes[f"{model}-{day}-KernelSU-Next.zip"]
+        apk_sha = file_hashes[MANAGER_APK]
+        texts[INSTALL_SH] = install_sh(variant, day, subdir, zip_sha, apk_sha)
+        texts[INSTALL_PS1] = install_ps1(variant, day, subdir, zip_sha, apk_sha)
+    return texts
+
+
 def describe(variant, source, day=DECEMBER, subdir="kernelsu-next"):
     _, folder = layout(variant, day, subdir)
     rom_sha = rom_hash(variant, day)
@@ -145,12 +405,20 @@ def describe(variant, source, day=DECEMBER, subdir="kernelsu-next"):
     pins = check_boot.PINS if day == DECEMBER else check_boot.SIGNED_PINS
     if original.is_symlink() or not original.is_file() or ota.file_hash(original) != pins[variant]:
         raise ValueError("Unexpected original BOOT")
-    files = {"README.txt": hashlib.sha256(readme(variant, day).encode()).hexdigest()}
+    raw_hashes = {}
     for public, local in filenames(variant, day).items():
         path = source / local
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"Unexpected file: {local}")
-        files[public] = ota.file_hash(path)
+        if public == MANAGER_APK:
+            verify_manager_apk(path)
+        raw_hashes[public] = ota.file_hash(path)
+    texts = generated_texts(variant, day, subdir, raw_hashes)
+    files = {"README.txt": hashlib.sha256(texts["README.txt"].encode()).hexdigest()}
+    for name, body in texts.items():
+        if name != "README.txt":
+            files[name] = hashlib.sha256(body.encode()).hexdigest()
+    files.update(raw_hashes)
     sums = "".join(f"{digest}  {name}\n" for name, digest in files.items())
     files["SHA256SUMS"] = hashlib.sha256(sums.encode()).hexdigest()
     return {"rom": rom_sha, "folder": folder, "files": files}, sums
@@ -161,7 +429,8 @@ def staged_files(root, variant, day=DECEMBER, subdir="kernelsu-next"):
     record = json.loads(catalog(day).read_bytes())[variant]
     _, folder = layout(variant, day, subdir)
     stage = root / folder
-    names = {"README.txt", "SHA256SUMS", *filenames(variant, day)}
+    scripts = {INSTALL_SH, INSTALL_PS1} if day >= MANAGER_DAY else set()
+    names = {"README.txt", "SHA256SUMS", *scripts, *filenames(variant, day)}
     if (record["rom"] != rom_hash(variant, day) or record["folder"] != folder or set(record["files"]) != names
             or stage.resolve() != root.resolve() / folder or {f.name for f in stage.iterdir()} != names):
         raise ValueError("Unexpected KernelSU release directory")
@@ -187,7 +456,11 @@ def stage(root, variant, source, day=DECEMBER, subdir="kernelsu-next"):
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         temp = Path(tmp) / dest.name
         temp.mkdir()
-        (temp / "README.txt").write_text(readme(variant, day))
+        for name, body in generated_texts(variant, day, subdir, record["files"]).items():
+            out = temp / name
+            out.write_text(body)
+            if name == INSTALL_SH:
+                out.chmod(0o755)
         for public, local in filenames(variant, day).items():
             shutil.copyfile(source / local, temp / public)
         (temp / "SHA256SUMS").write_text(sums)

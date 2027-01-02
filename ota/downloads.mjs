@@ -2,6 +2,7 @@ import { icon } from "./icons.mjs";
 import experimental from "./experimental.json" with { type: "json" };
 import kernels from "./kernelsu.json" with { type: "json" };
 import signedKernels from "./kernelsu-signed.json" with { type: "json" };
+import signedKernels510 from "./kernelsu-510-signed.json" with { type: "json" };
 import ultrafox from "./ultrafox.json" with { type: "json" };
 
 const XDA = "https://xdaforums.com/t/rom-17-unofficial-p3s-evolution-x-12-5-for-samsung-galaxy-s21-ultra-5g-exynos.4815060/";
@@ -150,7 +151,7 @@ function highlights(notes) {
 function rootGuide(variant, release) {
   // These procedures are specific to releases whose images we packaged.
   if (!release.root) return "";
-  const { day, record } = release.root;
+  const { day, record, record510 } = release.root;
   const signed = !!release.signed;
   const check = "check_boot.py " + variant + " boot.img";
   const patched = check + " --patched magisk-patched.img";
@@ -187,14 +188,38 @@ function rootGuide(variant, release) {
   </div>`;
   const bootSet = MODELS[variant].model + "-" + day;
   const options = { files: `https://evolutionx.appaiproxy.com/${record.folder}/` };
-  const ksuFiles = `<p class="notice">${icon("info", 18)}<span><strong>Untested · ${MODELS[variant].label} only</strong><br>Optional BOOT update for the ${release.date} ROM. Skip it for normal installs. Start with a working unmodified ROM${signed ? " (restore 5.4 first if you tried the 5.10 alpha)" : ""} and save the restore ZIP first.</span></p>
+  const bundledApk = "KernelSU_Next_v3.5.0-spoofed_33808-release.apk";
+  const hasBundledManager = !!record.files[bundledApk];
+  const kernelChoice = record510 ? choice("ksu-kernel", "Kernel version for KernelSU Next",
+    [["ksu-54", "Linux 5.4 · Default"], ["ksu-510", "Linux 5.10 · Experimental"]]) : "";
+  const options510 = record510 && { files: `https://evolutionx.appaiproxy.com/${record510.folder}/` };
+  const ksu510Zip = `${bootSet}-Floppy510-KernelSU-Next.zip`;
+  const ksu510Restore = `${bootSet}-Floppy510-restore-54.zip`;
+  const ksu510Files = record510 ? `<div class="ksu-for-510">
+    <p class="notice">${icon("info", 18)}<span><strong>Experimental Linux 5.10 · ${MODELS[variant].label} only</strong><br>FloppyKernel 5.10.276 with official non-legacy KernelSU Next v3.5.0 (build 33808, UAPI 7, kprobes/syscall hooks) and all 292 matching signed modules. Writes dtbo, vendor_boot, boot and vendor_dlkm. Works from Evolution X Recovery or UltraFox/TWRP over either the unmodified ${release.date} 5.4 ROM or the 5.10 alpha.</span></p>
+    ${file(options510, ksu510Zip, "Install 5.10 + KernelSU Next · Recovery ZIP")}
+    ${file(options510, ksu510Restore, "Restore Linux 5.4 · Recovery ZIP")}
+    ${file(options510, bundledApk, "Manager APK · Official v3.5.0-spoofed (user app)")}
+    ${file(options510, "install-kernelsu-510.sh", "One-step installer · Linux / macOS")}
+    ${file(options510, "install-kernelsu-510.ps1", "One-step installer · Windows PowerShell")}
+    <p>Run <code>bash install-kernelsu-510.sh</code> or <code>.\\install-kernelsu-510.ps1</code> to verify checksums, sideload the 5.10 + KernelSU Next ZIP in recovery, wait for Android boot, and install the official spoofed Manager as a normal user app automatically.</p>
+    ${file(options510, "SHA256SUMS", "5.10 KernelSU checksums")}
+    ${file(options510, "debloat-module.zip", "Optional module · Remove system apps")}
+    <p>Install the module ZIP in the Manager, not in recovery. Install <a href="https://github.com/KernelSU-Modules-Repo/meta-overlayfs/releases/tag/v1.3.1">meta-overlayfs</a> and reboot first. <a href="${PROJECT}/blob/main/tools/debloat/README.md">How to list the apps</a>.</p>
+    <p><a href="#ksu-install">Install steps</a> · <a href="${options510.files}README.txt">Readme</a></p>
+  </div>` : "";
+  const ksuFiles = `<div class="ksu-for-54"><p class="notice">${icon("info", 18)}<span><strong>Untested · ${MODELS[variant].label} only</strong><br>Optional BOOT update for the ${release.date} ROM${hasBundledManager ? " (KernelSU Next v3.5.0-legacy, UAPI 7)" : ""}. Skip it for normal installs. Start with a working unmodified ROM${signed ? " (restore 5.4 first if you tried the 5.10 alpha)" : ""} and save the restore ZIP first.</span></p>
     ${file(options, bootSet + "-KernelSU-Next.zip", "Install · Recovery ZIP")}
     ${file(options, bootSet + "-restore-boot.zip", "Restore · Recovery ZIP")}
+    ${hasBundledManager ? `${file(options, bundledApk, "Manager APK · Official v3.5.0-spoofed (user app)")}
+    ${file(options, "install-kernelsu.sh", "One-step installer · Linux / macOS")}
+    ${file(options, "install-kernelsu.ps1", "One-step installer · Windows PowerShell")}
+    <p>Run <code>bash install-kernelsu.sh</code> or <code>.\\install-kernelsu.ps1</code> to verify checksums, sideload BOOT in recovery, wait for Android boot, and install the official spoofed Manager as a normal user app automatically.</p>` : ""}
     ${file(options, "SHA256SUMS", "KernelSU checksums")}
     ${record.files["debloat-module.zip"] ? `${file(options, "debloat-module.zip", "Optional module · Remove system apps")}
     <p>Install the module ZIP in the Manager, not in recovery. KernelSU Next mounts module files only with a metamodule, so install <a href="https://github.com/KernelSU-Modules-Repo/meta-overlayfs/releases/tag/v1.3.1">meta-overlayfs</a> and reboot first. <a href="${PROJECT}/blob/main/tools/debloat/README.md">How to list the apps</a>.</p>` : ""}
     <p>Keep these files in a separate folder. Verify both ZIPs against this SHA-256 list. The ZIPs use ${signed ? "this project's private release key" : "public test keys"}.</p>
-    <p><a href="#ksu-install">Install steps</a> · <a href="${options.files}README.txt">Readme</a>${release.mirror ? ` · <a href="https://sourceforge.net/projects/evolutionx-p3s/files/${record.folder}/">SourceForge ${icon("external", 15)}</a>` : ""}</p>`;
+    <p><a href="#ksu-install">Install steps</a> · <a href="${options.files}README.txt">Readme</a>${release.mirror ? ` · <a href="https://sourceforge.net/projects/evolutionx-p3s/files/${record.folder}/">SourceForge ${icon("external", 15)}</a>` : ""}</p></div>${ksu510Files}`;
   const ksuSource = signed
     ? `<p>The <a href="${PROJECT}/blob/main/docs/KERNELSU.md">build guide</a> covers the Linux 5.4.305 KernelSU kernel. Packaging recovery ZIPs for this release needs the project’s private release key.</p>
     ${command("kernel-check", 'EVO_ROOT="$HOME/builds/evox-cnb" bash tools/kernelsu-next/check.sh kernel out/ksu-kernel')}`
@@ -204,13 +229,19 @@ function rootGuide(variant, release) {
     <p>Set the Android source and host tools paths to your own. Use the matching ZIP for <b>${MODELS[variant].label}</b> only.</p>
     ${command("kernel-build", 'python3 -B tools/kernelsu-next/package.py ' + variant + ' "$HOME/Downloads/' + release.filename + '" out/ksu-kernel out/ksu-' + variant + ' --android "$HOME/builds/evox-cnb" --tools "$HOME/evox-out/host/linux-x86/bin"')}
     <p>Keep local builds and their own restore files separate from the published set. The commands here use the public filenames. Stop on any failed check. A raw kernel Image, a generic GKI image or a One UI kernel can leave the phone unable to boot.</p>`;
-  const ksuInstall = `<p>Remove other root methods and confirm a working ${release.date} install. Check <a href="#download-mode">${MODELS[variant].label}</a>, bootloader <b>${MODELS[variant].firmware}</b> and modem <b>${MODELS[variant].cp}</b>. Back up off-device. Do not combine with Magisk.</p>
+  const ksuInstall = `<div class="ksu-for-54"><p>Remove other root methods and confirm a working ${release.date} install. Check <a href="#download-mode">${MODELS[variant].label}</a>, bootloader <b>${MODELS[variant].firmware}</b> and modem <b>${MODELS[variant].cp}</b>. Back up off-device. Do not combine with Magisk.</p>
     <p>Download both <a href="#kernelsu">recovery ZIPs and the separate checksum list</a>. In that folder compare SHA-256 using <code>Get-FileHash *.zip -Algorithm SHA256 | Format-List</code> in PowerShell or <code>sha256sum -c --ignore-missing SHA256SUMS</code> on Linux. Check both filenames and stop on any mismatch.</p>
-    <p>In matching Evolution X Recovery choose Apply update → Apply from ADB. Connect only this phone. To install the new kernel run</p>
+    <p>In ${signed ? "Evolution X Recovery or UltraFox/TWRP" : "matching Evolution X Recovery"} choose Apply update → Apply from ADB. Connect only this phone. To install the new kernel run</p>
     ${command("kernel-sideload", "adb sideload " + bootSet + "-KernelSU-Next.zip")}
     <p>The ZIP checks the model, bootloader and original BOOT, vendor_boot and dtbo partitions, then writes only BOOT. Stop on any error or signature warning. Reboot after recovery reports success.</p>
     <p>To undo this exact update, repeat the recovery procedure with the <a href="#rollback">restore ZIP</a>.</p>
-    ${command("kernel-restore", "adb sideload " + bootSet + "-restore-boot.zip")}`;
+    ${command("kernel-restore", "adb sideload " + bootSet + "-restore-boot.zip")}</div>` + (record510 ? `<div class="ksu-for-510">
+    <p>Confirm a working ${release.date} install on ${MODELS[variant].label} (bootloader <b>${MODELS[variant].firmware}</b>, modem <b>${MODELS[variant].cp}</b>). Back up off-device and remove Magisk.</p>
+    <p>Run the one-step script (<code>bash install-kernelsu-510.sh</code> or <code>.\\install-kernelsu-510.ps1</code>), or manually verify checksums and sideload in Evolution X Recovery or UltraFox/TWRP:</p>
+    ${command("kernel-510-sideload", "adb sideload " + ksu510Zip)}
+    <p>This writes matched 5.10 <code>dtbo</code>, <code>vendor_boot</code>, <code>boot</code> and <code>vendor_dlkm</code> with KernelSU Next v3.5.0 (non-legacy) and all 292 signed modules. To return to Linux 5.4 before any OTA update, sideload:</p>
+    ${command("kernel-510-restore", "adb sideload " + ksu510Restore)}
+  </div>` : "");
   const direct = `<p class="notice">${icon("info", 18)}<span><strong>Advanced · ${MODELS[variant].label}</strong><br>Direct BOOT writes skip the recovery checks. Only use these after independently verifying all the same prerequisites. Never override a rejected ZIP.</span></p>
     <p>Choose one route. Check the <a href="#kernelsu">KernelSU checksums</a> and confirm the model in <a href="#download-mode">Download Mode</a>. Leave recovery, vendor_boot, dtbo, vbmeta and the PIT unchanged.</p>
     <p><b>Windows · Odin</b> · Put just one matching TAR in AP. Leave Re-Partition and Auto Reboot off. Wait for PASS.</p>
@@ -236,12 +267,15 @@ function rootGuide(variant, release) {
         ${disclosure("magisk-compatibility", "info", "Compatibility and sources", `<p>This custom ROM procedure combines <a href="https://topjohnwu.github.io/Magisk/install.html#patching-images">Magisk image patching</a> and the <a href="https://community.e.foundation/t/howto-install-magisk-with-heimdall/48048">/e/OS Samsung example</a>. The original v3 boot images both have ramdisks and passed offline unpack and repack checks.</p>
           <p>Still on One UI? Magisk’s <a href="https://topjohnwu.github.io/Magisk/install.html#samsung-devices">Samsung firmware procedure</a> requires a full wipe. Flashing stock AP replaces Evolution X. Never sideload a renamed APK or bypass signature checks.</p>`)}
       </section>
-      <section class="panel" aria-labelledby="ksu-title">
+      <section class="panel ksu-panel" aria-labelledby="ksu-title">
         <h3 id="ksu-title">KernelSU Next</h3>
         <p class="sub">Optional kernel update. Your ROM stays in place.</p>
+        ${kernelChoice}
         ${disclosure("kernelsu", "folder", "1. Get install and restore ZIPs", ksuFiles)}
-        ${disclosure("ksu-install", "download", "2. Install BOOT only", ksuInstall)}
-        ${disclosure("ksu-manager", "check", "3. Verify the Manager", `<p>After a successful boot, install the standard <a href="https://github.com/KernelSU-Next/KernelSU-Next/releases/tag/v3.4.2">KernelSU Next v3.4.2 Manager</a> (build 33355). Its signing certificate matches the pinned kernel. The app alone cannot root the standard ROM.</p><p>If Manager says Unsupported, stop and <a href="#rollback">restore the original BOOT</a>. Otherwise confirm that the driver is active and <code>adb shell getenforce</code> returns Enforcing. Test permissions, calls, data, camera and fingerprint again after a reboot.</p>`)}
+        ${disclosure("ksu-install", "download", record510 ? "2. Install kernel ZIP" : "2. Install BOOT only", ksuInstall)}
+        ${disclosure("ksu-manager", "check", "3. Verify the Manager", hasBundledManager
+          ? `<p>The bundled <a href="${options.files}${bundledApk}" download>official KernelSU Next v3.5.0-spoofed Manager</a> (build 33808, UAPI 7, from the <a href="https://github.com/KernelSU-Next/KernelSU-Next/releases/tag/v3.5.0">official v3.5.0 release</a>) installs as a normal user app via <code>adb install -r ${bundledApk}</code> or automatically through <code>install-kernelsu.sh</code> / <code>install-kernelsu.ps1</code>. Its signing certificate matches the kernel. The app alone cannot root the standard ROM.</p><p>If Manager says Unsupported, stop and <a href="#rollback">restore the original BOOT</a>. Otherwise confirm that the driver is active and <code>adb shell getenforce</code> returns Enforcing. Test permissions, calls, data, camera and fingerprint again after a reboot.</p>`
+          : `<p>After a successful boot, install the standard <a href="https://github.com/KernelSU-Next/KernelSU-Next/releases/tag/v3.4.2">KernelSU Next v3.4.2 Manager</a> (build 33355). Its signing certificate matches the pinned kernel. The app alone cannot root the standard ROM.</p><p>If Manager says Unsupported, stop and <a href="#rollback">restore the original BOOT</a>. Otherwise confirm that the driver is active and <code>adb shell getenforce</code> returns Enforcing. Test permissions, calls, data, camera and fingerprint again after a reboot.</p>`)}
         ${disclosure("ksu-direct", "phone", "Odin TARs and raw boot image", direct)}
         ${disclosure("ksu-build", "folder", "Build from source", ksuSource)}
         ${disclosure("ksu-compatibility", "info", "Kernel and module checks", `<p>The kernel links with the same release suffix and exported symbol versions. All 284 indexed vendor modules passed host checks.${signed ? "" : " The international ZIP also contains older unindexed files."} Actual module loading needs a phone test. See the <a href="${PROJECT}/blob/main/docs/KERNELSU.md">build and rollback guide</a>. This guide does not cover <a href="https://github.com/xfwdrev/android_kernel_samsung_ex2100/releases/tag/v7.1">Chiclet v7.1</a> or other <a href="https://github.com/FlopKernel-Series/flop_exynos2100_kernel/releases">FloppyKernel releases</a>. A BOOT-only restore cannot undo changes to vendor_boot or DTBO.</p>`)}
@@ -609,8 +643,9 @@ export function downloadPage(variant, entry, notes, status, { signed, archive })
   const release = entry && { ...releaseForPage(variant, entry, notes), signed, archive };
   // Root files exist only for the exact ROM they were packaged from.
   const record = release && (signed ? signedKernels : kernels)[variant];
+  const record510 = release && signed && signedKernels510[variant]?.rom === release.sha256 ? signedKernels510[variant] : null;
   if (record && (signed ? record.rom === release.sha256 : release.inspected)) {
-    release.root = { record, day: release.date.replaceAll("-", "") };
+    release.root = { record, record510, day: release.date.replaceAll("-", "") };
   }
   const { model, name } = MODELS[variant];
   return `<!doctype html>

@@ -1,0 +1,30 @@
+{
+  "p3s": {
+    "rom": "bff6bec6cd92098ccb46a9d85e9988c78f2cfceb34056dcb9ed2e10a2c7ba389",
+    "folder": "signed/p3s/v12.5-20270104-p3s/kernelsu-next-510-r1",
+    "files": {
+      "README.txt": "6643db085a285900abd553b1ad8ecfae03b610ee231a8cabf530a3f95bd34b5a",
+      "install-kernelsu-510.sh": "2ca46d247245bf7c7198e27557b8a4ee47736576259a7bc4de927f0f5aa619a9",
+      "install-kernelsu-510.ps1": "ed5b68a1740e3e0117c4227932e411c0f0ed20818d9298a9c1ad9a1ec8c2cf7c",
+      "debloat-module.zip": "257608001a407f25005843249a353d19ad3cd47791c46fa994ff6dbc2e065190",
+      "KernelSU_Next_v3.5.0-spoofed_33808-release.apk": "1685207fba72e510e3a319ad855a41d9ea2322552db3ee095709c9811b7e15ca",
+      "SM-G998B-20270104-Floppy510-restore-54.zip": "d840563132c66bbc7e80610a202d4e9807c21b11690ca49c60641726c1a24a77",
+      "SM-G998B-20270104-Floppy510-KernelSU-Next.zip": "94a42bafa45445ce16de6e48e6eed2b77e898e524ed913f6fefd1b8ab9de1133",
+      "SHA256SUMS": "1eaf662ec0454076caf3ef1e7f1191e3ce2d42502e662ce5b75700aff047f8ae"
+    }
+  },
+  "p3sks": {
+    "rom": "b0f9089be01f23237b9a238582e90e088a32bf50a588ac811f6e852b6b52b5b4",
+    "folder": "signed/p3sks/v12.5-20270104-p3sks/kernelsu-next-510-r1",
+    "files": {
+      "README.txt": "01cd15036206be21369d95954393fc7d4b72ab900b63488d5981199eebe2e515",
+      "install-kernelsu-510.sh": "03724a252169a15454bd7e064e747150d20462210fbf531f0d8061b234b20722",
+      "install-kernelsu-510.ps1": "04bbc858137ea60a96cd95f4ec593eeef60e4ffb6adaaeaff2f19d8b1156023a",
+      "debloat-module.zip": "257608001a407f25005843249a353d19ad3cd47791c46fa994ff6dbc2e065190",
+      "KernelSU_Next_v3.5.0-spoofed_33808-release.apk": "1685207fba72e510e3a319ad855a41d9ea2322552db3ee095709c9811b7e15ca",
+      "SM-G998N-20270104-Floppy510-restore-54.zip": "8e949387deff748e70b1a2bf9aad75d9e00ada4e6ddcee6c431eea0875881093",
+      "SM-G998N-20270104-Floppy510-KernelSU-Next.zip": "89878b8c79e44ecdbc5f7a08ee0fac809a39e6aec5ba2d2a56c9526c246249ec",
+      "SHA256SUMS": "c9ba702552e1802dcd88bf762ce27d53fc782d1c530b384b041122d09dd696e1"
+    }
+  }
+}

@@ -133,7 +133,7 @@ export function countFile(env, ctx, key, response) {
   // contribute bytes only. Skip single-byte probes, metadata and checksums.
   const first = response.status === 200 || response.headers.get("Content-Range")?.startsWith("bytes 0-") === true;
   const model = /^(?:signed\/)?p3sks\//.test(key) ? "p3sks" : "p3s";
-  const kind = key.includes("/kernelsu-next/") ? (key.includes("-restore-") ? "restore" : "kernel")
+  const kind = /\/kernelsu-next(?:-510)?(?:-r\d+)?\//.test(key) ? (key.includes("-restore-") ? "restore" : "kernel")
     : key.includes("/Alpha-FloppyKernel-") ? "kernel"
     : key.includes("/Restore-Kernel-") ? "restore"
     : key.endsWith(".zip") ? "rom" : "image";
