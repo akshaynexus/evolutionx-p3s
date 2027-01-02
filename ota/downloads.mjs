@@ -277,6 +277,30 @@ function testingStatus(variant) {
   </section>`;
 }
 
+function signedStatus(variant) {
+  const korean = variant === "p3sks";
+  const report = korean ? {
+    working: "Boot (via TWRP on December 29), fingerprint setup, camera without crashes, mobile data, Wi-Fi, Bluetooth, hotspot sharing, sound and haptics at WQHD+.",
+    changed: "VoLTE and Wi-Fi calling moved to LineageOS’s ImsStack with two Samsung radio library fixes (also check ordinary calls, SMS and mobile data); WPA3 and 5 GHz channel 149 hotspot; FHD+ resolution switching; optional 5.10 alpha with WPA3 (SAE offload) and SSP fixes ported from 5.4; optional KernelSU Next and app-removal module.",
+    issues: "Full-resolution 108 MP photos are unavailable. Play Integrity passes BASIC only on an unlocked bootloader. Calls, VoLTE, Wi-Fi calling, NFC, USB OTG, FHD+ and fingerprint unlock all need testing on this build.",
+  } : {
+    working: "4G/5G, Wi-Fi, hotspot sharing (2.4 GHz WPA2), joining another phone’s hotspot (WPA2/WPA3, 5 GHz), auto-brightness, earpiece call audio, Bluetooth, AOD, ultrasonic fingerprint (lock screen and AOD), S Pen, haptics, speakers, Dolby Atmos and all camera lenses. One tester also booted the January 2 build with the 5.10 alpha.",
+    changed: "VoLTE and Wi-Fi calling moved to LineageOS’s ImsStack with two Samsung radio library fixes (also check ordinary calls, SMS and mobile data); WPA3 and 5 GHz channel 149 hotspot; FHD+ resolution switching; optional 5.10 alpha with WPA3 (SAE offload) and SSP fixes ported from 5.4; optional KernelSU Next and app-removal module.",
+    issues: "Full-resolution 108 MP photos are unavailable. Play Integrity passes BASIC only on an unlocked bootloader. One January 2 tester reported brief display flashes and stutter on the 5.10 alpha (comparison against 5.4 pending). Wi-Fi calling, NFC, Android Auto display and charging readout need testing.",
+  };
+  return `<section class="panel testing" id="testing" tabindex="-1" aria-labelledby="testing-title">
+    <div class="heading"><h2 id="testing-title">Status &amp; known issues · ${MODELS[variant].label}</h2>
+      <a href="${XDA}">XDA reports ${icon("external", 15)}</a></div>
+    <p>This January 3 build passed host build, signature and module checks only; phone testing is pending. The notes below summarize earlier tester reports and what changed for this release.</p>
+    <dl>
+      <div><dt>${icon("check", 18)}Working on earlier builds</dt><dd>${report.working}</dd></div>
+      <div><dt>${icon("time", 18)}Changed on Jan 3 · needs testing</dt><dd>${report.changed}</dd></div>
+      <div><dt>${icon("info", 18)}Known limits &amp; open reports</dt><dd>${report.issues}</dd></div>
+    </dl>
+    <a href="#known-issues">More about known issues ${icon("arrow", 17)}</a>
+  </section>`;
+}
+
 // Only shown beside the exact ROM the kernel package was built and tested for.
 function experimentalPanel(variant, release) {
   if (release.signed) {
@@ -284,7 +308,7 @@ function experimentalPanel(variant, release) {
     return `<section class="panel testing" id="experimental" tabindex="-1" aria-labelledby="experimental-title">
       <div class="heading"><h2 id="experimental-title">Optional Linux 5.10 alpha</h2><span>${MODELS[variant].label}</span></div>
       <p class="notice">${icon("info", 18)}<span><strong>Untested on a phone.</strong> This kernel may fail to boot. Try the included 5.4 kernel first. Back up off the phone and keep a copy of the full signed ROM.</span></p>
-      <p>Only for the unmodified ${release.date} private-key build above. Download both ZIPs and <a href="#verify">verify their checksums</a> before you start. The kernel ZIP leaves recovery in place.</p>
+      <p>Only for the unmodified ${release.date} private-key build above.${release.date >= "2027-01-03" ? " Includes the Broadcom WPA3 (SAE offload) and Exynos SSP fixes ported from 5.4." : ""} Download both ZIPs and <a href="#verify">verify their checksums</a> before you start. The kernel ZIP leaves recovery in place.</p>
       ${file(release, restore, "Restore Linux 5.4")}
       ${file(release, kernel, "Install FloppyKernel 5.10 alpha")}
       ${disclosure("alpha-guide", "shield", "Install or restore in signed recovery", `
@@ -401,7 +425,7 @@ function downloads(variant, release) {
     ${release.root ? `<a class="optional-link" href="#kernelsu">${icon("shield", 21)}KernelSU Next<span>Optional root</span>${icon("arrow", 18)}</a>` : ""}
     <a class="action-link" href="#guide" data-method="install">First install guide ${icon("arrow", 19)}</a>
   </section>
-  ${release.inspected ? testingStatus(variant) : ""}
+  ${release.inspected ? testingStatus(variant) : release.signed && release.date === "2027-01-03" ? signedStatus(variant) : ""}
   ${experimentalPanel(variant, release)}
   </div>`;
 }
@@ -532,7 +556,10 @@ function documentation(variant, release) {
           : `<p><strong>Earlier reports</strong> · Regular Wi-Fi and sharing a hotspot worked. Joining another phone’s hotspot could fail with a password error, including on 5 GHz WPA3. Android Auto could connect while the car display stayed blank. The December 29 build includes changes for both issues. Check WPA2 and WPA3 separately and confirm projection on the car display.</p>
         <p>Users also reported stuck adaptive brightness, quiet earpiece audio, heavy Google app and Pixel Launcher battery use and a BASIC-only Play Integrity result. The release includes changes in these areas. Fresh reports are welcome.</p>`}
         <p>Use Aperture first. Pixel Camera 11.3 can crash at startup and interrupt Google Photos. If Android restores the incompatible package, remove that version and keep working camera apps. Full-resolution 108 MP capture is unavailable.</p>
-        <p>Wattage is calculated from battery current and voltage. The adapter’s rating can be higher. Play Integrity and payment app support are not guaranteed.</p>` : ""}
+        <p>Wattage is calculated from battery current and voltage. The adapter’s rating can be higher. Play Integrity and payment app support are not guaranteed.</p>` : release.signed ? `${release.date === "2027-01-03" ? `<p><a href="#testing">See the ${model} status summary</a> for what worked on earlier builds and what changed on January 3.</p>` : ""}
+        <p><strong>Calls, VoLTE and hotspot</strong> · The January 3 build replaces PhhIms with LineageOS’s ImsStack, wraps Samsung’s radio library and adds WPA3 plus 5 GHz channel 149 hotspot support. Because the radio change also touches ordinary calls, SMS and mobile data, keep a backup and your previous build ready.</p>
+        <p><strong>Display and optional 5.10 kernel</strong> · The bundled 5.4 kernel includes the FHD+ display composer fix. The optional 5.10 alpha adds the Broadcom WPA3 (SAE offload) and Exynos SSP fixes ported from 5.4. One January 2 tester reported brief screen flashes and stutter on 5.10; compare against 5.4 if that occurs.</p>
+        <p><strong>Camera, system apps and Play Integrity</strong> · Use Aperture first; full-resolution 108 MP capture is unavailable. System partitions are read-only — remove apps for your user with <code>adb shell pm uninstall -k --user 0 &lt;package&gt;</code>, or install <code>meta-overlayfs</code> before <code>debloat-module.zip</code> in KernelSU Next. Play Integrity passes BASIC only on an unlocked bootloader; banking and payment apps are not guaranteed.</p>` : ""}
         <p><a href="#notes">Read this build’s changelog</a> for the reported changes.</p>`)}
       ${disclosure("troubleshooting", "help", "Sideload errors or a failed boot", `<p>If ADB cannot see the device, check the cable, driver and Platform Tools. In recovery choose <b>Apply update → Apply from ADB</b> and confirm <code>adb devices</code> reports sideload. Do not start another transfer if the first is still running.</p>
         <p>The host percentage can stop near 47%. Wait for recovery’s result. If it rejects the package, stop and verify the model, firmware and full ZIP hash. Never bypass signature checks.</p>

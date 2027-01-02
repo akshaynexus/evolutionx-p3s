@@ -140,6 +140,8 @@ for (const variant of Object.keys(MODELS)) {
       assert.match(page, /Latest release/);
       assert.match(page, /Private release keys · Linux 5\.4/);
       assert.match(page, /id="install"[^>]*checked/);
+      assert.match(page, /id="testing"[\s\S]*Status &amp; known issues/);
+      assert.match(page, /LineageOS’s ImsStack[\s\S]*108 MP[\s\S]*meta-overlayfs/);
       assert.doesNotMatch(page, /20261229|Download archived ROM|noindex/);
       for (const v of Object.keys(MODELS)) assert.ok(page.includes(`href="/${v}" data-model="${v}"`));
     }
