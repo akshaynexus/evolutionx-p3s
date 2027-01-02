@@ -15,3 +15,5 @@ frameworks/base pasty-url-cnb.patch cnb
 packages/apps/Evolver evolver-about-p3s.patch cnb
 packages/apps/Settings settings-maintainer-p3s.patch cnb
 packages/apps/Updater updater-report-issue-cnb.patch cnb
+hardware/samsung hardware-samsung-fod-native-rect.patch cnb
+device/samsung/p3s p3s-display-density-mapping.patch cnb

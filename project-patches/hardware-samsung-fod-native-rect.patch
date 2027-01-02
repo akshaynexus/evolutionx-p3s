@@ -1,0 +1,63 @@
+diff --git a/packages/Biometrics/src/org/lineageos/biometrics/BiometricService.java b/packages/Biometrics/src/org/lineageos/biometrics/BiometricService.java
+index 4d794b6..7fb7549 100644
+--- a/packages/Biometrics/src/org/lineageos/biometrics/BiometricService.java
++++ b/packages/Biometrics/src/org/lineageos/biometrics/BiometricService.java
+@@ -26,6 +26,7 @@ import android.os.ServiceManager;
+ import android.os.SystemProperties;
+ import android.os.UserHandle;
+ import android.provider.Settings;
++import android.util.DisplayUtils;
+ import android.util.Log;
+ import android.view.Display;
+ import android.view.IWindowManager;
+@@ -724,7 +725,29 @@ public class BiometricService extends Service
+             android.graphics.Point screenSize = new android.graphics.Point();
+             wm.getInitialDisplaySize(Display.DEFAULT_DISPLAY, screenSize);
+ 
++            int width = screenSize.x;
++            int height = screenSize.y;
+             float xdpi = getResources().getDisplayMetrics().xdpi;
++
++            // Touch controller coordinates are always in native panel resolution.
++            // Scale active mode size and xdpi back to the maximum supported mode so
++            // FOD touch detection keeps working when booted at FHD+ or HD+.
++            Display display = mDisplayManager != null
++                    ? mDisplayManager.getDisplay(Display.DEFAULT_DISPLAY) : null;
++            if (display != null && width > 0) {
++                Display.Mode maxMode = DisplayUtils.getMaximumResolutionDisplayMode(
++                        display.getSupportedModes());
++                if (maxMode != null) {
++                    int maxWidth = maxMode.getPhysicalWidth();
++                    int maxHeight = maxMode.getPhysicalHeight();
++                    if (maxWidth > width || maxHeight > height) {
++                        xdpi = xdpi * ((float) maxWidth / (float) width);
++                        width = maxWidth;
++                        height = maxHeight;
++                    }
++                }
++            }
++
+             // mm to pixels: value_mm * dpi * (1 inch / 25.4 mm)
+             double mmToPx = xdpi / 25.4;
+ 
+@@ -734,8 +757,8 @@ public class BiometricService extends Service
+             int areaHeight = (int) (mSensorAreaHeight * mmToPx);
+ 
+             int rectSize = activeArea;
+-            int left = (screenSize.x / 2) - (rectSize / 2) + marginLeft;
+-            int top = screenSize.y - marginBottom - (areaHeight / 2) - (rectSize / 2);
++            int left = (width / 2) - (rectSize / 2) + marginLeft;
++            int top = height - marginBottom - (areaHeight / 2) - (rectSize / 2);
+             int right = left + rectSize;
+             int bottom = top + rectSize;
+ 
+@@ -743,7 +766,8 @@ public class BiometricService extends Service
+ 
+             int ret = mSysInputHal.setProperty(TYPE_DEFAULT_TSP, PROPERTY_CMD, command);
+             Log.i(TAG, "FOD rect: [" + left + "," + top + "," + right + "," + bottom
+-                    + "] screen=" + screenSize.x + "x" + screenSize.y
++                    + "] screen=" + width + "x" + height
++                    + " (active=" + screenSize.x + "x" + screenSize.y + ")"
+                     + " dpi=" + xdpi + " ret=" + ret);
+             mFodRectSent = true;
+ 

@@ -329,8 +329,9 @@ cc_prebuilt_library_shared {
             for project in (".repo", "frameworks/base", "frameworks/opt/telephony", "vendor/pixel-style",
                             "packages/apps/Evolver", "packages/apps/Settings", "packages/apps/Updater",
                             "packages/services/Telephony", "external/wpa_supplicant_8", "vendor/lineage",
-                            "hardware/samsung_slsi-linaro/graphics",
-                            "kernel/samsung/universal2100", "device/samsung/universal2100-common"):
+                            "hardware/samsung", "hardware/samsung_slsi-linaro/graphics",
+                            "kernel/samsung/universal2100", "device/samsung/p3s",
+                            "device/samsung/universal2100-common"):
                 (tree / project).mkdir(parents=True)
             # An already renamed RIL blob, so the vendor step has nothing to do.
             blobs = tree / "vendor/samsung/universal2100-common/proprietary/vendor/lib64"
@@ -351,7 +352,8 @@ cc_prebuilt_library_shared {
                          "p3s-hotspot", "p3s-volte",
                          "telephony-voip-mode", "hostapd-bcmdhd-sae",
                          "pasty-url-cnb", "evolver-about-p3s",
-                         "settings-maintainer-p3s", "updater-report-issue-cnb"):
+                         "settings-maintainer-p3s", "updater-report-issue-cnb",
+                         "hardware-samsung-fod-native-rect", "p3s-display-density-mapping"):
                 self.assertEqual(name in calls.read_text(), branch == "cnb")
 
 
