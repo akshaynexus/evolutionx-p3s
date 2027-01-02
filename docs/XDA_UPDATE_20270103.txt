@@ -1,20 +1,21 @@
-[SIZE=5][B]Update • January 3, 2027 builds[/B][/SIZE]
+[SIZE=5][B]Update • January 3, 2027 builds (Linux 5.4 default + updated 5.10 alpha & root)[/B][/SIZE]
 
 [B]Download:[/B] [URL='https://evolutionx.appaiproxy.com/p3s']Global • SM-G998B / DS[/URL]  |  [URL='https://evolutionx.appaiproxy.com/p3sks']Korea • SM-G998N • Beta[/URL]
 
 [LIST]
-[*][B]VoLTE:[/B] new calling stack (LineageOS ImsStack) and two radio library fixes. Turn VoLTE on in the SIM settings; if it doesn't show up, reset your APNs to default.
-[*][B]Hotspot:[/B] WPA3 support, 5 GHz on channel 149.
-[*][B]Optional 5.10 alpha:[/B] updated with the Broadcom WPA3 Wi-Fi ([ICODE]SAE_OFFLOAD[/ICODE]) and Exynos SSP fixes ported from 5.4. Main OTA remains on FloppyKernel 5.4.
-[*][B]Root:[/B] KernelSU ZIPs for this build, plus an optional module to remove system apps.
-[*]From January 2: Settings → System → System updates (restore 5.4 first if on 5.10; January 2 restore links remain live). From December: one manual install, clean flash recommended.
+[*][B]Default ROM (FloppyKernel 5.4.305):[/B] OTA and standard downloads stay on 5.4.
+[*][B]VoLTE & calling:[/B] switched from PhhIms to LineageOS ImsStack with two Samsung radio library fixes. Turn VoLTE on in SIM settings; if it doesn't appear, reset APNs to default.
+[*][B]Hotspot broadcasting:[/B] added WPA3 support and moved 5 GHz to channel 149.
+[*][B]Optional 5.10 alpha:[/B] rebuilt with the Broadcom WPA3 ([ICODE]SAE_OFFLOAD[/ICODE]) and Exynos SSP fixes ported from 5.4, plus matching 5.4 restore ZIPs.
+[*][B]Root & removing system apps:[/B] updated KernelSU Next v3.4.2 ZIPs for January 3 plus [ICODE]debloat-module.zip[/ICODE] (install [URL='https://github.com/KernelSU-Modules-Repo/meta-overlayfs/releases/tag/v1.3.1']meta-overlayfs v1.3.1[/URL] and reboot first in KernelSU Next; or use [ICODE]adb shell pm uninstall -k --user 0 <package>[/ICODE] without root).
+[*][B]Updating:[/B] from January 2, use Settings → System → System updates (restore 5.4 / stock BOOT first if on 5.10 or KernelSU — January 2 restore links stay online). From December, do one manual install (clean flash recommended).
 [/LIST]
 
-[COLOR=red][B]Not tested on a phone.[/B][/COLOR] The radio change affects ordinary calls, SMS and mobile data as well, so keep the January 2 files in case you need to go back. Reports with your carrier name are very welcome; for call problems attach [ICODE]adb logcat -b all[/ICODE] taken during the call (remove your numbers first).
+[COLOR=red][B]Not tested on a phone yet.[/B][/COLOR] Because the radio change also touches ordinary calls, SMS and mobile data, back up and keep the January 2 files ready in case you need to roll back. Reports with your model, carrier and kernel (5.4 vs 5.10) are very welcome; for call issues attach [ICODE]adb logcat -b all[/ICODE] taken during a call (remove personal numbers/IDs first).
 
-Direct downloads:
+[B]Direct links (January 3):[/B]
 [LIST]
-[*]SM-G998B: [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270103-p3s/EvolutionX-17.0-20270103-p3s-12.5-Unofficial.zip']ROM ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270103-p3s/recovery-vbmeta-odin.tar']recovery Odin TAR[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270103-p3s/kernelsu-next/SM-G998B-20270103-KernelSU-Next.zip']KernelSU ZIP[/URL]
-[*]SM-G998N: [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270103-p3sks/EvolutionX-17.0-20270103-p3sks-12.5-Unofficial.zip']ROM ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270103-p3sks/recovery-vbmeta-odin.tar']recovery Odin TAR[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270103-p3sks/kernelsu-next/SM-G998N-20270103-KernelSU-Next.zip']KernelSU ZIP[/URL]
+[*][B]SM-G998B:[/B] [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270103-p3s/EvolutionX-17.0-20270103-p3s-12.5-Unofficial.zip']ROM ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270103-p3s/recovery-vbmeta-odin.tar']Odin TAR[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270103-p3s/Alpha-FloppyKernel-5.10-SM-G998B-for-20270103.zip']5.10 alpha[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270103-p3s/Restore-Kernel-5.4-SM-G998B-20270103.zip']5.4 restore[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270103-p3s/kernelsu-next/SM-G998B-20270103-KernelSU-Next.zip']KernelSU ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270103-p3s/kernelsu-next/debloat-module.zip']debloat module[/URL]
+[*][B]SM-G998N:[/B] [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270103-p3sks/EvolutionX-17.0-20270103-p3sks-12.5-Unofficial.zip']ROM ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270103-p3sks/recovery-vbmeta-odin.tar']Odin TAR[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270103-p3sks/Alpha-FloppyKernel-5.10-SM-G998N-for-20270103.zip']5.10 alpha[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270103-p3sks/Restore-Kernel-5.4-SM-G998N-20270103.zip']5.4 restore[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270103-p3sks/kernelsu-next/SM-G998N-20270103-KernelSU-Next.zip']KernelSU ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270103-p3sks/kernelsu-next/debloat-module.zip']debloat module[/URL]
 [/LIST]
-Install steps, root files and checksums are in the [URL='https://xdaforums.com/t/rom-17-unofficial-p3s-evolution-x-12-5-for-samsung-galaxy-s21-ultra-5g-exynos.4815060/']first post[/URL].
+Full install steps, status, root guides and checksums are in the [URL='https://xdaforums.com/t/rom-17-unofficial-p3s-evolution-x-12-5-for-samsung-galaxy-s21-ultra-5g-exynos.4815060/']first post[/URL].

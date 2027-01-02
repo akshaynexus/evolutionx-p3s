@@ -58,9 +58,9 @@ Both builds ship unrooted. No root method has been tested on a phone. Use only o
 [*]SM-G998B: [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270103-p3s/kernelsu-next/SM-G998B-20270103-KernelSU-Next.zip']install ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270103-p3s/kernelsu-next/SM-G998B-20270103-restore-boot.zip']restore ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270103-p3s/kernelsu-next/SHA256SUMS']SHA256SUMS[/URL] • [URL='https://evolutionx.appaiproxy.com/p3s#ksu-direct']Odin / raw images[/URL]
 [*]SM-G998N: [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270103-p3sks/kernelsu-next/SM-G998N-20270103-KernelSU-Next.zip']install ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270103-p3sks/kernelsu-next/SM-G998N-20270103-restore-boot.zip']restore ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270103-p3sks/kernelsu-next/SHA256SUMS']SHA256SUMS[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks#ksu-direct']Odin / raw images[/URL]
 [/LIST]
-[B]Removing system apps (KernelSU):[/B] install the [URL='https://github.com/KernelSU-Next/KernelSU-Next/blob/dev/website/docs/guide/metamodule.md']metamodule[/URL] [URL='https://github.com/KernelSU-Modules-Repo/meta-overlayfs/releases']meta-overlayfs[/URL] in the Manager first, then [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270103-p3s/kernelsu-next/debloat-module.zip']module ZIP (SM-G998B)[/URL] / [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270103-p3sks/kernelsu-next/debloat-module.zip']module ZIP (SM-G998N)[/URL]. [URL='https://github.com/akshaynexus/evolutionx-p3s/blob/main/docs/KERNELSU.md#modules-and-removing-system-apps']Steps[/URL]
+[B]Removing system apps (KernelSU):[/B] install the [URL='https://github.com/KernelSU-Next/KernelSU-Next/blob/dev/website/docs/guide/metamodule.md']metamodule[/URL] [URL='https://github.com/KernelSU-Modules-Repo/meta-overlayfs/releases/tag/v1.3.1']meta-overlayfs v1.3.1[/URL] in the Manager and reboot first, then install [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270103-p3s/kernelsu-next/debloat-module.zip']debloat-module.zip (SM-G998B)[/URL] / [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270103-p3sks/kernelsu-next/debloat-module.zip']debloat-module.zip (SM-G998N)[/URL]. [URL='https://github.com/akshaynexus/evolutionx-p3s/blob/main/docs/KERNELSU.md#modules-and-removing-system-apps']Steps[/URL] • Without root: [ICODE]adb shell pm uninstall -k --user 0 <package>[/ICODE].
 [B]Magisk:[/B] patch the boot.img from your release with [URL='https://github.com/topjohnwu/Magisk/releases']Magisk[/URL] on your own phone. Flash it to BOOT with Heimdall, or tar it as boot.img for Odin AP.
-[URL='https://github.com/akshaynexus/evolutionx-p3s/blob/main/docs/KERNELSU.md']KernelSU guide[/URL] • [URL='https://github.com/akshaynexus/evolutionx-p3s/blob/main/docs/INSTALL.md#optional-root']Magisk guide[/URL]. December files are only for December 29, January files only for January.
+[URL='https://github.com/akshaynexus/evolutionx-p3s/blob/main/docs/KERNELSU.md']KernelSU guide[/URL] • [URL='https://github.com/akshaynexus/evolutionx-p3s/blob/main/docs/INSTALL.md#optional-root']Magisk guide[/URL]. Match the exact build date: December files for December 29, January 2 restore files for January 2 (still online), January 3 files for January 3.
 
 [SIZE=5][B]December 29 archive (public test keys)[/B][/SIZE]
 [SPOILER="ROM, KernelSU Next and 5.10 downloads"]
@@ -102,17 +102,24 @@ Global users on December 24 or 26: sideload the December 29 ZIP once without for
 Light sensor calibration, eight earpiece volume steps, charging readout units, WPA3 hotspot authentication, data modem switch loop with no SIM, CPU boosts, camera shortcuts, Android Auto USB switching, Samsung identity defaults, recovery model checks, resumable Updater downloads and the first Korean build.
 [/SPOILER]
 
-[SIZE=5][B]Status from earlier builds[/B][/SIZE]
+[SIZE=5][B]What works and what doesn't[/B][/SIZE]
+[B]Working (confirmed on earlier builds):[/B]
 [LIST]
-[*][B]January 2, G998B with the 5.10 alpha:[/B] Android booted. One tester reported failed VoLTE calls, possible WPA3 issues, brief screen flashes and stutter. A comparison with 5.4 is pending.
-[*][B]Global:[/B] 4G/5G, Wi-Fi, hotspot sharing, Bluetooth, AOD, ultrasonic fingerprint (including from AOD), S Pen, haptics, speakers, Dolby Atmos and all camera lenses worked.
-[*][B]G998N (December 29):[/B] boots; fingerprint setup, camera, mobile data, Wi-Fi, Bluetooth, hotspot, sound and haptics worked. FHD+ was broken. Thanks [URL='https://xdaforums.com/posts/90884843/']Isaac 1[/URL].
-[*][B]Newer December 29 tester report:[/B] auto-brightness, earpiece volume and joining another phone's hotspot (WPA2/WPA3, 5 GHz) now work.
-[*][B]Reported broken, changed on January 3, needs testing:[/B] calls with VoLTE on; joining this phone's hotspot with anything but WPA2-Personal on 2.4 GHz. The radio change also affects ordinary calls, SMS and mobile data, so report those too.
-[*][B]Expected:[/B] Play Integrity passes BASIC only on an unlocked bootloader.
-[*][B]Retest:[/B] Google app and launcher battery drain, Android Auto display, charging readout.
-[*][B]Untested:[/B] Wi-Fi calling, NFC.
-[*]108 MP full-resolution mode is unavailable.
+[*][B]Global (SM-G998B / DS):[/B] 4G/5G, Wi-Fi, joining another phone's hotspot (WPA2, WPA2/WPA3, WPA3 on 5 GHz), hotspot sharing (2.4 GHz WPA2), auto-brightness, earpiece call audio, Bluetooth, AOD, ultrasonic fingerprint (lock screen and AOD), S Pen, haptics, speakers, Dolby Atmos and all camera lenses. January 2 booted on G998B with the 5.10 alpha.
+[*][B]Korea (SM-G998N, Dec 29):[/B] clean boot via TWRP, fingerprint setup, camera without crashes, mobile data, Wi-Fi, Bluetooth, hotspot, sound and haptics at WQHD+. Thanks [URL='https://xdaforums.com/posts/90884843/']Isaac 1[/URL].
+[/LIST]
+[B]Changed on January 3 (needs testing):[/B]
+[LIST]
+[*][B]VoLTE & Wi-Fi calling:[/B] switched to LineageOS ImsStack + Samsung radio fixes (was failing to connect on Dec 29 / Jan 2). Also retest ordinary calls, SMS and mobile data.
+[*][B]Hotspot broadcasting:[/B] added WPA3 and 5 GHz channel 149 (previously only 2.4 GHz WPA2-Personal worked).
+[*][B]Optional 5.10 alpha:[/B] ported Broadcom WPA3 ([ICODE]SAE_OFFLOAD[/ICODE]) and Exynos SSP fixes from 5.4; FHD+ resolution switching also changed on Jan 2.
+[*][B]Root:[/B] KernelSU Next v3.4.2 ZIPs + [ICODE]debloat-module.zip[/ICODE] (requires [ICODE]meta-overlayfs[/ICODE] first).
+[/LIST]
+[B]Known limits, open reports & untested:[/B]
+[LIST]
+[*][B]Not working / expected limits:[/B] 108 MP full-resolution camera mode is unavailable; Play Integrity passes [B]BASIC only[/B] on an unlocked bootloader (no guarantee for banking apps).
+[*][B]Open report (Jan 2 5.10 alpha, G998B):[/B] brief screen flashes and stutter reported on 5.10; comparison against 5.4 is pending.
+[*][B]Retest / untested:[/B] Wi-Fi calling, NFC, Android Auto car display, Google app / launcher battery drain, charging readout.
 [/LIST]
 
 [SIZE=5][B]Bug reports[/B][/SIZE]
