@@ -810,6 +810,63 @@ index d2544aab522594ca029e2792af2c6d25c60643d6..8c3db3be4d905052bbad1f85793fbfbe
  }
 
  MODULE_AUTHOR("Kangwook.Her");
+diff --git a/drivers/net/wireless/broadcom/bcm4389/wl_cfg80211.c b/drivers/net/wireless/broadcom/bcm4389/wl_cfg80211.c
+index 252686464bff608585e5e2b40e52407758196e94..134c8783bbda5d5fb715975a02a396471df1be43 100644
+--- a/drivers/net/wireless/broadcom/bcm4389/wl_cfg80211.c
++++ b/drivers/net/wireless/broadcom/bcm4389/wl_cfg80211.c
+@@ -10419,6 +10419,10 @@ static s32 wl_setup_wiphy(struct wireless_dev *wdev, struct device *sdiofunc_dev
+ #ifdef WL_FILS
+ 	wiphy_ext_feature_set(wdev->wiphy, NL80211_EXT_FEATURE_FILS_SK_OFFLOAD);
+ #endif /* WL_FILS */
++#if defined(WL_SAE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
++	/* nl80211 requires this for NL80211_ATTR_SAE_PASSWORD on connect. */
++	wiphy_ext_feature_set(wdev->wiphy, NL80211_EXT_FEATURE_SAE_OFFLOAD);
++#endif
+ #if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0)) && defined(WL_ACT_FRAME_MAC_RAND)
+ 	wiphy_ext_feature_set(wdev->wiphy, NL80211_EXT_FEATURE_MGMT_TX_RANDOM_TA);
+ #endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0) && defined(WL_ACT_FRAME_MAC_RAND) */
+diff --git a/drivers/net/wireless/broadcom/bcmdhd4375/wl_cfg80211.c b/drivers/net/wireless/broadcom/bcmdhd4375/wl_cfg80211.c
+index e9298e512e67fded66bca66654a8dbe5d2a2f0bf..794c86fd9ea48fab7d33b2d1ca89bc2af7dccada 100644
+--- a/drivers/net/wireless/broadcom/bcmdhd4375/wl_cfg80211.c
++++ b/drivers/net/wireless/broadcom/bcmdhd4375/wl_cfg80211.c
+@@ -10131,6 +10131,10 @@ static s32 wl_setup_wiphy(struct wireless_dev *wdev, struct device *sdiofunc_dev
+ #ifdef WL_FILS
+ 	wiphy_ext_feature_set(wdev->wiphy, NL80211_EXT_FEATURE_FILS_SK_OFFLOAD);
+ #endif /* WL_FILS */
++#if defined(WL_SAE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 3, 0))
++	/* nl80211 requires this for NL80211_ATTR_SAE_PASSWORD on connect. */
++	wiphy_ext_feature_set(wdev->wiphy, NL80211_EXT_FEATURE_SAE_OFFLOAD);
++#endif
+ #if ((LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0)) || \
+ 	defined(WL_SUPPORT_BACKPORTED_ANQP_RMAC)) && defined(WL_ACT_FRAME_MAC_RAND)
+ 	wiphy_ext_feature_set(wdev->wiphy, NL80211_EXT_FEATURE_MGMT_TX_RANDOM_TA);
+diff --git a/drivers/soc/samsung/exynos/exynos-ssp.c b/drivers/soc/samsung/exynos/exynos-ssp.c
+index 9e52ab0fbd79d829986bae950e3aa4d20bdc0b70..5ba00257771b26fbb6e32be419245ced5e9d9949 100644
+--- a/drivers/soc/samsung/exynos/exynos-ssp.c
++++ b/drivers/soc/samsung/exynos/exynos-ssp.c
+@@ -25,6 +25,7 @@
+ #include <linux/uaccess.h>
+ #include <linux/cdev.h>
+ #include <linux/debugfs.h>
++#include <linux/file.h>
+ #include <linux/timer.h>
+ #include <linux/mm.h>
+ #include <linux/device.h>
+@@ -155,11 +156,13 @@ static int exynos_ssp_get_path(struct device *dev, struct task_struct *task, cha
+ 	if (IS_ERR(path)) {
+ 		ret = PTR_ERR(path);
+ 		ssp_err(dev, "%s: fail to d_path. ret = 0x%x\n", __func__, ret);
+-		goto end;
++		goto put_file;
+ 	}
+
+ 	memset(task_path, 0, SSP_MAX_USER_PATH_LEN);
+ 	strncpy(task_path, path, SSP_MAX_USER_PATH_LEN - 1);
++put_file:
++	fput(exe_file);
+ end:
+ 	free_page((unsigned long)buf);
+
 diff --git a/drivers/usb/notify/usb_notify.c b/drivers/usb/notify/usb_notify.c
 index 01a11aeb2b35a808bbde076af6bb1025c4474c51..bc01a1c2fe86c7aa740df1d5f8b54fd577d7ac5f 100644
 --- a/drivers/usb/notify/usb_notify.c

@@ -47,8 +47,12 @@ if [[ ${1:-} == dtbs ]]; then
     exit 0
 fi
 kernel_make Image modules
+kernel_make INSTALL_MOD_PATH=/build/installed INSTALL_MOD_STRIP=1 modules_install
 test -s "$out/arch/arm64/boot/Image"
-for module in input/fingerprint/fp_qbt2000 usb/host/xhci-exynos usb/dwc3/dwc3-exynos-usb; do
+for module in input/fingerprint/fp_qbt2000 usb/host/xhci-exynos usb/dwc3/dwc3-exynos-usb \
+              net/wireless/broadcom/bcm4389/dhd_bcm4389 net/wireless/broadcom/bcmdhd4375/bcmdhd4375 \
+              soc/samsung/exynos/exynos-ssp; do
     test -s "$out/drivers/$module.ko"
+    test -s "/build/installed/lib/modules/$(cat "$out/include/config/kernel.release")/kernel/drivers/$module.ko"
 done
 echo "FloppyKernel 5.10 build complete"
