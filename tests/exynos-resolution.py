@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the patched framebuffer methods and the pinned DPU30 mode selectors on the host."""
+import argparse
 import os
 from pathlib import Path
 import re
@@ -7,6 +8,9 @@ import subprocess
 import tempfile
 
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--floppy510", type=Path, help="Also decode the same mode requests with the 5.10 DRM bridge")
+args = parser.parse_args()
 root = Path(os.environ["EVO_ROOT"])
 hwc = root / "hardware/samsung_slsi-linaro/graphics/base/libhwc2.1"
 soc = hwc / "platform/exynos2100"
@@ -88,6 +92,9 @@ struct decon_reg_data {
 };
 """ + selectors + r"""
 enum Error { None, RejectFrame, IgnoreFrame, FailIndex, FailMode, FailRate };
+#ifdef TEST_FLOPPY510
+void checkBridge(const decon_win_config_data &request);
+#endif
 Error fault = None;
 int submitted, outstanding, frames, rates;
 bool fail(Error at) {
@@ -114,6 +121,9 @@ int testIoctl(int, unsigned long cmd, void *arg) {
     assert(cmd == S3CFB_WIN_CONFIG);
     submitted++;
     auto *data = static_cast<decon_win_config_data *>(arg);
+#ifdef TEST_FLOPPY510
+    checkBridge(*data);
+#endif
     decon_reg_data regs = {};
     bool readback;
     int count = decon_get_active_win_count(&dev, data, &readback);
@@ -218,9 +228,30 @@ int main() {
     assert(fb.setActiveConfig(display, 4, fhd) == -EINVAL && submitted == before);
 }
 """
+extra = []
+if args.floppy510:
+    drm = args.floppy510 / "drivers/gpu/drm/samsung/dpu"
+    fb = (drm / "exynos_drm_fb_hwc.c").read_text()
+    uapi = (drm / "exynos_drm_dpu30_uapi.h").read_text()
+    if not re.search(r"case S3CFB_WIN_CONFIG_OLD:\s+ret = hwc_handle_win_config\(hdev, arg, true\);", fb):
+        raise RuntimeError("The bridge no longer accepts the Android composer ioctl")
+    # Preserve Android's ioctl values before importing the driver's own macros.
+    names = re.findall(r"^#define\s+((?:S3CFB_|EXYNOS_|FBIO_)\w+)", uapi, re.M)
+    start = fb.index("for (i = 0; i <= DPU30_WIN_UPDATE_IDX; i++)")
+    end = fb.index("for (i = 0; i < DPU30_MAX_DECON_WIN;", start)
+    match = fb[fb.index("static int hwc_vrr_mode_rank("):]
+    bridge = Path(__file__).with_name("dpu510.cpp.in").read_text()
+    source += (bridge.replace("@UNDEF@", "\n".join("#undef " + name for name in names))
+               .replace("@DECODE@", fb[start:end])
+               .replace("@MATCH@", function(match, "static int hwc_vrr_mode_rank") +
+                        function(match, "static struct drm_display_mode *hwc_match_mode")))
+    extra = ["-DTEST_FLOPPY510", "-I", drm]
+
 with tempfile.TemporaryDirectory() as temp:
     binary = Path(temp) / "resolution"
     subprocess.run([os.environ.get("CXX", "c++"), "-std=c++17", "-I", soc, "-I", hwc / "driver_header",
-                    "-x", "c++", "-", "-o", binary], input=source, text=True, check=True)
+                    *extra, "-x", "c++", "-", "-o", binary], input=source, text=True, check=True)
     subprocess.run([binary], check=True)
 print("DPU30: reproduced VRR-only mismatch, passed 144 mode pairs and five failure/retry paths")
+if args.floppy510:
+    print("5.10 DRM bridge: composer ioctl layout, mode decoding, matching and fingerprint flag passed")

@@ -13,8 +13,9 @@ class DeviceReport(unittest.TestCase):
     def test_report_contains_only_selected_values(self, run):
         data = {
             "getprop ro.build.date.utc": "1798070400",
-            "cat /proc/version": "Linux version 5.10.276-Floppy (secret@secret-host) #1",
-            "cut -d ' ' -f1 /proc/modules": "fp_qbt2000\nxhci_exynos\nsecret_module",
+            "cat /proc/version": "Linux version 5.10.276-Floppy-v2.0.0-p3s (secret@secret-host) #1",
+            "cut -d ' ' -f1 /proc/modules": "fp_qbt2000\nxhci_exynos\nusb_notifier\nsecret_module",
+            "stat -c %a:%u:%g /dev/qbt2000_fd /dev/qbt2000_ipc": "660:1000:1000\n660:1000:1000",
             "ls -1 /dev | grep -E '^(null|qbt2000_fd|qbt2000_ipc|qbtspi|tzdev|tziwsock|tziwshmem)$'":
                 "null\nqbt2000_fd\nqbt2000_ipc\ntzdev\ntziwsock\nsecret-node",
             "cat /sys/class/lcd/panel/display_mode":
@@ -23,6 +24,7 @@ class DeviceReport(unittest.TestCase):
             "getprop init.svc.vendor.usb_default": "secret-service",
             "cat /sys/class/typec/port0/data_role": "[host] device",
             "cat /sys/class/typec/port0/power_role": "source [sink]",
+            "cat /sys/class/power_supply/otg/online": "1",
             "cat /sys/devices/virtual/usb_notify/usb_control/usb_data_enabled": "1",
             "cat /sys/devices/virtual/usb_notify/usb_control/usb_sl": "SKY_DEFAULT",
             "ls -1 /sys/bus/usb/devices": "1-0:1.0\n1-2\n1-2:1.0\n1-2.1\nusb1\nsecret",
@@ -112,7 +114,12 @@ Hidden system packages:
 
         def adb(args, **kwargs):
             self.assertEqual(args[:2], ["adb", "shell"])
-            if args[2] == "logcat":
+            if args[2].startswith("logcat -b kernel "):
+                self.assertIn("| grep -Eo ", args[2])
+                result = ("QBT2000 ready, secure=1\nreserve_state_check booting delay finished\n"
+                          "exynos_set_host USB_HOST_ATTACHED\nexynos_set_host USB_HOST_DETACHED\n"
+                          "exynos_set_host USB_HOST_ATTACHED\nsecret-adapter")
+            elif args[2] == "logcat":
                 self.assertIn("-d", args)
                 self.assertNotIn("-c", args)
                 if "radio" in args:
@@ -167,7 +174,9 @@ ss_fingerprint_authenticate failed secret-template"""
         report = json.loads(out.getvalue())
         hw = report["hardware"]
         self.assertEqual(hw["kernel_version"], "5.10.276")
-        self.assertEqual(hw["listed_modules"], ["fp_qbt2000", "xhci_exynos"])
+        self.assertIs(hw["experimental_510"], True)
+        self.assertEqual(hw["listed_modules"], ["fp_qbt2000", "usb_notifier", "xhci_exynos"])
+        self.assertIs(hw["qbt_permissions_match"], True)
         self.assertEqual(hw["resolution"], {"android": "1080x2400", "panel": "1440x3200", "match": False})
         self.assertEqual(hw["fingerprint_service"], "restarting")
         self.assertEqual(hw["visible_qbt_nodes"], ["qbt2000_fd", "qbt2000_ipc"])
@@ -175,6 +184,9 @@ ss_fingerprint_authenticate failed secret-template"""
         self.assertIsNone(hw["usb_service"])
         self.assertEqual(hw["usb_data_role"], "host")
         self.assertEqual(hw["usb_power_role"], "sink")
+        self.assertEqual(hw["otg_online"], 1)
+        self.assertEqual(hw["driver_events"], {"secure_qbt_probe": 1, "sensor_power_error": 0,
+                                               "usb_delay_finished": 1, "host_attach": 2, "host_detach": 1})
         self.assertEqual(hw["usb_data_enabled"], 1)
         self.assertIs(hw["usb_lock_initial"], True)
         self.assertEqual(hw["usb_device_count"], 2)
@@ -237,6 +249,9 @@ ss_fingerprint_authenticate failed secret-template"""
         self.assertFalse(report["projection"]["dec24_stub"])
 
     def test_failed_or_unavailable_services(self):
+        self.assertIs(check.qbt_permissions("660:1000:1000\n600:0:0"), False)
+        self.assertIsNone(check.qbt_permissions("660:1000:1000"))
+        self.assertIsNone(check.qbt_permissions("permission denied\nsecret"))
         self.assertIsNone(check.features("Permission denied"))
         self.assertIsNone(check.modem(None, "", None)["recent_markers"])
         self.assertIsNone(check.crash_buffer(None))
@@ -256,6 +271,15 @@ ss_fingerprint_authenticate failed secret-template"""
         with patch("scripts.check_device.subprocess.run", side_effect=FileNotFoundError):
             with self.assertRaisesRegex(SystemExit, "authorized phone"):
                 check.main()
+
+    def test_missing_driver_reads_and_other_kernel_releases(self):
+        with patch.object(check, "shell", return_value=None) as shell:
+            hw = check.hardware(None, None)
+            for key in ("kernel_version", "experimental_510", "driver_events", "otg_online", "qbt_permissions_match"):
+                self.assertIsNone(hw[key])
+            for release in ("5.4.305-Floppy-V", "5.10.276-Floppy-v2.0.0", "5.10.276-Floppy-v2.0.0-p3s-extra"):
+                shell.side_effect = lambda *cmd: f"Linux version {release} (test)" if cmd == ("cat", "/proc/version") else None
+                self.assertIs(check.hardware(None, None)["experimental_510"], False)
 
     def test_current_panel_mode_and_otg_without_exposing_device_strings(self):
         for state in ("SUNNY_WORK_MODE", "CLOUDY_WORK_MODE", "RAINY_RESTRICT_MODE"):

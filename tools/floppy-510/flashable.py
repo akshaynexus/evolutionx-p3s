@@ -84,18 +84,16 @@ def updater_script(variant, kind, target, other, day="20261229"):
         f'getprop("ro.boot.bootloader") == "{bootloader}" || abort("E3003: Firmware mismatch");',
     ]
     known = {name: (target[name], other[name]) for name in RAW}
-    if "recovery" in target:
-        # The same 5.10 kernel also exists on the test-key ROM. A matching
-        # kernel alone does not identify which restore package to use.
-        lines.append(block_check("recovery", target["recovery"], "Signed recovery mismatch"))
     if kind == "kernel":
-        # A KernelSU BOOT, another ROM date or another kernel all stop here.
-        lines += [f'{one_of(name, known[name])} || abort("E3005: Needs the unmodified {day} ROM '
+        # A KernelSU BOOT or unrelated kernel stops here. Recovery is intentionally
+        # not pinned because full OTAs leave recovery untouched when Update recovery
+        # is off, and users may also sideload from UltraFox/TWRP.
+        lines += [f'{one_of(name, known[name])} || abort("E3005: Needs an unmodified compatible ROM '
                   f'({name} differs)");' for name in RAW]
     else:
         # Recover from a half-written kernel package, but never onto another ROM.
         either = " || ".join(one_of(name, known[name]) for name in ("boot", "vendor_boot"))
-        lines.append(f'{either} || abort("E3005: Not a {day} ROM. Flash the full ROM instead");')
+        lines.append(f'{either} || abort("E3005: Incompatible ROM. Flash the full ROM instead");')
     size = len(target["vendor_dlkm"])
     label = "experimental FloppyKernel 5.10" if kind == "kernel" else "release kernel 5.4"
     lines += [
@@ -211,9 +209,6 @@ def main():
         repack(args, new, new_files)
         require(expand(new_files[DLKM[0]], new_files[DLKM[1]]) == new["vendor_dlkm"], "Bad block map")
     old, old_files, binary = load(args.stable)
-    if args.keys:
-        with ZipFile(args.stable) as rom:
-            old["recovery"] = new["recovery"] = rom.read("recovery.img")
     packages = {
         "kernel": (f"{label}-FloppyKernel-5.10-{model}-for-{day}.zip", new, new_files, old),
         "restore": (f"Restore-Kernel-5.4-{model}-{day}.zip", old, old_files, new),
@@ -239,10 +234,11 @@ def main():
     simulate(args, built["restore"], v, unrelated, unrelated, label="restore on another ROM",
              error="Flash the full ROM")
     if args.keys:
-        wrong = {**new, "recovery": bytes(len(new["recovery"]))}
-        for kind in packages:
-            simulate(args, built[kind], v, wrong, wrong, label=kind + " with another recovery",
-                     error="Signed recovery mismatch")
+        alt_recovery = bytes(65536)
+        simulate(args, built["kernel"], v, {**old, "recovery": alt_recovery}, {**new, "recovery": alt_recovery},
+                 label="kernel with different recovery")
+        simulate(args, built["restore"], v, {**new, "recovery": alt_recovery}, {**old, "recovery": alt_recovery},
+                 label="restore with different recovery")
     (args.output / "SHA256SUMS").write_text("".join(
         f"{digest(path)}  {path.name}\n" for path in built.values()))
     print((args.output / "SHA256SUMS").read_text(), end="")

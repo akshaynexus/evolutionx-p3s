@@ -1,0 +1,77 @@
+--- a/device/samsung/p3s/BoardConfig.mk
++++ b/device/samsung/p3s/BoardConfig.mk
+@@ -29,11 +29,9 @@
+
+ ifeq ($(TARGET_PRODUCT),lineage_p3sks)
+ $(call soong_config_set,universal2100,sn100u_firmware,p3sks)
+-# Keep the Exynos 2100 base DTB. Use the matching AP overlays instead of
+-# generating a DTBO image from p3s_eur_openx_* for the Korean product.
+-BOARD_KERNEL_SEPARATED_DTBO := false
+-BOARD_DTBO_CFG :=
+-BOARD_PREBUILT_DTBOIMAGE := vendor/samsung/p3sks/dtbo.img
++# The 5.4 KOO overlay refers to the old ION heaps. Pair the 5.10 SoC
++# with the native Korean overlays and retain the Korean OTA assertions.
++BOARD_DTBO_CFG := $(TARGET_KERNEL_SOURCE)/kernel_build/dtconfigs/p3sks.cfg
+ TARGET_RELEASETOOLS_EXTENSIONS := vendor/samsung/p3sks
+ ifeq ($(wildcard $(TARGET_RELEASETOOLS_EXTENSIONS)/releasetools.py),)
+ $(error Missing Korean OTA checks. Run device/samsung/p3s/korea/prepare.py first)
+--- a/device/samsung/universal2100-common/BoardConfigCommon.mk
++++ b/device/samsung/universal2100-common/BoardConfigCommon.mk
+@@ -36,18 +36,16 @@
+ include hardware/samsung_slsi-linaro/config/BoardConfig2100.mk
+
+ ## Kernel source
+-TARGET_LINUX_KERNEL_VERSION := 5.4
++TARGET_LINUX_KERNEL_VERSION := 5.10
+ TARGET_KERNEL_SOURCE := kernel/samsung/universal2100
+-TARGET_KERNEL_CONFIG := exynos2100-unified_defconfig
+-TARGET_KERNEL_ADDITIONAL_FLAGS += \
+-    SKIP_FIPS_CRYPTO_INTEGRITY=1 \
+-    SKIP_EXYNOS_FMP_INTEGRITY=1
++TARGET_KERNEL_CONFIG := vendor/exynos2100-perf_defconfig vendor/unified.config vendor/p3s.config
++TARGET_KERNEL_ADDITIONAL_FLAGS += LOCALVERSION=
+
+ TARGET_KERNEL_NO_GCC := true
+
+ ## DTB & DTBO
+ BOARD_DTB_CFG := $(COMMON_PATH)/configs/kernel/$(TARGET_SOC).cfg
+-BOARD_DTBO_CFG := $(COMMON_PATH)/configs/kernel/$(TARGET_DEVICE).cfg
++BOARD_DTBO_CFG := $(TARGET_KERNEL_SOURCE)/kernel_build/dtconfigs/p3s.cfg
+
+ ## Boot Image
+ BOARD_BOOT_HEADER_VERSION := 3
+@@ -56,7 +54,8 @@
+ BOARD_KERNEL_SEPARATED_DTBO := true
+
+ BOARD_KERNEL_IMAGE_NAME := Image
+-BOARD_KERNEL_CMDLINE := loop.max_part=7
++# Evolution X uses the Exynos fbdev composer. Keep DRM hotplug events.
++BOARD_KERNEL_CMDLINE := loop.max_part=7 aosp_nodrm=1
+ BOARD_DTB_OFFSET := 0x0A000000
+ BOARD_KERNEL_BASE := 0x80000000
+ BOARD_KERNEL_OFFSET := 0x00080000
+--- a/device/samsung/universal2100-common/init/ueventd.exynos2100.rc
++++ b/device/samsung/universal2100-common/init/ueventd.exynos2100.rc
+@@ -208,6 +208,11 @@
+ # audio
+ /dev/seiren               0660   system     audio
+
++# A deferred PMIC probe can publish these after init.fingerprint.rc ran.
++# Reuse its ownership and permissions for coldboot and late add events.
++/dev/qbt2000_fd           0660   system     system
++/dev/qbt2000_ipc          0660   system     system
++
+ # TEEGRIS
+ /dev/tzdev                0666   system     system
+ /dev/tziwsock             0666   system     system
+--- a/vendor/lineage/tools/clean_headers.sh
++++ b/vendor/lineage/tools/clean_headers.sh
+@@ -7,3 +7,8 @@
+     "$1/usr/include/asm/signal.h" \
+     "$1/usr/include/asm-generic/signal.h" \
+     "$1/usr/include/linux/eventpoll.h"
++
++# Soong shares these exports between ARMv7 and arm64. The generated
++# sigcontext is arm64-only. Let bionic provide the target-specific ABI
++# from its asm-arm or asm-arm64 directory for both architectures.
++rm -f -- "${1:?}/usr/include/asm/sigcontext.h"

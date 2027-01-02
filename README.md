@@ -1,5 +1,7 @@
 # Evolution X Android 17 (`cnb` and `cnb-q2`) for Samsung Galaxy S21 Ultra Exynos (`p3s`)
 
+> **Optional Linux 5.10 experiment** · [FloppyKernel 2.0 on Linux 5.10.276](tools/floppy-510/README.md) for the Global and Korean S21 Ultra lives under `tools/floppy-510/`. Use the dedicated build commands linked there; normal builds and OTA downloads continue to use Linux 5.4.305.
+
 Reproducible manifests, forward-ported Android 17 / Evolution X patches, curated configs, and turnkey GCP / local build scripts for building a native, device-specific **Evolution X 12.5 or 12.6 QPR2** ROM for the **Samsung Galaxy S21 Ultra 5G Exynos** (`SM-G998B` / `SM-G998B/DS`, codename `p3s`, SoC Exynos 2100 / `universal2100`).
 
 > **Repository boundary:** This repository contains **only** manifests, patches, open-source configs/HAL shims, scripts, and documentation. **No proprietary Samsung blobs, stock FUS firmware, ROM ZIPs, images, `out/` trees, or signing keys are ever committed.**
