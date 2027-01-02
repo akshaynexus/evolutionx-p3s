@@ -41,6 +41,8 @@ export KBUILD_BUILD_TIMESTAMP="$(git -C "$src" log -1 --format=%cD "$pin")"
 unset LOCALVERSION BRANCH KMI_GENERATION
 # The vendored Kbuild can edit its source tree. Isolate it as well as O=.
 git -C "$src" archive "$pin" | tar -xf - -C "$work/src"
+# Upgrade vendored drivers/kernelsu to official KernelSU Next v3.5.0-legacy (UAPI 7).
+patch -d "$work/src" -p1 -s < "$here/ksu-next-v3.5.0-legacy.patch"
 # git archive omits the SCM metadata used in the release's module vermagic.
 printf '%s\n' "-g${pin:0:12}" > "$work/src/.scmversion"
 source_digest() (

@@ -3,6 +3,7 @@ import experimental from "./experimental.json" with { type: "json" };
 import kernels from "./kernelsu.json" with { type: "json" };
 import signed from "./signed.json" with { type: "json" };
 import signedKernels from "./kernelsu-signed.json" with { type: "json" };
+import signedKernels510 from "./kernelsu-510-signed.json" with { type: "json" };
 import ultrafox from "./ultrafox.json" with { type: "json" };
 import deviceStatus from "./status.json" with { type: "json" };
 import { count, countFile, statistics } from "./statistics.mjs";
@@ -12,6 +13,7 @@ import { handleAdminLogGet, handleAdminReports, handlePasteGet, handlePastePost,
 const optional = new Map([
   ...Object.values(kernels),
   ...Object.values(signedKernels),
+  ...Object.values(signedKernels510),
   ...Object.values(experimental),
   ...Object.values(ultrafox),
 ].flatMap(({ folder, files }) => Object.entries(files).map(([name, sha]) => [folder + "/" + name, sha])));
@@ -24,7 +26,7 @@ const saved = new Map(Object.values(experimental)
 // Only explicitly named release files can be read from the private bucket.
 const ZIP = /^(p3s|p3sks)\/v12\.5-(\d{8})-\1\/EvolutionX-17\.0-\2-\1-12\.5-Unofficial\.zip$/;
 const RELEASE_FILE = /^(p3s|p3sks)\/v12\.5-\d{8}-\1\/(?:SHA256SUMS|\1\.json|recovery-vbmeta-odin\.tar|(?:boot|dtbo|recovery|vbmeta|vendor_boot)\.img)$/;
-const SIGNED_FILE = /^signed\/(p3s|p3sks)\/v12\.5-(\d{8})-\1\/(?:EvolutionX-17\.0-\2-\1-12\.5-Unofficial\.zip|SHA256SUMS|\1\.json|recovery-vbmeta-odin\.tar|(?:boot|dtbo|recovery|vbmeta|vendor_boot)\.img|(?:Alpha-FloppyKernel-5\.10-for-|Alpha-FloppyKernel-5\.10-|Restore-Kernel-5\.4-)(SM-G998[BN])-(?:for-)?\2\.zip|kernelsu-next(?:-r\d+)?\/(?:README\.txt|SHA256SUMS|debloat-module\.zip|(SM-G998[BN])-\2-(?:KernelSU-Next(?:-boot\.(?:tar|img)|\.zip)|restore-boot\.(?:tar|zip))))$/;
+const SIGNED_FILE = /^signed\/(p3s|p3sks)\/v12\.5-(\d{8})-\1\/(?:EvolutionX-17\.0-\2-\1-12\.5-Unofficial\.zip|SHA256SUMS|\1\.json|recovery-vbmeta-odin\.tar|(?:boot|dtbo|recovery|vbmeta|vendor_boot)\.img|(?:Alpha-FloppyKernel-5\.10-for-|Alpha-FloppyKernel-5\.10-|Restore-Kernel-5\.4-)(SM-G998[BN])-(?:for-)?\2\.zip|kernelsu-next(?:-510)?(?:-r\d+)?\/(?:README\.txt|SHA256SUMS|debloat-module\.zip|install-kernelsu(?:-510)?\.(?:sh|ps1)|KernelSU_Next_v3\.5\.0-spoofed_33808-release\.apk|(SM-G998[BN])-\2-(?:KernelSU-Next(?:-boot\.(?:tar|img)|\.zip)|restore-boot\.(?:tar|zip)|Floppy510-(?:KernelSU-Next|restore-54)\.zip)))$/;
 const LEGACY = "v12.5-20261226-p3s/EvolutionX-17.0-20261226-p3s-12.5-Unofficial.zip";
 const ORIGIN = "https://evolutionx.appaiproxy.com/";
 const BLOCK = 8 * 1024 * 1024; // ParallelDownloadClient.BLOCK
@@ -102,9 +104,10 @@ async function download(request, bucket, ctx, key, digest) {
   }
   const headers = new Headers({
     "Content-Type": key.endsWith(".zip") ? "application/zip"
+      : key.endsWith(".apk") ? "application/vnd.android.package-archive"
       : key.endsWith(".tar") ? "application/x-tar"
       : key.endsWith(".json") ? "application/json"
-      : key.endsWith("/SHA256SUMS") || key.endsWith(".txt") || key.endsWith(".md")
+      : key.endsWith("/SHA256SUMS") || key.endsWith(".txt") || key.endsWith(".md") || key.endsWith(".sh") || key.endsWith(".ps1")
         ? "text/plain; charset=utf-8" : "application/octet-stream",
     "X-Content-Type-Options": "nosniff",
     "Content-Disposition": `attachment; filename="${saved.get(key) ?? key.split("/").at(-1)}"`,

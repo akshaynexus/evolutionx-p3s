@@ -328,6 +328,10 @@ button.copy.copied { background: var(--positive) }
 .root-platform span { font-size: .88rem; padding: 0 6px; text-align: center }
 .root-flashing:has(#root-linux:checked) .odin-root,
 .root-flashing:has(#root-windows:checked) .heimdall-root { display: none }
+.ksu-kernel { margin: 14px 0 12px }
+.ksu-kernel span { font-size: .88rem; padding: 0 6px; text-align: center }
+.ksu-panel:has(#ksu-510:checked) .ksu-for-54,
+.ksu-panel:has(#ksu-54:checked) .ksu-for-510 { display: none }
 .root-risk { display: flex; gap: 12px; padding: 16px 18px; background: var(--alert); color: var(--on-alert); margin-top: 18px; border-radius: 22px }
 .root-risk strong, .root-risk a { color: inherit }
 #root .inside p + p, .root-flashing .command + p, .preparation .file + p { margin-top: 12px }

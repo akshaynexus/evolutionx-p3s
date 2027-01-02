@@ -5,6 +5,7 @@ import { MODELS } from "../ota/downloads.mjs";
 import { countFile } from "../ota/statistics.mjs";
 import signed from "../ota/signed.json" with { type: "json" };
 import kernels from "../ota/kernelsu-signed.json" with { type: "json" };
+import kernels510 from "../ota/kernelsu-510-signed.json" with { type: "json" };
 import ultrafox from "../ota/ultrafox.json" with { type: "json" };
 
 const host = "https://evolutionx.appaiproxy.com/";
@@ -168,8 +169,31 @@ for (const variant of Object.keys(MODELS)) {
     }
     assert.match(page, /href="#kernelsu"/);
     for (const [name, digest] of Object.entries(files)) {
-      assert.equal((await setup(signed, digest).fetch(`${folder}/${name}`, { method: "HEAD" })).status, 200, name);
+      const res = await setup(signed, digest).fetch(`${folder}/${name}`, { method: "HEAD" });
+      assert.equal(res.status, 200, name);
+      if (name.endsWith(".apk")) assert.equal(res.headers.get("Content-Type"), "application/vnd.android.package-archive");
       assert.equal((await setup(signed, "ff".repeat(32)).fetch(`${folder}/${name}`, { method: "HEAD" })).status, 404, name);
+    }
+    if (kernels510[variant]) {
+      const k510 = kernels510[variant];
+      assert.equal(k510.rom, ota.sha256);
+      assert.match(page, /id="ksu-54"[^>]*checked/);
+      assert.match(page, /id="ksu-510"/);
+      for (const name of [
+        `${model}-${day}-Floppy510-KernelSU-Next.zip`,
+        `${model}-${day}-Floppy510-restore-54.zip`,
+        "KernelSU_Next_v3.5.0-spoofed_33808-release.apk",
+        "install-kernelsu-510.sh",
+        "install-kernelsu-510.ps1",
+        "SHA256SUMS",
+      ]) {
+        assert.ok(k510.files[name], name);
+        assert.ok(page.includes(`${host}${k510.folder}/${name}`), name);
+      }
+      for (const [name, digest] of Object.entries(k510.files)) {
+        assert.equal((await setup(signed, digest).fetch(`${k510.folder}/${name}`, { method: "HEAD" })).status, 200, name);
+        assert.equal((await setup(signed, "ff".repeat(32)).fetch(`${k510.folder}/${name}`, { method: "HEAD" })).status, 404, name);
+      }
     }
     const other = await (await setup({ [variant]: release(variant) }).fetch(variant)).text();
     assert.doesNotMatch(other, /href="#kernelsu"|kernelsu-next\//);

@@ -6,7 +6,7 @@
 [*][B]Play Integrity fix:[/B] dropped the local keystore ID-error patches and removed the device-tree [ICODE]ro.evolution.spoof.pif=false[/ICODE] / [ICODE]trickystore=false[/ICODE] opt-outs so upstream Evolution X spoofing and TrickyStore fallback defaults apply cleanly. [B]Unlocked bootloaders still carry no permanent verdict guarantee.[/B]
 [*][B]OTA:[/B] phones on the January 2 or January 3 privately signed builds can update directly via [B]Settings → System → System updates[/B] (keep Linux 5.4 / unrooted BOOT before updating). Coming from December still needs a one-time manual switch.
 [*][B]Includes all January 3 changes:[/B] LineageOS ImsStack VoLTE + Samsung radio wrapper fixes, WPA3 & 5 GHz ch.149 hotspot, FHD+ resolution switching, and bundled Linux 5.4.305.
-[*][B]Optional extras rebuilt for January 4:[/B] KernelSU Next v3.4.2 + [ICODE]debloat-module.zip[/ICODE], updated Linux 5.10 alpha (with Broadcom WPA3 SAE offload & Exynos SSP fixes) + 5.4 restore ZIP, plus optional experimental UltraFox (OrangeFox) recovery on each model's download page.
+[*][B]Optional extras rebuilt for January 4:[/B] KernelSU Next v3.5.0 (UAPI 7) for both Linux 5.4 (v3.5.0-legacy) and Linux 5.10 (v3.5.0 non-legacy) + bundled official v3.5.0-spoofed Manager APK (user app) & one-step install scripts + [ICODE]debloat-module.zip[/ICODE], updated Linux 5.10 alpha (with Broadcom WPA3 SAE offload & Exynos SSP fixes) + 5.4 restore ZIP, plus optional experimental UltraFox (OrangeFox) recovery on each model's download page.
 [/LIST]
 
 [CODE]bff6bec6cd92098ccb46a9d85e9988c78f2cfceb34056dcb9ed2e10a2c7ba389  EvolutionX-17.0-20270104-p3s-12.5-Unofficial.zip

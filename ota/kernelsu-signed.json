@@ -1,30 +1,36 @@
 {
   "p3s": {
     "rom": "bff6bec6cd92098ccb46a9d85e9988c78f2cfceb34056dcb9ed2e10a2c7ba389",
-    "folder": "signed/p3s/v12.5-20270104-p3s/kernelsu-next-r2",
+    "folder": "signed/p3s/v12.5-20270104-p3s/kernelsu-next-r3",
     "files": {
-      "README.txt": "db4ccf6fa2880edc5bef49127c03c9750bd8133ac4d46066dd09ab35357c0194",
+      "README.txt": "e8c8e9f5d36ae41c310d787cefd9755d8cf5a17bb44ac07007a90f663aeaeeaa",
+      "install-kernelsu.sh": "1fe2478434cd37b570af4d7e54422e393e18b793b4c4de76fe55cebc75f3eaee",
+      "install-kernelsu.ps1": "36de2dba0d97cdc73b26add951e9e214f4ded615d71653af89178dcd73898ede",
       "debloat-module.zip": "257608001a407f25005843249a353d19ad3cd47791c46fa994ff6dbc2e065190",
-      "SM-G998B-20270104-restore-boot.zip": "82ceb04f504fd98a344ccb5ccab438f0a066e1d6b34c0839ca625e97c1c2edec",
+      "KernelSU_Next_v3.5.0-spoofed_33808-release.apk": "1685207fba72e510e3a319ad855a41d9ea2322552db3ee095709c9811b7e15ca",
+      "SM-G998B-20270104-restore-boot.zip": "7bf62e12d61edc8bdfafba9185eafaffed5c30ad4ec90fe09ceaeac6be4c7bfa",
       "SM-G998B-20270104-restore-boot.tar": "b2cf6221f059d8ec0343e2e16d1b4b785aa1c37745ef5ad5af857350127b9125",
-      "SM-G998B-20270104-KernelSU-Next.zip": "7a95233629ab1835c0cbd06d051196017bb92b1f4f2c989acec5d64659aab06e",
-      "SM-G998B-20270104-KernelSU-Next-boot.tar": "ebfd19dcc66ca221d7b4513b7b6ccfa581fdc605cd0abf87d6b96942a7f1bffa",
-      "SM-G998B-20270104-KernelSU-Next-boot.img": "e659dd9253c1fd26aaee1e17569d985751018a13198bacfbfcc3daf416f96d37",
-      "SHA256SUMS": "c53f1806ebefc9f264ac71ac14b0fa7bfa6ebddccff7616f1689d949804ae50d"
+      "SM-G998B-20270104-KernelSU-Next.zip": "8c92aaa7443bc9e1e251eb529bd2137fc3c149cb4cae3f0ec164c935c539bbb4",
+      "SM-G998B-20270104-KernelSU-Next-boot.tar": "7a0fb8637b42c49ff7398682478b5552a68d3860a1cd93caaf05fa93a0d95ebd",
+      "SM-G998B-20270104-KernelSU-Next-boot.img": "63c613bb93113b3cfea38cda2ff647440a42aa77b47f5144f62ab6e5f0176f7c",
+      "SHA256SUMS": "5e5bb7fe739d9fc77a5a9d03e83feaecb0f7681409416ed0dce1eacfebaa5817"
     }
   },
   "p3sks": {
     "rom": "b0f9089be01f23237b9a238582e90e088a32bf50a588ac811f6e852b6b52b5b4",
-    "folder": "signed/p3sks/v12.5-20270104-p3sks/kernelsu-next-r2",
+    "folder": "signed/p3sks/v12.5-20270104-p3sks/kernelsu-next-r3",
     "files": {
-      "README.txt": "bb8b18ab447b43becda2e1c22a9060362ce6ebf85e4e32c847bb1ae77aff6195",
+      "README.txt": "f55ab386264cb85cdb601258c597b073cdfdffdc04c5bba49c432cc3b392d943",
+      "install-kernelsu.sh": "7449b3b4b9b942122a3d62beaf10459d328a5dd6dc02afc7ae7d3e2e8cc3bb56",
+      "install-kernelsu.ps1": "6fb358bf231f4cc008219230c4cac14cabfd8d33239f1e43770cecca0601e6ae",
       "debloat-module.zip": "257608001a407f25005843249a353d19ad3cd47791c46fa994ff6dbc2e065190",
-      "SM-G998N-20270104-restore-boot.zip": "5244574e3c60a3d8cc0f3a2cfcd8bd55abe1d1a96460e3fd0820997be86dc44d",
+      "KernelSU_Next_v3.5.0-spoofed_33808-release.apk": "1685207fba72e510e3a319ad855a41d9ea2322552db3ee095709c9811b7e15ca",
+      "SM-G998N-20270104-restore-boot.zip": "01b7475670b4c97fb70e9242d051e05766886ef0b891c186e5ded70299d397aa",
       "SM-G998N-20270104-restore-boot.tar": "d64f414e6e0053fd801e90264a332986db8feaea44025406794eaecc3dd4933b",
-      "SM-G998N-20270104-KernelSU-Next.zip": "fb11d6d4b3eb04c7f1576af376e660707a67ae56957dd8e16c69162150ef2f4c",
-      "SM-G998N-20270104-KernelSU-Next-boot.tar": "e8127e361dba081bf8325c082c88ed317d6aac13c90145dea263be7757c5ccde",
-      "SM-G998N-20270104-KernelSU-Next-boot.img": "0f08ab33603e86136c630006d49cfc45ff5805aec35b77a5a3ee1286e5a36481",
-      "SHA256SUMS": "e90fbca6b5ba844c93e9b2bbe9bc44c6ce20fc5fb2053046cf37f81476c1d187"
+      "SM-G998N-20270104-KernelSU-Next.zip": "df36b515a4fa5fbb6c7e45aa463a320ff1b1f0f8820389b24b24cc2b5282c9db",
+      "SM-G998N-20270104-KernelSU-Next-boot.tar": "ff53df1c4c1845f58ef51a52475fc862f9395b13cff04799edfbd2fce1383510",
+      "SM-G998N-20270104-KernelSU-Next-boot.img": "d2743eec1cd049705ca395301b1671497c4b5b280b604c5e9c8b058dab0a89a1",
+      "SHA256SUMS": "90c81092768de020efd812c7c5b932823a0db87cbfc14899707839f22871e790"
     }
   }
 }

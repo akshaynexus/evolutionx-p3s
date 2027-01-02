@@ -127,6 +127,25 @@ class ReleaseChecks(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         release.staged_files(root, variant)
 
+    def test_v350_installer_scripts_install_spoofed_manager_as_user_app(self):
+        import subprocess
+        zip_sha = "11" * 32
+        apk_sha = release.MANAGER_APK_SHA256
+        for variant, (model, _) in ksu.MODELS.items():
+            sh = release.install_sh(variant, "20270104", "kernelsu-next-r3", zip_sha, apk_sha)
+            ps1 = release.install_ps1(variant, "20270104", "kernelsu-next-r3", zip_sha, apk_sha)
+            proc = subprocess.run(["bash", "-n"], input=sh, text=True, capture_output=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            for script in (sh, ps1):
+                self.assertIn(f"{model}-20270104-KernelSU-Next.zip", script)
+                self.assertIn(release.MANAGER_APK, script)
+                self.assertIn(zip_sha, script)
+                self.assertIn(apk_sha, script)
+                self.assertIn("adb install -r", script)
+                self.assertIn("package:/data/app/", script)
+            self.assertIn(release.MANAGER_APK, release.filenames(variant, "20270104"))
+            self.assertNotIn(release.MANAGER_APK, release.filenames(variant, "20261229"))
+
 
 if __name__ == "__main__":
     unittest.main()
