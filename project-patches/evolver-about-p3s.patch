@@ -1,0 +1,2040 @@
+Configure Evolver About for unofficial Galaxy S21 Ultra (Exynos) builds:
+- Fetch the device changelog from evolutionx.appaiproxy.com/signed/changelogs/{variant}.txt
+  (mapping SM-G998N to p3sks and SM-G998B/DS to p3s).
+- Add a native in-Settings "Device status & known issues" screen
+  (DeviceStatusActivity / DeviceStatusFragment) fetching live per-model
+  working/testing/issue feature status from evolutionx.appaiproxy.com/signed/status/{variant}.json
+  with one-tap reporting per feature.
+- Add a native in-Settings "Report an issue" screen (ReportIssueActivity /
+  ReportIssueFragment / FeatureLogCollector) with changelog-backed categories,
+  severity/reproducibility/install-type selectors, contextual hints, and
+  automatic admin-only feature logs uploaded with X-Paste-Visibility: admin.
+- Display the device maintainer entry (Akshay CM / akshaynexus) in Evolver About.
+
+diff --git a/res/layout/device_status.xml b/res/layout/device_status.xml
+new file mode 100644
+index 0000000..6de6f1b
+--- /dev/null
++++ b/res/layout/device_status.xml
+@@ -0,0 +1,50 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: Evolution X
++     SPDX-License-Identifier: Apache-2.0
++-->
++<androidx.core.widget.NestedScrollView
++    xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:fillViewport="true">
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:orientation="vertical"
++        android:paddingStart="20dp"
++        android:paddingEnd="20dp"
++        android:paddingTop="12dp"
++        android:paddingBottom="28dp">
++
++        <TextView
++            android:id="@+id/status_header"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:textAppearance="@style/TextAppearance.SettingsLib.BodyMedium"
++            android:paddingBottom="12dp" />
++
++        <Button
++            android:id="@+id/status_report_general"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:minHeight="48dp"
++            android:layout_marginBottom="16dp"
++            android:text="@string/device_status_report_general" />
++
++        <TextView
++            android:id="@+id/status_loading"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:text="@string/device_status_loading"
++            android:textAppearance="@style/TextAppearance.SettingsLib.BodyMedium"
++            android:paddingBottom="12dp" />
++
++        <LinearLayout
++            android:id="@+id/status_list"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:orientation="vertical" />
++    </LinearLayout>
++</androidx.core.widget.NestedScrollView>
+diff --git a/res/layout/device_status_item.xml b/res/layout/device_status_item.xml
+new file mode 100644
+index 0000000..1d9aad1
+--- /dev/null
++++ b/res/layout/device_status_item.xml
+@@ -0,0 +1,67 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: Evolution X
++     SPDX-License-Identifier: Apache-2.0
++-->
++<LinearLayout
++    xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:orientation="vertical"
++    android:padding="14dp"
++    android:layout_marginBottom="12dp"
++    android:background="?android:attr/selectableItemBackground">
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:orientation="horizontal"
++        android:gravity="center_vertical"
++        android:paddingBottom="6dp">
++
++        <TextView
++            android:id="@+id/feature_name"
++            android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:layout_weight="1"
++            android:textAppearance="@style/TextAppearance.SettingsLib.TitleMedium" />
++
++        <TextView
++            android:id="@+id/feature_badge"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:paddingStart="10dp"
++            android:paddingEnd="10dp"
++            android:paddingTop="3dp"
++            android:paddingBottom="3dp"
++            android:textAppearance="@style/TextAppearance.SettingsLib.LabelSmall"
++            android:textAllCaps="true" />
++    </LinearLayout>
++
++    <TextView
++        android:id="@+id/feature_summary"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:textAppearance="@style/TextAppearance.SettingsLib.BodyMedium"
++        android:paddingBottom="4dp" />
++
++    <TextView
++        android:id="@+id/feature_retest"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:textAppearance="@style/TextAppearance.SettingsLib.BodySmall"
++        android:paddingBottom="8dp" />
++
++    <Button
++        android:id="@+id/feature_report_button"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:minHeight="40dp"
++        android:text="@string/device_status_report_feature" />
++
++    <View
++        android:layout_width="match_parent"
++        android:layout_height="1dp"
++        android:layout_marginTop="12dp"
++        android:background="?android:attr/listDivider" />
++</LinearLayout>
+diff --git a/res/layout/report_issue.xml b/res/layout/report_issue.xml
+new file mode 100644
+index 0000000..0f696d4
+--- /dev/null
++++ b/res/layout/report_issue.xml
+@@ -0,0 +1,239 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: Evolution X
++     SPDX-License-Identifier: Apache-2.0
++-->
++<androidx.core.widget.NestedScrollView
++    xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:fillViewport="true">
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:orientation="vertical"
++        android:paddingStart="20dp"
++        android:paddingEnd="20dp"
++        android:paddingTop="12dp"
++        android:paddingBottom="28dp">
++
++        <TextView
++            android:id="@+id/report_device_info"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:textAppearance="@style/TextAppearance.SettingsLib.BodyMedium"
++            android:paddingBottom="14dp" />
++
++        <TextView
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:text="@string/report_issue_category_label"
++            android:textAppearance="@style/TextAppearance.SettingsLib.TitleSmall"
++            android:paddingBottom="4dp" />
++
++        <Spinner
++            android:id="@+id/report_category"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:minHeight="48dp"
++            android:layout_marginBottom="12dp" />
++
++        <TextView
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:text="@string/report_issue_severity_label"
++            android:textAppearance="@style/TextAppearance.SettingsLib.TitleSmall"
++            android:paddingBottom="4dp" />
++
++        <Spinner
++            android:id="@+id/report_severity"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:minHeight="48dp"
++            android:layout_marginBottom="12dp" />
++
++        <TextView
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:text="@string/report_issue_repro_label"
++            android:textAppearance="@style/TextAppearance.SettingsLib.TitleSmall"
++            android:paddingBottom="4dp" />
++
++        <Spinner
++            android:id="@+id/report_reproducibility"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:minHeight="48dp"
++            android:layout_marginBottom="12dp" />
++
++        <TextView
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:text="@string/report_issue_install_label"
++            android:textAppearance="@style/TextAppearance.SettingsLib.TitleSmall"
++            android:paddingBottom="4dp" />
++
++        <Spinner
++            android:id="@+id/report_install_type"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:minHeight="48dp"
++            android:layout_marginBottom="14dp" />
++
++        <TextView
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:text="@string/report_issue_summary_label"
++            android:textAppearance="@style/TextAppearance.SettingsLib.TitleSmall"
++            android:paddingBottom="4dp" />
++
++        <EditText
++            android:id="@+id/report_title"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:hint="@string/report_issue_summary_hint"
++            android:inputType="textCapSentences"
++            android:maxLength="120"
++            android:singleLine="true"
++            android:minHeight="48dp"
++            android:layout_marginBottom="14dp" />
++
++        <TextView
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:text="@string/report_issue_details_label"
++            android:textAppearance="@style/TextAppearance.SettingsLib.TitleSmall"
++            android:paddingBottom="4dp" />
++
++        <TextView
++            android:id="@+id/report_category_tip"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:textAppearance="@style/TextAppearance.SettingsLib.BodySmall"
++            android:paddingBottom="6dp" />
++
++        <EditText
++            android:id="@+id/report_details"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:hint="@string/report_issue_details_hint"
++            android:inputType="textCapSentences|textMultiLine"
++            android:gravity="top|start"
++            android:minLines="5"
++            android:maxLength="5500"
++            android:layout_marginBottom="14dp" />
++
++        <TextView
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:text="@string/report_issue_feature_logs_label"
++            android:textAppearance="@style/TextAppearance.SettingsLib.TitleSmall"
++            android:paddingBottom="4dp" />
++
++        <CheckBox
++            android:id="@+id/report_auto_logs"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:checked="true"
++            android:text="@string/report_issue_auto_logs"
++            android:layout_marginBottom="8dp" />
++
++        <TextView
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:text="@string/report_issue_log_window_label"
++            android:textAppearance="@style/TextAppearance.SettingsLib.BodySmall"
++            android:paddingBottom="4dp" />
++
++        <Spinner
++            android:id="@+id/report_log_window"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:minHeight="48dp"
++            android:layout_marginBottom="10dp" />
++
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:orientation="horizontal"
++            android:layout_marginBottom="10dp">
++
++            <Button
++                android:id="@+id/report_capture_logs"
++                android:layout_width="0dp"
++                android:layout_height="wrap_content"
++                android:layout_weight="1"
++                android:text="@string/report_issue_capture_now" />
++
++            <Button
++                android:id="@+id/report_preview_logs"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginStart="8dp"
++                android:enabled="false"
++                android:text="@string/report_issue_preview_logs" />
++        </LinearLayout>
++
++        <TextView
++            android:id="@+id/report_log_summary"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:textAppearance="@style/TextAppearance.SettingsLib.BodySmall"
++            android:paddingBottom="12dp" />
++
++        <TextView
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:text="@string/report_issue_paste_label"
++            android:textAppearance="@style/TextAppearance.SettingsLib.TitleSmall"
++            android:paddingBottom="4dp" />
++
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:orientation="horizontal"
++            android:gravity="center_vertical"
++            android:layout_marginBottom="12dp">
++
++            <EditText
++                android:id="@+id/report_paste"
++                android:layout_width="0dp"
++                android:layout_height="wrap_content"
++                android:layout_weight="1"
++                android:hint="@string/report_issue_paste_hint"
++                android:inputType="textUri"
++                android:singleLine="true"
++                android:maxLength="200"
++                android:minHeight="48dp" />
++
++            <Button
++                android:id="@+id/report_paste_clipboard"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginStart="8dp"
++                android:text="@string/report_issue_paste_button" />
++        </LinearLayout>
++
++        <TextView
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:text="@string/report_issue_privacy_note"
++            android:textAppearance="@style/TextAppearance.SettingsLib.BodySmall"
++            android:paddingBottom="14dp" />
++
++        <Button
++            android:id="@+id/report_submit"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:minHeight="52dp"
++            android:text="@string/report_issue_submit" />
++
++        <TextView
++            android:id="@+id/report_status"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:textAppearance="@style/TextAppearance.SettingsLib.BodyMedium"
++            android:paddingTop="12dp" />
++    </LinearLayout>
++</androidx.core.widget.NestedScrollView>
+diff --git a/res/values/evolution_strings.xml b/res/values/evolution_strings.xml
+index a7b0f9c..57a011c 100644
+--- a/res/values/evolution_strings.xml
++++ b/res/values/evolution_strings.xml
+@@ -1674,6 +1674,46 @@
+     <string name="changelog_summary">View changes in the ROM</string>
+     <string name="changelog_error_no_official">No official changelog is available for this device or build. Visit %1$s for more information.</string>
+ 
++    <!-- Device maintainer, status and in-ROM issue reporting -->
++    <string name="about_device_maintainer_category">Device maintainer</string>
++    <string name="about_device_maintainer_summary">Galaxy S21 Ultra (Exynos) · Unofficial</string>
++    <string name="device_status_title">Device status &amp; known issues</string>
++    <string name="device_status_summary">See what works, what needs testing, and report with feature logs</string>
++    <string name="device_status_loading">Loading latest device status…</string>
++    <string name="device_status_offline_note">Offline summary shown. Connect to the internet for live status updates.</string>
++    <string name="device_status_report_feature">Report with feature logs</string>
++    <string name="device_status_report_general">Report another issue</string>
++    <string name="report_issue_title">Report an issue</string>
++    <string name="report_issue_summary">Send a structured bug report with private feature logs to the maintainer</string>
++    <string name="report_issue_category_label">Feature / Category</string>
++    <string name="report_issue_severity_label">Severity / Report type</string>
++    <string name="report_issue_repro_label">How often does it happen?</string>
++    <string name="report_issue_install_label">How was this build installed?</string>
++    <string name="report_issue_summary_label">Short summary</string>
++    <string name="report_issue_summary_hint">e.g. VoLTE call drops after 3 seconds</string>
++    <string name="report_issue_details_label">What happened &amp; steps to reproduce</string>
++    <string name="report_issue_details_hint">Describe what happened, expected vs actual behavior, and steps to reproduce.</string>
++    <string name="report_issue_feature_logs_label">Automatic private feature logs (admin-only)</string>
++    <string name="report_issue_log_window_label">Log time range</string>
++    <string name="report_issue_auto_logs">Auto-attach sanitized diagnostics &amp; logs for this feature (maintainer-only access)</string>
++    <string name="report_issue_capture_now">Capture feature logs</string>
++    <string name="report_issue_preview_logs">Preview</string>
++    <string name="report_issue_capturing_logs">Capturing sanitized feature logs…</string>
++    <string name="report_issue_log_profile_ready">Log profile: %1$s (auto-attached as admin-only on submit).</string>
++    <string name="report_issue_logs_captured">Captured %1$s logs (%2$d lines, %3$d chars, personal IDs redacted).</string>
++    <string name="report_issue_paste_label">Or paste an existing crash log link (optional)</string>
++    <string name="report_issue_paste_hint">https://evolutionx.appaiproxy.com/paste/…</string>
++    <string name="report_issue_paste_button">Paste</string>
++    <string name="report_issue_privacy_note">Auto-attached logs are marked admin-only (not publicly readable). Still, never type phone numbers, IMEI, serial numbers or passwords.</string>
++    <string name="report_issue_submit">Submit issue report</string>
++    <string name="report_issue_submitting">Uploading private logs &amp; submitting report…</string>
++    <string name="report_issue_error_summary">Enter a short summary (at least 4 characters).</string>
++    <string name="report_issue_error_details">Describe what happened (at least 10 characters).</string>
++    <string name="report_issue_error_paste">Crash log link must be an evolutionx.appaiproxy.com/paste/ URL or paste ID.</string>
++    <string name="report_issue_submitted_title">Issue report submitted</string>
++    <string name="report_issue_submitted_message">Tracking ID: %1$s\n\nThank you — your report has been received by the maintainer.</string>
++    <string name="report_issue_admin_log_attached">Private feature log attached (accessible only to the maintainer).</string>
++
+     <!-- Color picker -->
+     <string name="color_picker_hex" translatable="false">HEX</string>
+     <string name="color_picker_argb" translatable="false">ARGB</string>
+diff --git a/res/xml/evolution_settings_about.xml b/res/xml/evolution_settings_about.xml
+index b1d9e4d..54f8e5d 100644
+--- a/res/xml/evolution_settings_about.xml
++++ b/res/xml/evolution_settings_about.xml
+@@ -32,6 +32,28 @@
+                  android:targetClass="org.evolution.settings.fragments.about.ChangelogActivity"/>
+         </Preference>
+ 
++        <!-- Device status & known issues -->
++        <Preference
++            android:key="about_device_status"
++            android:icon="@drawable/ic_evolver_about"
++            android:title="@string/device_status_title"
++            android:summary="@string/device_status_summary">
++            <intent android:action="android.intent.action.MAIN"
++                 android:targetPackage="com.android.settings"
++                 android:targetClass="org.evolution.settings.fragments.about.DeviceStatusActivity"/>
++        </Preference>
++
++        <!-- Report an issue -->
++        <Preference
++            android:key="about_report_issue"
++            android:icon="@drawable/ic_about_changelog"
++            android:title="@string/report_issue_title"
++            android:summary="@string/report_issue_summary">
++            <intent android:action="android.intent.action.MAIN"
++                 android:targetPackage="com.android.settings"
++                 android:targetClass="org.evolution.settings.fragments.about.ReportIssueActivity"/>
++        </Preference>
++
+         <!-- Website -->
+         <Preference
+             android:key="about_website"
+@@ -125,6 +147,17 @@
+             android:summary="@string/about_member_4_summary" />-->
+     </PreferenceCategory>
+ 
++    <PreferenceCategory
++        android:key="device_maintainer_category"
++        android:title="@string/about_device_maintainer_category">
++
++        <Preference
++            android:key="about_device_maintainer"
++            android:title="@string/build_maintainer_summary"
++            android:summary="@string/about_device_maintainer_summary"
++            android:persistent="false" />
++    </PreferenceCategory>
++
+     <PreferenceCategory
+         android:key="current_maintainers_category"
+         android:title="@string/about_current_maintainers_title">
+diff --git a/src/org/evolution/settings/fragments/about/About.kt b/src/org/evolution/settings/fragments/about/About.kt
+index 4d6dbd6..b6bd8be 100644
+--- a/src/org/evolution/settings/fragments/about/About.kt
++++ b/src/org/evolution/settings/fragments/about/About.kt
+@@ -119,6 +119,22 @@ class About : SettingsPreferenceFragment(), Preference.OnPreferenceChangeListene
+             }
+         }
+ 
++        findPreference<Preference>("about_device_maintainer")?.let { pref ->
++            val maintainer = UrlUtils.trimToEmpty(getString(R.string.build_maintainer_summary))
++            val github = UrlUtils.trimToEmpty(getString(R.string.build_maintainer_github))
++            if (maintainer.isEmpty() || maintainer.equals("Unknown", ignoreCase = true)) {
++                findPreference<androidx.preference.PreferenceCategory>("device_maintainer_category")
++                    ?.isVisible = false
++            } else {
++                pref.title = maintainer
++                if (github.isNotEmpty()) {
++                    mAvatarLoader.load(requireContext(), pref, github)
++                    val url = UrlUtils.buildGithubUrl(github)
++                    if (url != null) pref.setOnPreferenceClickListener { openUrl(url); true }
++                }
++            }
++        }
++
+         setupTeamMemberPreferences(readCachedGithubToPaypal())
+ 
+         findPreference<Preference>(KEY_CURRENT_MAINTAINERS)?.setOnPreferenceClickListener {
+diff --git a/src/org/evolution/settings/fragments/about/ChangelogFragment.java b/src/org/evolution/settings/fragments/about/ChangelogFragment.java
+index 2f05596..b66c09d 100644
+--- a/src/org/evolution/settings/fragments/about/ChangelogFragment.java
++++ b/src/org/evolution/settings/fragments/about/ChangelogFragment.java
+@@ -11,6 +11,7 @@ import android.content.res.Resources;
+ import android.graphics.Typeface;
+ import android.os.Build;
+ import android.os.Bundle;
++import android.os.SystemProperties;
+ import android.text.Spannable;
+ import android.text.SpannableStringBuilder;
+ import android.text.style.ForegroundColorSpan;
+@@ -37,13 +38,20 @@ public class ChangelogFragment extends SettingsPreferenceFragment {
+     private TextView textView;
+     private volatile boolean mViewDestroyed;
+ 
+-    // Branch lookup order for changelog resolution. CNB (Android 17) is tried
+-    // first, bka (Android 16) is the legacy fallback, and vic (Android 15) is
+-    // last. udc (Android 14) is no longer supported and has been dropped.
+-    private static final String[] BRANCH_PRIORITY = {"cnb", "bka", "vic"};
+     private static final String CHANGELOG_URL_TEMPLATE =
+-            "https://raw.githubusercontent.com/Evolution-X/OTA/%s/changelogs/%s.txt";
+-    private static final String EVOLUTION_X_ORG_URL = "https://github.com/Evolution-X";
++            "https://evolutionx.appaiproxy.com/signed/changelogs/%s.txt";
++    private static final String DOWNLOADS_URL_TEMPLATE =
++            "https://evolutionx.appaiproxy.com/%s";
++
++    private static String resolveVariant() {
++        final String model = SystemProperties.get("ro.product.system.model", Build.MODEL);
++        if ("SM-G998N".equals(model)) {
++            return "p3sks";
++        } else if ("SM-G998B".equals(model) || "SM-G998B/DS".equals(model)) {
++            return "p3s";
++        }
++        return Build.DEVICE;
++    }
+ 
+     private int getThemeColor(Context context, int attr) {
+         TypedValue typedValue = new TypedValue();
+@@ -70,26 +78,20 @@ public class ChangelogFragment extends SettingsPreferenceFragment {
+         super.onViewCreated(view, savedInstanceState);
+ 
+         final Context context = view.getContext();
+-        final String device = Build.DEVICE;
++        final String variant = resolveVariant();
+ 
+         textView = view.findViewById(R.id.changelog_text);
+         mViewDestroyed = false;
+         final TextView targetView = textView;
+ 
+         new Thread(() -> {
+-            String data = null;
+-
+-            for (String branch : BRANCH_PRIORITY) {
+-                final String url = String.format(CHANGELOG_URL_TEMPLATE, branch, device);
+-                data = fetchChangelog(url);
+-                if (data != null) {
+-                    break;
+-                }
+-            }
++            final String url = String.format(CHANGELOG_URL_TEMPLATE, variant);
++            String data = fetchChangelog(url);
+ 
+             if (data == null) {
+                 final String fallbackText = context.getString(
+-                        R.string.changelog_error_no_official, EVOLUTION_X_ORG_URL);
++                        R.string.changelog_error_no_official,
++                        String.format(DOWNLOADS_URL_TEMPLATE, variant));
+                 targetView.post(() -> {
+                     if (!mViewDestroyed && textView == targetView) {
+                         targetView.setText(fallbackText);
+diff --git a/src/org/evolution/settings/fragments/about/DeviceStatusActivity.java b/src/org/evolution/settings/fragments/about/DeviceStatusActivity.java
+new file mode 100644
+index 0000000..e2f3473
+--- /dev/null
++++ b/src/org/evolution/settings/fragments/about/DeviceStatusActivity.java
+@@ -0,0 +1,20 @@
++/*
++ * SPDX-FileCopyrightText: Evolution X
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.evolution.settings.fragments.about;
++
++import android.os.Bundle;
++
++import com.android.settingslib.collapsingtoolbar.CollapsingToolbarBaseActivity;
++
++public class DeviceStatusActivity extends CollapsingToolbarBaseActivity {
++    @Override
++    protected void onCreate(Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++        getSupportFragmentManager().beginTransaction()
++                .replace(com.android.settingslib.collapsingtoolbar.R.id.content_frame,
++                        new DeviceStatusFragment()).commit();
++    }
++}
+diff --git a/src/org/evolution/settings/fragments/about/DeviceStatusFragment.java b/src/org/evolution/settings/fragments/about/DeviceStatusFragment.java
+new file mode 100644
+index 0000000..a915dec
+--- /dev/null
++++ b/src/org/evolution/settings/fragments/about/DeviceStatusFragment.java
+@@ -0,0 +1,243 @@
++/*
++ * SPDX-FileCopyrightText: Evolution X
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.evolution.settings.fragments.about;
++
++import android.annotation.Nullable;
++import android.content.Context;
++import android.content.Intent;
++import android.graphics.Typeface;
++import android.os.Build;
++import android.os.Bundle;
++import android.os.SystemProperties;
++import android.system.Os;
++import android.text.TextUtils;
++import android.view.LayoutInflater;
++import android.view.View;
++import android.view.ViewGroup;
++import android.widget.Button;
++import android.widget.LinearLayout;
++import android.widget.TextView;
++
++import com.android.internal.logging.nano.MetricsProto;
++import com.android.settings.R;
++import com.android.settings.SettingsPreferenceFragment;
++
++import org.evolution.settings.utils.NetworkUtils;
++import org.json.JSONArray;
++import org.json.JSONObject;
++
++import java.util.ArrayList;
++import java.util.List;
++
++public class DeviceStatusFragment extends SettingsPreferenceFragment {
++
++    private static final String STATUS_URL_TEMPLATE =
++            "https://evolutionx.appaiproxy.com/signed/status/%s.json";
++
++    private volatile boolean mViewDestroyed;
++    private TextView mHeaderView;
++    private TextView mLoadingView;
++    private LinearLayout mListContainer;
++
++    private static final class FeatureItem {
++        final String name;
++        final String state;
++        final String category;
++        final String logProfile;
++        final String summary;
++        final String retest;
++
++        FeatureItem(String name, String state, String category, String logProfile,
++                String summary, String retest) {
++            this.name = name;
++            this.state = state;
++            this.category = category;
++            this.logProfile = logProfile;
++            this.summary = summary;
++            this.retest = retest;
++        }
++    }
++
++    private static String resolveVariant() {
++        final String model = SystemProperties.get("ro.product.system.model", Build.MODEL);
++        if ("SM-G998N".equals(model)) return "p3sks";
++        if ("SM-G998B".equals(model) || "SM-G998B/DS".equals(model)) return "p3s";
++        return Build.DEVICE;
++    }
++
++    @Override
++    public View onCreateView(LayoutInflater inflater, ViewGroup container,
++            Bundle savedInstanceState) {
++        return inflater.inflate(R.layout.device_status, container, false);
++    }
++
++    @Override
++    public void onViewCreated(View view, @Nullable Bundle savedInstanceState) {
++        super.onViewCreated(view, savedInstanceState);
++        mViewDestroyed = false;
++
++        final Context context = view.getContext();
++        final String variant = resolveVariant();
++        final String model = SystemProperties.get("ro.product.system.model", Build.MODEL);
++        final String build = SystemProperties.get("ro.evolution.build.version", Build.DISPLAY);
++        final String kernel = Os.uname().release;
++
++        mHeaderView = view.findViewById(R.id.status_header);
++        mLoadingView = view.findViewById(R.id.status_loading);
++        mListContainer = view.findViewById(R.id.status_list);
++
++        mHeaderView.setText("Device: " + model + " (" + variant + ")"
++                + "\nBuild: " + build
++                + "\nKernel: " + kernel);
++
++        Button generalBtn = view.findViewById(R.id.status_report_general);
++        generalBtn.setOnClickListener(v -> launchReport(context, null, null, "general"));
++
++        new Thread(() -> {
++            List<FeatureItem> items = null;
++            String summaryLine = null;
++            String buildDate = null;
++            try {
++                String raw = NetworkUtils.fetchString(
++                        String.format(STATUS_URL_TEMPLATE, variant), null);
++                if (!TextUtils.isEmpty(raw)) {
++                    JSONObject obj = new JSONObject(raw);
++                    summaryLine = obj.optString("summary", "");
++                    buildDate = obj.optString("build_date", "");
++                    JSONArray arr = obj.optJSONArray("features");
++                    if (arr != null && arr.length() > 0) {
++                        items = new ArrayList<>(arr.length());
++                        for (int i = 0; i < arr.length(); i++) {
++                            JSONObject f = arr.getJSONObject(i);
++                            items.add(new FeatureItem(
++                                    f.optString("name", "Feature"),
++                                    f.optString("state", "testing"),
++                                    f.optString("category", "Other"),
++                                    f.optString("logProfile", "general"),
++                                    f.optString("summary", ""),
++                                    f.optString("retest", "")));
++                        }
++                    }
++                }
++            } catch (Exception ignored) {
++                items = null;
++            }
++
++            final boolean offline = items == null || items.isEmpty();
++            final List<FeatureItem> finalItems = offline ? offlineDefaults() : items;
++            final String finalNote = offline
++                    ? getString(R.string.device_status_offline_note)
++                    : (!TextUtils.isEmpty(summaryLine)
++                            ? summaryLine + (TextUtils.isEmpty(buildDate) ? "" : " (Updated " + buildDate + ")")
++                            : "");
++
++            if (mListContainer != null) {
++                mListContainer.post(() -> {
++                    if (mViewDestroyed || !isAdded()) return;
++                    mLoadingView.setText(finalNote);
++                    mLoadingView.setVisibility(TextUtils.isEmpty(finalNote) ? View.GONE : View.VISIBLE);
++                    renderItems(finalItems);
++                });
++            }
++        }).start();
++    }
++
++    private void renderItems(List<FeatureItem> items) {
++        mListContainer.removeAllViews();
++        LayoutInflater inflater = LayoutInflater.from(mListContainer.getContext());
++        for (FeatureItem item : items) {
++            View row = inflater.inflate(R.layout.device_status_item, mListContainer, false);
++            TextView nameView = row.findViewById(R.id.feature_name);
++            TextView badgeView = row.findViewById(R.id.feature_badge);
++            TextView summaryView = row.findViewById(R.id.feature_summary);
++            TextView retestView = row.findViewById(R.id.feature_retest);
++            Button reportBtn = row.findViewById(R.id.feature_report_button);
++
++            nameView.setText(item.name);
++            badgeView.setText(badgeLabel(item.state));
++            badgeView.setTypeface(Typeface.DEFAULT_BOLD);
++            summaryView.setText(item.summary);
++            if (!TextUtils.isEmpty(item.retest)) {
++                retestView.setText("What to check: " + item.retest);
++                retestView.setVisibility(View.VISIBLE);
++            } else {
++                retestView.setVisibility(View.GONE);
++            }
++
++            reportBtn.setOnClickListener(v -> launchReport(
++                    row.getContext(), item.category, item.name, item.logProfile));
++            mListContainer.addView(row);
++        }
++    }
++
++    private static String badgeLabel(String state) {
++        if ("working".equals(state)) return "Working";
++        if ("issue".equals(state)) return "Known issue";
++        if ("limited".equals(state)) return "Limited";
++        return "Needs testing";
++    }
++
++    private static void launchReport(Context context, @Nullable String category,
++            @Nullable String featureName, String logProfile) {
++        Intent intent = new Intent(context, ReportIssueActivity.class);
++        if (!TextUtils.isEmpty(category)) {
++            intent.putExtra(ReportIssueFragment.EXTRA_CATEGORY, category);
++        }
++        if (!TextUtils.isEmpty(featureName)) {
++            intent.putExtra(ReportIssueFragment.EXTRA_FEATURE, featureName);
++        }
++        intent.putExtra(ReportIssueFragment.EXTRA_LOG_PROFILE, logProfile);
++        context.startActivity(intent);
++    }
++
++    private static List<FeatureItem> offlineDefaults() {
++        List<FeatureItem> list = new ArrayList<>();
++        list.add(new FeatureItem("VoLTE & Wi-Fi Calling (ImsStack)", "testing",
++                "VoLTE / Wi-Fi Calling (IMS)", "volte",
++                "Uses LineageOS ImsStack with Samsung RIL wrapper fixes.",
++                "Test outgoing/incoming VoLTE & VoWiFi calls and include carrier & country."));
++        list.add(new FeatureItem("Wi-Fi Hotspot (5 GHz / WPA3)", "testing",
++                "Hotspot (5 GHz / WPA3)", "wifi",
++                "Added WPA3 hotspot support and 5 GHz channel 149 fix; 5.10 includes SAE offload.",
++                "Test hosting 5 GHz and WPA3-Personal hotspots."));
++        list.add(new FeatureItem("Display, FHD+ & 120 Hz", "testing",
++                "Display / FHD+ / Refresh Rate", "display",
++                "WQHD+ 120 Hz works; composer fix added for FHD+ corner-shrinking.",
++                "Switch WQHD+ <-> FHD+, test all 4 corners and compare 5.10 vs 5.4."));
++        list.add(new FeatureItem("Ultrasonic Fingerprint", "working",
++                "Fingerprint (Lock Screen / AOD / Direct Boot)", "fingerprint",
++                "Enrollment, lock screen, AOD and Direct Boot work on 5.4.",
++                "Confirm unlock behavior on 5.4 or optional 5.10 alpha."));
++        list.add(new FeatureItem("Camera (All 6 Lenses & 108 MP)", "limited",
++                "Camera (Lenses / 60fps / 108 MP)", "camera",
++                "All 6 lenses work in Aperture; 108 MP full-resolution capture is unavailable.",
++                "Report crashes, 60fps video issues or lens switching glitches."));
++        list.add(new FeatureItem("Play Integrity & Attestation", "testing",
++                "Play Integrity / Attestation / Banking", "integrity",
++                "Private release keys and upstream Evolution X spoofing defaults enabled.",
++                "Report Play Integrity verdict (BASIC / DEVICE / STRONG) and root setup."));
++        list.add(new FeatureItem("Android Auto & USB OTG", "testing",
++                "Android Auto (USB / Wireless)", "usb",
++                "USB FunctionFS monitor switching fixed; OTG needs testing on 5.4 and 5.10.",
++                "Include car/head unit or OTG adapter details and kernel version."));
++        return list;
++    }
++
++    @Override
++    public void onDestroyView() {
++        mViewDestroyed = true;
++        super.onDestroyView();
++    }
++
++    @Override
++    public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
++    }
++
++    @Override
++    public int getMetricsCategory() {
++        return MetricsProto.MetricsEvent.EVOLVER;
++    }
++}
+diff --git a/src/org/evolution/settings/fragments/about/FeatureLogCollector.java b/src/org/evolution/settings/fragments/about/FeatureLogCollector.java
+new file mode 100644
+index 0000000..d961eca
+--- /dev/null
++++ b/src/org/evolution/settings/fragments/about/FeatureLogCollector.java
+@@ -0,0 +1,631 @@
++/*
++ * SPDX-FileCopyrightText: Evolution X
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.evolution.settings.fragments.about;
++
++import android.annotation.Nullable;
++import android.content.Context;
++import android.content.Intent;
++import android.content.IntentFilter;
++import android.content.pm.PackageInfo;
++import android.content.pm.PackageManager;
++import android.hardware.camera2.CameraCharacteristics;
++import android.hardware.camera2.CameraManager;
++import android.hardware.usb.UsbDevice;
++import android.hardware.usb.UsbManager;
++import android.media.AudioManager;
++import android.net.ConnectivityManager;
++import android.net.Network;
++import android.net.NetworkCapabilities;
++import android.net.wifi.WifiManager;
++import android.os.BatteryManager;
++import android.os.Build;
++import android.os.SELinux;
++import android.os.SystemProperties;
++import android.system.Os;
++import android.telephony.TelephonyManager;
++import android.text.TextUtils;
++import android.view.Display;
++
++import org.json.JSONObject;
++
++import java.io.BufferedReader;
++import java.io.File;
++import java.io.FileReader;
++import java.io.IOException;
++import java.io.InputStream;
++import java.io.InputStreamReader;
++import java.io.OutputStream;
++import java.net.HttpURLConnection;
++import java.net.URL;
++import java.nio.charset.StandardCharsets;
++import java.text.SimpleDateFormat;
++import java.util.ArrayDeque;
++import java.util.ArrayList;
++import java.util.Date;
++import java.util.Locale;
++import java.util.List;
++import java.util.Map;
++import java.util.concurrent.TimeUnit;
++import java.util.regex.Pattern;
++
++/**
++ * Collects targeted, PII-redacted diagnostics and feature-specific logs for
++ * a single subsystem and uploads them to evolutionx.appaiproxy.com/paste/documents
++ * with admin-only visibility (readable only with the admin API key or maintainer session).
++ */
++final class FeatureLogCollector {
++
++    private static final String PASTE_API_URL = "https://evolutionx.appaiproxy.com/paste/documents";
++    private static final int MAX_LOG_CHARS = 180 * 1024;
++
++    private static final Pattern EMAIL_PATTERN =
++            Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
++    private static final Pattern MAC_PATTERN =
++            Pattern.compile("(?i)\\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\\b");
++    private static final Pattern LONG_ID_PATTERN =
++            Pattern.compile("\\b\\d{14,20}\\b");
++    private static final Pattern PHONE_URI_PATTERN =
++            Pattern.compile("(?i)(?:tel|sip):[^\\s,;>\"']+");
++    private static final Pattern INTL_PHONE_PATTERN =
++            Pattern.compile("\\+\\d{7,15}");
++    private static final Pattern WIFI_SECRET_PATTERN =
++            Pattern.compile("(?i)((?:ssid|bssid|psk|passphrase|password|preSharedKey)\\s*[=:]\\s*)[^\\s,;}\"']+");
++
++    private FeatureLogCollector() {}
++
++    static String resolveVariant() {
++        String model = SystemProperties.get("ro.product.system.model", Build.MODEL);
++        if ("SM-G998N".equals(model)) return "p3sks";
++        if ("SM-G998B".equals(model) || "SM-G998B/DS".equals(model)) return "p3s";
++        return Build.DEVICE;
++    }
++
++    static String readProcVersion() {
++        try (BufferedReader br = new BufferedReader(new FileReader("/proc/version"))) {
++            String line = br.readLine();
++            return line == null ? "" : line.trim();
++        } catch (IOException e) {
++            return "";
++        }
++    }
++
++    static String detectKernelSummary() {
++        String rel = Os.uname().release;
++        String lower = rel.toLowerCase();
++        String tag;
++        if (lower.startsWith("5.10.")) {
++            tag = "5.10 alpha";
++        } else if (lower.startsWith("5.4.") && (lower.contains("ksu") || lower.contains("kernelsu"))) {
++            tag = "5.4 KernelSU";
++        } else if (lower.startsWith("5.4.") && lower.contains("floppy")) {
++            tag = "5.4 bundled";
++        } else {
++            tag = "custom";
++        }
++        return rel + " (" + tag + ")";
++    }
++
++    static String detectRootDetails(Context context) {
++        PackageManager pm = context.getPackageManager();
++        List<String> found = new ArrayList<>();
++        String[][] managers = {
++                {"com.rifsxd.ksunext", "KernelSU Next"},
++                {"me.weishu.kernelsu", "KernelSU"},
++                {"com.topjohnwu.magisk", "Magisk"},
++                {"me.bmax.apatch", "APatch"},
++                {"com.sukisu.ultra", "SukiSU"},
++                {"org.lsposed.manager", "LSPosed"},
++        };
++        for (String[] entry : managers) {
++            String ver = getPackageVersion(pm, entry[0]);
++            if (ver != null) {
++                found.add(entry[1] + (ver.isEmpty() ? "" : " " + ver));
++            }
++        }
++        boolean suFound = new File("/system/bin/su").exists()
++                || new File("/system/xbin/su").exists()
++                || new File("/sbin/su").exists()
++                || new File("/vendor/bin/su").exists();
++        if (suFound) {
++            found.add("su binary present");
++        }
++        return found.isEmpty() ? "None (unrooted)" : TextUtils.join(", ", found);
++    }
++
++    static String detectRootShort(Context context) {
++        String details = detectRootDetails(context);
++        if (details.startsWith("KernelSU Next")) return "KernelSU Next";
++        if (details.startsWith("KernelSU")) return "KernelSU";
++        if (details.startsWith("Magisk")) return "Magisk";
++        if (details.startsWith("APatch")) return "APatch";
++        if (details.startsWith("None")) return "None";
++        return details;
++    }
++
++    @Nullable
++    private static String getPackageVersion(PackageManager pm, String pkg) {
++        try {
++            PackageInfo info = pm.getPackageInfo(pkg, 0);
++            String name = info.versionName != null ? info.versionName : "";
++            long code = info.getLongVersionCode();
++            return name.isEmpty() ? "(" + code + ")" : "v" + name + " (" + code + ")";
++        } catch (PackageManager.NameNotFoundException e) {
++            return null;
++        }
++    }
++
++    static JSONObject collectDeviceMeta(Context context, @Nullable Display display) {
++        JSONObject meta = new JSONObject();
++        try {
++            meta.put("bootloader", SystemProperties.get("ro.bootloader", "unknown"));
++            meta.put("baseband", SystemProperties.get("gsm.version.baseband", "unknown"));
++            String hwRev = SystemProperties.get("ro.boot.hardware.revision",
++                    SystemProperties.get("ro.hardware.revision", ""));
++            if (!hwRev.isEmpty()) meta.put("hwRev", hwRev);
++            String csc = SystemProperties.get("ro.csc.sales_code",
++                    SystemProperties.get("ro.boot.carrierid", ""));
++            if (!csc.isEmpty()) meta.put("csc", csc);
++            meta.put("android", Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")");
++            meta.put("securityPatch", Build.VERSION.SECURITY_PATCH);
++            meta.put("buildTags", Build.TYPE + "/" + Build.TAGS);
++            meta.put("buildDateUtc", SystemProperties.get("ro.build.date.utc", ""));
++            meta.put("selinux", SELinux.isSELinuxEnforced() ? "Enforcing" : "Permissive");
++            if (display != null && display.getMode() != null) {
++                Display.Mode m = display.getMode();
++                meta.put("display", m.getPhysicalWidth() + "x" + m.getPhysicalHeight()
++                        + "@" + Math.round(m.getRefreshRate()) + "Hz");
++            }
++            String procVer = readProcVersion();
++            if (!procVer.isEmpty()) {
++                meta.put("kernelVersion", procVer.length() > 200 ? procVer.substring(0, 200) : procVer);
++            }
++            meta.put("rootDetails", detectRootDetails(context));
++            meta.put("spoofPif", SystemProperties.get("ro.evolution.spoof.pif", "default"));
++            meta.put("spoofTricky", SystemProperties.get("ro.evolution.spoof.trickystore", "default"));
++        } catch (Exception ignored) {
++        }
++        return meta;
++    }
++
++    static String profileForCategory(@Nullable String category) {
++        if (category == null) return "general";
++        if (category.contains("VoLTE") || category.contains("Voice Calls")) return "volte";
++        if (category.contains("Wi-Fi") || category.contains("Hotspot")) return "wifi";
++        if (category.contains("Display") || category.contains("Brightness")) return "display";
++        if (category.contains("Camera")) return "camera";
++        if (category.contains("Fingerprint")) return "fingerprint";
++        if (category.contains("USB") || category.contains("Android Auto")) return "usb";
++        if (category.contains("Audio") || category.contains("Bluetooth")) return "audio";
++        if (category.contains("Play Integrity") || category.contains("Root")) return "integrity";
++        if (category.contains("Battery")) return "battery";
++        if (category.contains("NFC")) return "nfc";
++        if (category.contains("Updater") || category.contains("Crash")) return "crash";
++        return "general";
++    }
++
++    static String collect(Context context, @Nullable Display display, String profile,
++            @Nullable String featureName, int windowMinutes, String windowLabel) {
++        StringBuilder sb = new StringBuilder();
++        sb.append("=== Evolution X p3s Feature Diagnostics ===\n");
++        sb.append("Profile: ").append(profile);
++        if (!TextUtils.isEmpty(featureName)) {
++            sb.append(" (").append(featureName).append(")");
++        }
++        sb.append("\nModel: ").append(SystemProperties.get("ro.product.system.model", Build.MODEL));
++        sb.append("\nVariant: ").append(resolveVariant()).append(" (device=").append(Build.DEVICE).append(")");
++        sb.append("\nBuild: ").append(SystemProperties.get("ro.evolution.build.version", Build.DISPLAY));
++        sb.append("\nBuild type/tags: ").append(Build.TYPE).append('/').append(Build.TAGS);
++        sb.append("\nAndroid: ").append(Build.VERSION.RELEASE).append(" (SDK ").append(Build.VERSION.SDK_INT).append(")");
++        sb.append("\nFingerprint: ").append(Build.FINGERPRINT);
++        sb.append("\nSecurity patch: ").append(Build.VERSION.SECURITY_PATCH);
++        sb.append("\nKernel: ").append(detectKernelSummary());
++        sb.append("\nKernel proc: ").append(readProcVersion());
++        sb.append("\nRoot: ").append(detectRootDetails(context));
++        sb.append("\nBootloader: ").append(SystemProperties.get("ro.bootloader", "unknown"));
++        sb.append("\nBaseband: ").append(SystemProperties.get("gsm.version.baseband", "unknown"));
++        sb.append("\nHW rev: ").append(SystemProperties.get("ro.boot.hardware.revision", "unknown"));
++        sb.append("\nSELinux: ").append(SELinux.isSELinuxEnforced() ? "Enforcing" : "Permissive");
++        sb.append("\n\n");
++
++        int mins = windowMinutes > 0 ? windowMinutes : 15;
++        String wLabel = TextUtils.isEmpty(windowLabel) ? (mins + "m") : windowLabel;
++        int cap = mins >= 360 ? 600 : (mins >= 60 ? 450 : 320);
++        String since = sinceMinutesAgo(mins);
++        sb.append("Log window: ").append(wLabel).append(" (since ").append(since).append(")\n\n");
++        switch (profile) {
++            case "volte":
++                appendVolteInfo(context, sb);
++                appendLogcat(sb, "Radio / IMS / Telephony (" + wLabel + ")",
++                        new String[]{"-b", "radio", "-b", "system", "-b", "main", "-t", since},
++                        Pattern.compile("(?i)ims|volte|vowifi|iwlan|sec-ril|rilj|ril|telephony|telecom|phoneswitcher|carrierconfig|gsmcdma|datanetwork|call"),
++                        cap);
++                break;
++            case "wifi":
++                appendWifiInfo(context, sb);
++                appendLogcat(sb, "Wi-Fi / Hotspot / Driver (" + wLabel + ")",
++                        new String[]{"-b", "system", "-b", "main", "-b", "kernel", "-t", since},
++                        Pattern.compile("(?i)wifiservice|wifinative|softap|hostapd|wpa_supplicant|bcmdhd|dhd|cfg80211|nl80211|sae|tether|ipserver|wifi"),
++                        cap);
++                break;
++            case "display":
++                appendDisplayInfo(display, sb);
++                appendLogcat(sb, "Display / HWC / Brightness / AOD (" + wLabel + ")",
++                        new String[]{"-b", "system", "-b", "main", "-b", "kernel", "-t", since},
++                        Pattern.compile("(?i)surfaceflinger|hwc|exynosdisplay|displaymanager|displaymode|brightness|refresh|aod|decon|dpu|s6e3had|drm"),
++                        cap);
++                break;
++            case "camera":
++                appendCameraInfo(context, sb);
++                appendLogcat(sb, "Camera / Aperture / Codec2 (" + wLabel + ")",
++                        new String[]{"-b", "main", "-b", "system", "-b", "crash", "-t", since},
++                        Pattern.compile("(?i)cameraservice|camera3|cameradevice|exynoscamera|aperture|camx|multicam|ois|vl53|codec2|sbwc|mediacodec|camera"),
++                        cap);
++                break;
++            case "fingerprint":
++                appendProp(sb, "ro.hardware.fingerprint");
++                appendProp(sb, "ro.vendor.fingerprint.type");
++                appendProp(sb, "vendor.qbt.state");
++                appendLogcat(sb, "Fingerprint / QBT / TEEGRIS (" + wLabel + ")",
++                        new String[]{"-b", "system", "-b", "main", "-b", "kernel", "-t", since},
++                        Pattern.compile("(?i)biometric|fingerprint|qbt|teegris|trustonic|udfps|fod|sysinput|sec_efs"),
++                        cap);
++                break;
++            case "usb":
++                appendUsbInfo(context, sb);
++                appendLogcat(sb, "USB / OTG / Android Auto (" + wLabel + ")",
++                        new String[]{"-b", "system", "-b", "main", "-b", "kernel", "-t", since},
++                        Pattern.compile("(?i)usbdevicemanager|usbhostmanager|usbportmanager|usb_notify|dwc3|xhci|typec|ffs|accessory|androidauto|projection|mtp|adbd|usb"),
++                        cap);
++                break;
++            case "audio":
++                appendAudioInfo(context, sb);
++                appendLogcat(sb, "Audio / Dolby / Bluetooth (" + wLabel + ")",
++                        new String[]{"-b", "system", "-b", "main", "-b", "kernel", "-t", since},
++                        Pattern.compile("(?i)audioflinger|audiopolicy|audio_hw|abox|cs35l40|soundbooster|dolby|bluetooth|a2dp|hfp|sco|voice"),
++                        cap);
++                break;
++            case "integrity":
++                appendIntegrityInfo(sb);
++                appendLogcat(sb, "Keystore / Attestation / Root (" + wLabel + ")",
++                        new String[]{"-b", "system", "-b", "main", "-t", since},
++                        Pattern.compile("(?i)keystore|keymaster|attestation|keypairgenerator|pihooks|tricky|playintegrity|droidguard|kernelsu|magisk"),
++                        cap);
++                break;
++            case "battery":
++                appendBatteryInfo(context, sb);
++                appendLogcat(sb, "Battery / Health / Thermal (" + wLabel + ")",
++                        new String[]{"-b", "system", "-b", "main", "-b", "kernel", "-t", since},
++                        Pattern.compile("(?i)battery|health|charger|batt_current|thermal|powermanager|deviceidle"),
++                        cap);
++                break;
++            case "nfc":
++                appendProp(sb, "ro.hardware.nfc_nci");
++                appendLogcat(sb, "NFC / Secure Element (" + wLabel + ")",
++                        new String[]{"-b", "system", "-b", "main", "-b", "kernel", "-t", since},
++                        Pattern.compile("(?i)nfc|sn100|secure_element|nxp|hce|ese"),
++                        cap);
++                break;
++            case "crash":
++                appendLogcat(sb, "Crash Buffer (" + wLabel + ")",
++                        new String[]{"-b", "crash", "-t", since}, null, 250);
++                appendLogcat(sb, "Updater / Fatal / ANR (" + wLabel + ")",
++                        new String[]{"-b", "system", "-b", "main", "-t", since},
++                        Pattern.compile("(?i)updater|recovery|update_engine|fatal|anr|tombstone|watchdog|androidruntime"),
++                        cap);
++                break;
++            default:
++                appendNetworkSummary(context, sb);
++                appendDisplayInfo(display, sb);
++                appendLogcat(sb, "Crash Buffer (" + wLabel + ")",
++                        new String[]{"-b", "crash", "-t", since}, null, 180);
++                appendLogcat(sb, "Recent Errors (" + wLabel + ")",
++                        new String[]{"-b", "system", "-b", "main", "-t", since},
++                        Pattern.compile("(?i)fatal|androidruntime|watchdog|anr| E "),
++                        160);
++                break;
++        }
++        appendLogcat(sb, "Recent SELinux Denials (" + wLabel + ")",
++                new String[]{"-b", "kernel", "-b", "main", "-b", "system", "-t", since},
++                Pattern.compile("avc:\\s+denied"),
++                mins >= 360 ? 80 : 40);
++
++                String sanitized = sanitize(sb.toString());
++        if (sanitized.length() > MAX_LOG_CHARS) {
++            sanitized = sanitized.substring(0, MAX_LOG_CHARS) + "\n[truncated]\n";
++        }
++        return sanitized;
++    }
++
++    static String uploadAdminLog(String content) throws IOException {
++        byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
++        HttpURLConnection conn = (HttpURLConnection) new URL(PASTE_API_URL).openConnection();
++        try {
++            conn.setRequestMethod("POST");
++            conn.setConnectTimeout(10000);
++            conn.setReadTimeout(15000);
++            conn.setDoOutput(true);
++            conn.setFixedLengthStreamingMode(bytes.length);
++            conn.setRequestProperty("Content-Type", "text/plain; charset=utf-8");
++            conn.setRequestProperty("X-Paste-Visibility", "admin");
++            try (OutputStream out = conn.getOutputStream()) {
++                out.write(bytes);
++            }
++            int code = conn.getResponseCode();
++            InputStream in = code >= 200 && code < 300 ? conn.getInputStream() : conn.getErrorStream();
++            String body = readStream(in);
++            if (code != 200) {
++                throw new IOException("Log upload failed (HTTP " + code + ")");
++            }
++            JSONObject json = new JSONObject(body);
++            String url = json.optString("url", "");
++            String key = json.optString("key", "");
++            if (!TextUtils.isEmpty(url)) return url;
++            if (!TextUtils.isEmpty(key)) return "https://evolutionx.appaiproxy.com/paste/" + key;
++            throw new IOException("Log server returned no key");
++        } catch (org.json.JSONException e) {
++            throw new IOException("Invalid log server response", e);
++        } finally {
++            conn.disconnect();
++        }
++    }
++
++    static String sanitize(String input) {
++        String out = WIFI_SECRET_PATTERN.matcher(input).replaceAll("$1[REDACTED_WIFI]");
++        out = EMAIL_PATTERN.matcher(out).replaceAll("[REDACTED_EMAIL]");
++        out = MAC_PATTERN.matcher(out).replaceAll("[REDACTED_MAC]");
++        out = PHONE_URI_PATTERN.matcher(out).replaceAll("[REDACTED_PHONE]");
++        out = INTL_PHONE_PATTERN.matcher(out).replaceAll("[REDACTED_PHONE]");
++        out = LONG_ID_PATTERN.matcher(out).replaceAll("[REDACTED_ID]");
++        return out;
++    }
++
++    private static void appendProp(StringBuilder sb, String key) {
++        String val = SystemProperties.get(key, "");
++        if (!val.isEmpty()) {
++            sb.append(key).append("=").append(val).append('\n');
++        }
++    }
++
++    private static void appendVolteInfo(Context context, StringBuilder sb) {
++        sb.append("--- Telephony / IMS State ---\n");
++        appendProp(sb, "persist.dbg.ims_volte_enable");
++        appendProp(sb, "persist.dbg.volte_avail_ovr");
++        appendProp(sb, "persist.dbg.vt_avail_ovr");
++        appendProp(sb, "persist.dbg.wfc_avail_ovr");
++        appendProp(sb, "ro.telephony.default_network");
++        appendProp(sb, "gsm.sim.state");
++        appendProp(sb, "gsm.network.type");
++        appendProp(sb, "gsm.operator.alpha");
++        appendProp(sb, "gsm.operator.iso-country");
++        try {
++            TelephonyManager tm = context.getSystemService(TelephonyManager.class);
++            if (tm != null) {
++                sb.append("SIM state: ").append(tm.getSimState()).append('\n');
++                sb.append("Data network type: ").append(tm.getDataNetworkType()).append('\n');
++                sb.append("Voice network type: ").append(tm.getVoiceNetworkType()).append('\n');
++            }
++        } catch (Exception e) {
++            sb.append("TelephonyManager: ").append(e.getClass().getSimpleName()).append('\n');
++        }
++        sb.append('\n');
++    }
++
++    private static void appendWifiInfo(Context context, StringBuilder sb) {
++        sb.append("--- Wi-Fi / Hotspot State ---\n");
++        appendProp(sb, "ro.boot.wificountrycode");
++        appendProp(sb, "wifi.interface");
++        appendProp(sb, "ro.hardware.wlan");
++        try {
++            WifiManager wm = context.getSystemService(WifiManager.class);
++            if (wm != null) {
++                sb.append("Wi-Fi enabled: ").append(wm.isWifiEnabled()).append('\n');
++                sb.append("5 GHz supported: ").append(wm.is5GHzBandSupported()).append('\n');
++                sb.append("6 GHz supported: ").append(wm.is6GHzBandSupported()).append('\n');
++                sb.append("WPA3 SAE supported: ").append(wm.isWpa3SaeSupported()).append('\n');
++                sb.append("WPA3 SAE H2E supported: ").append(wm.isWpa3SaeH2eSupported()).append('\n');
++            }
++        } catch (Exception e) {
++            sb.append("WifiManager: ").append(e.getClass().getSimpleName()).append('\n');
++        }
++        sb.append('\n');
++    }
++
++    private static void appendDisplayInfo(@Nullable Display display, StringBuilder sb) {
++        sb.append("--- Display State ---\n");
++        if (display != null && display.getMode() != null) {
++            Display.Mode m = display.getMode();
++            sb.append("Active mode: ").append(m.getPhysicalWidth()).append('x')
++                    .append(m.getPhysicalHeight()).append('@')
++                    .append(Math.round(m.getRefreshRate())).append("Hz\n");
++            Display.Mode[] modes = display.getSupportedModes();
++            if (modes != null) {
++                sb.append("Supported modes: ");
++                for (int i = 0; i < modes.length; i++) {
++                    if (i > 0) sb.append(", ");
++                    sb.append(modes[i].getPhysicalWidth()).append('x')
++                            .append(modes[i].getPhysicalHeight()).append('@')
++                            .append(Math.round(modes[i].getRefreshRate())).append("Hz");
++                }
++                sb.append('\n');
++            }
++        }
++        appendProp(sb, "ro.surface_flinger.use_content_detection_for_refresh_rate");
++        sb.append('\n');
++    }
++
++    private static void appendCameraInfo(Context context, StringBuilder sb) {
++        sb.append("--- Camera State ---\n");
++        try {
++            CameraManager cm = context.getSystemService(CameraManager.class);
++            if (cm != null) {
++                String[] ids = cm.getCameraIdList();
++                sb.append("Camera count: ").append(ids.length).append('\n');
++                for (String id : ids) {
++                    CameraCharacteristics cc = cm.getCameraCharacteristics(id);
++                    Integer facing = cc.get(CameraCharacteristics.LENS_FACING);
++                    Integer level = cc.get(CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL);
++                    sb.append("Camera ").append(id).append(": facing=").append(facing)
++                            .append(" hwLevel=").append(level).append('\n');
++                }
++            }
++        } catch (Exception e) {
++            sb.append("CameraManager: ").append(e.getClass().getSimpleName()).append('\n');
++        }
++        sb.append('\n');
++    }
++
++    private static void appendUsbInfo(Context context, StringBuilder sb) {
++        sb.append("--- USB State ---\n");
++        appendProp(sb, "sys.usb.config");
++        appendProp(sb, "sys.usb.state");
++        appendProp(sb, "persist.sys.usb.config");
++        try {
++            UsbManager um = context.getSystemService(UsbManager.class);
++            if (um != null) {
++                Map<String, UsbDevice> devices = um.getDeviceList();
++                sb.append("Connected USB host devices: ").append(devices.size()).append('\n');
++                for (UsbDevice d : devices.values()) {
++                    sb.append(" - vendor=0x").append(Integer.toHexString(d.getVendorId()))
++                            .append(" product=0x").append(Integer.toHexString(d.getProductId()))
++                            .append(" class=").append(d.getDeviceClass()).append('\n');
++                }
++            }
++        } catch (Exception e) {
++            sb.append("UsbManager: ").append(e.getClass().getSimpleName()).append('\n');
++        }
++        sb.append('\n');
++    }
++
++    private static void appendAudioInfo(Context context, StringBuilder sb) {
++        sb.append("--- Audio State ---\n");
++        try {
++            AudioManager am = context.getSystemService(AudioManager.class);
++            if (am != null) {
++                sb.append("Audio mode: ").append(am.getMode()).append('\n');
++                sb.append("Speakerphone: ").append(am.isSpeakerphoneOn()).append('\n');
++                sb.append("BT SCO: ").append(am.isBluetoothScoOn()).append('\n');
++            }
++        } catch (Exception e) {
++            sb.append("AudioManager: ").append(e.getClass().getSimpleName()).append('\n');
++        }
++        sb.append('\n');
++    }
++
++    private static void appendIntegrityInfo(StringBuilder sb) {
++        sb.append("--- Integrity / Build Properties ---\n");
++        appendProp(sb, "ro.build.tags");
++        appendProp(sb, "ro.build.type");
++        appendProp(sb, "ro.boot.verifiedbootstate");
++        appendProp(sb, "ro.boot.flash.locked");
++        appendProp(sb, "ro.evolution.spoof.pif");
++        appendProp(sb, "ro.evolution.spoof.trickystore");
++        appendProp(sb, "persist.sys.pihooks.enable");
++        sb.append('\n');
++    }
++
++    private static void appendBatteryInfo(Context context, StringBuilder sb) {
++        sb.append("--- Battery State ---\n");
++        Intent intent = context.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
++        if (intent != null) {
++            int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
++            int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
++            int voltage = intent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1);
++            int temp = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
++            int plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1);
++            int status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
++            sb.append("Level: ").append(level).append('/').append(scale).append('\n');
++            sb.append("Status: ").append(status).append(" plugged=").append(plugged).append('\n');
++            sb.append("Voltage: ").append(voltage).append(" mV, Temp: ").append(temp / 10.0).append(" C\n");
++        }
++        BatteryManager bm = context.getSystemService(BatteryManager.class);
++        if (bm != null) {
++            sb.append("Current now: ").append(bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)).append(" uA\n");
++            sb.append("Current avg: ").append(bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE)).append(" uA\n");
++        }
++        sb.append('\n');
++    }
++
++    private static void appendNetworkSummary(Context context, StringBuilder sb) {
++        try {
++            ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
++            if (cm != null) {
++                Network active = cm.getActiveNetwork();
++                NetworkCapabilities caps = active != null ? cm.getNetworkCapabilities(active) : null;
++                if (caps != null) {
++                    sb.append("Active transports: ")
++                            .append(caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ? "WIFI " : "")
++                            .append(caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? "CELLULAR " : "")
++                            .append(caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) ? "VPN " : "")
++                            .append('\n');
++                }
++            }
++        } catch (Exception ignored) {
++        }
++    }
++
++    private static String sinceMinutesAgo(int minutes) {
++        long ts = System.currentTimeMillis() - (minutes * 60_000L);
++        return new SimpleDateFormat("MM-dd HH:mm:ss.000", Locale.US).format(new Date(ts));
++    }
++
++    private static void appendLogcat(StringBuilder sb, String title, String[] args,
++            @Nullable Pattern filter, int maxLines) {
++        sb.append("--- ").append(title).append(" ---\n");
++        Process proc = null;
++        try {
++            List<String> cmd = new ArrayList<>();
++            cmd.add("/system/bin/logcat");
++            cmd.add("-d");
++            cmd.add("-v");
++            cmd.add("threadtime");
++            for (String a : args) cmd.add(a);
++            proc = new ProcessBuilder(cmd).redirectErrorStream(true).start();
++            ArrayDeque<String> window = new ArrayDeque<>(maxLines + 1);
++            int totalMatched = 0;
++            try (BufferedReader br = new BufferedReader(
++                    new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {
++                String line;
++                while ((line = br.readLine()) != null) {
++                    if (filter == null || filter.matcher(line).find()) {
++                        totalMatched++;
++                        if (window.size() == maxLines) {
++                            window.removeFirst();
++                        }
++                        window.addLast(line);
++                    }
++                }
++            }
++            proc.waitFor(15, TimeUnit.SECONDS);
++            if (window.isEmpty()) {
++                sb.append("(No matching logcat lines in this time range.)\n\n");
++            } else {
++                if (totalMatched > maxLines) {
++                    sb.append("(Showing most recent ").append(maxLines)
++                            .append(" of ").append(totalMatched).append(" matching lines)\n");
++                }
++                for (String entry : window) {
++                    sb.append(entry).append('\n');
++                }
++                sb.append('\n');
++            }
++        } catch (Exception e) {
++            sb.append("(Logcat unavailable: ").append(e.getClass().getSimpleName()).append(")\n\n");
++        } finally {
++            if (proc != null) proc.destroyForcibly();
++        }
++    }
++
++    private static String readStream(@Nullable InputStream in) throws IOException {
++        if (in == null) return "";
++        StringBuilder sb = new StringBuilder();
++        try (BufferedReader reader = new BufferedReader(
++                new InputStreamReader(in, StandardCharsets.UTF_8))) {
++            String line;
++            while ((line = reader.readLine()) != null) sb.append(line);
++        }
++        return sb.toString();
++    }
++}
+diff --git a/src/org/evolution/settings/fragments/about/ReportIssueActivity.java b/src/org/evolution/settings/fragments/about/ReportIssueActivity.java
+new file mode 100644
+index 0000000..9726966
+--- /dev/null
++++ b/src/org/evolution/settings/fragments/about/ReportIssueActivity.java
+@@ -0,0 +1,20 @@
++/*
++ * SPDX-FileCopyrightText: Evolution X
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.evolution.settings.fragments.about;
++
++import android.os.Bundle;
++
++import com.android.settingslib.collapsingtoolbar.CollapsingToolbarBaseActivity;
++
++public class ReportIssueActivity extends CollapsingToolbarBaseActivity {
++    @Override
++    protected void onCreate(Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++        getSupportFragmentManager().beginTransaction()
++                .replace(com.android.settingslib.collapsingtoolbar.R.id.content_frame,
++                        new ReportIssueFragment()).commit();
++    }
++}
+diff --git a/src/org/evolution/settings/fragments/about/ReportIssueFragment.java b/src/org/evolution/settings/fragments/about/ReportIssueFragment.java
+new file mode 100644
+index 0000000..9d7c79f
+--- /dev/null
++++ b/src/org/evolution/settings/fragments/about/ReportIssueFragment.java
+@@ -0,0 +1,509 @@
++/*
++ * SPDX-FileCopyrightText: Evolution X
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.evolution.settings.fragments.about;
++
++import android.annotation.Nullable;
++import android.app.AlertDialog;
++import android.content.ClipData;
++import android.content.ClipboardManager;
++import android.content.Context;
++import android.content.Intent;
++import android.os.Build;
++import android.os.Bundle;
++import android.os.SystemProperties;
++import android.text.TextUtils;
++import android.view.Display;
++import android.view.LayoutInflater;
++import android.view.View;
++import android.view.ViewGroup;
++import android.widget.AdapterView;
++import android.widget.ArrayAdapter;
++import android.widget.Button;
++import android.widget.CheckBox;
++import android.widget.EditText;
++import android.widget.Spinner;
++import android.widget.TextView;
++
++import com.android.internal.logging.nano.MetricsProto;
++import com.android.settings.R;
++import com.android.settings.SettingsPreferenceFragment;
++
++import org.json.JSONObject;
++
++import java.io.BufferedReader;
++import java.io.IOException;
++import java.io.InputStream;
++import java.io.InputStreamReader;
++import java.io.OutputStream;
++import java.net.HttpURLConnection;
++import java.net.URL;
++import java.nio.charset.StandardCharsets;
++import java.util.regex.Pattern;
++
++public class ReportIssueFragment extends SettingsPreferenceFragment {
++
++    static final String EXTRA_CATEGORY = "report_category";
++    static final String EXTRA_FEATURE = "report_feature";
++    static final String EXTRA_LOG_PROFILE = "report_log_profile";
++
++    private static final String REPORT_API_URL = "https://evolutionx.appaiproxy.com/api/reports";
++    private static final String PASTE_PREFIX = "https://evolutionx.appaiproxy.com/paste/";
++    private static final Pattern VALID_PASTE = Pattern.compile(
++            "^(?:[0-9a-f]{12}|https://evolutionx\\.appaiproxy\\.com/paste/[0-9a-f]{12})$");
++
++    private static final String[] CATEGORIES = {
++            "VoLTE / Wi-Fi Calling (IMS)",
++            "Voice Calls / SMS / Mobile Data",
++            "Wi-Fi (Client / WPA3)",
++            "Hotspot (5 GHz / WPA3)",
++            "Display / FHD+ / Refresh Rate",
++            "Adaptive Brightness / AOD",
++            "Fingerprint (Lock Screen / AOD / Direct Boot)",
++            "Camera (Lenses / 60fps / 108 MP)",
++            "Audio / Earpiece / Dolby / SoundBooster",
++            "Bluetooth (Pairing / Call Audio / Media)",
++            "Battery / Charging Readout / Drain",
++            "Play Integrity / Attestation / Banking",
++            "Root (Magisk / KernelSU Next / Debloat)",
++            "USB / OTG / ADB / MTP",
++            "Android Auto (USB / Wireless)",
++            "NFC / Secure Element / Payments",
++            "S Pen / Touchscreen / Haptics / Sensors / GPS",
++            "Updater / Recovery / UltraFox / Crash",
++            "Other",
++    };
++
++    private static final String[] SEVERITIES = {
++            "Major (feature broken)",
++            "Blocker (unusable / crash / bootloop)",
++            "Minor (glitch / workaround exists)",
++            "Verification (confirming fix works)",
++    };
++
++    private static final String[] REPRODUCIBILITY = {
++            "Always (100%)",
++            "Often",
++            "Sometimes / Intermittent",
++            "Happened once",
++    };
++
++    private static final String[] INSTALL_TYPES = {
++            "Clean flash (formatted data)",
++            "Dirty flash / OTA update",
++            "Upgraded from December build",
++            "Unknown",
++    };
++
++    private static final String[] LOG_WINDOWS = {
++            "Last 15 minutes",
++            "Last 1 hour",
++            "Last 6 hours",
++            "Last 24 hours",
++    };
++    private static final int[] LOG_WINDOW_MINUTES = {15, 60, 360, 1440};
++
++    private volatile boolean mViewDestroyed;
++    private Spinner mCategorySpinner;
++    private Spinner mSeveritySpinner;
++    private Spinner mReproSpinner;
++    private Spinner mInstallSpinner;
++    private Spinner mLogWindowSpinner;
++    private TextView mCategoryTipView;
++    private EditText mTitleInput;
++    private EditText mDetailsInput;
++    private EditText mPasteInput;
++    private CheckBox mAutoLogsBox;
++    private Button mCaptureLogsButton;
++    private Button mPreviewLogsButton;
++    private TextView mLogSummaryView;
++    private Button mSubmitButton;
++    private TextView mStatusView;
++
++    private String mModel;
++    private String mVariant;
++    private String mBuild;
++    private String mKernel;
++    private String mRoot;
++    private String mRootDetails;
++    private JSONObject mDeviceMeta;
++    private String mFeatureName;
++    private String mLogProfile = "volte";
++    private String mCapturedLog;
++
++    @Override
++    public View onCreateView(LayoutInflater inflater, ViewGroup container,
++            Bundle savedInstanceState) {
++        return inflater.inflate(R.layout.report_issue, container, false);
++    }
++
++    @Override
++    public void onViewCreated(View view, @Nullable Bundle savedInstanceState) {
++        super.onViewCreated(view, savedInstanceState);
++        mViewDestroyed = false;
++
++        final Context context = view.getContext();
++        mModel = SystemProperties.get("ro.product.system.model", Build.MODEL);
++        mVariant = FeatureLogCollector.resolveVariant();
++        mBuild = SystemProperties.get("ro.evolution.build.version", Build.DISPLAY);
++        mKernel = FeatureLogCollector.detectKernelSummary();
++        mRoot = FeatureLogCollector.detectRootShort(context);
++        mRootDetails = FeatureLogCollector.detectRootDetails(context);
++        Display initDisplay = getActivity() != null ? getActivity().getDisplay() : null;
++        mDeviceMeta = FeatureLogCollector.collectDeviceMeta(context, initDisplay);
++
++        Intent launch = getActivity() != null ? getActivity().getIntent() : null;
++        String preCategory = launch != null ? launch.getStringExtra(EXTRA_CATEGORY) : null;
++        mFeatureName = launch != null ? launch.getStringExtra(EXTRA_FEATURE) : null;
++        String preProfile = launch != null ? launch.getStringExtra(EXTRA_LOG_PROFILE) : null;
++        if (!TextUtils.isEmpty(preProfile)) {
++            mLogProfile = preProfile;
++        } else if (!TextUtils.isEmpty(preCategory)) {
++            mLogProfile = FeatureLogCollector.profileForCategory(preCategory);
++        }
++
++        TextView infoView = view.findViewById(R.id.report_device_info);
++        String header = "Device: " + mModel + " (" + mVariant + ")"
++                + "\nBuild: " + mBuild
++                + "\nFirmware: BL " + mDeviceMeta.optString("bootloader", "?")
++                + " · CP " + mDeviceMeta.optString("baseband", "?")
++                + "\nKernel: " + mKernel
++                + "\nRoot: " + mRootDetails
++                + "\nSELinux: " + mDeviceMeta.optString("selinux", "?")
++                + " · " + mDeviceMeta.optString("display", "");
++        if (!TextUtils.isEmpty(mFeatureName)) {
++            header += "\nFeature: " + mFeatureName;
++        }
++        infoView.setText(header);
++
++        mCategorySpinner = bindSpinner(context, view.findViewById(R.id.report_category), CATEGORIES);
++        mSeveritySpinner = bindSpinner(context, view.findViewById(R.id.report_severity), SEVERITIES);
++        mReproSpinner = bindSpinner(context, view.findViewById(R.id.report_reproducibility), REPRODUCIBILITY);
++        mInstallSpinner = bindSpinner(context, view.findViewById(R.id.report_install_type), INSTALL_TYPES);
++        mLogWindowSpinner = bindSpinner(context, view.findViewById(R.id.report_log_window), LOG_WINDOWS);
++        mLogWindowSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
++            @Override
++            public void onItemSelected(AdapterView<?> parent, View v, int position, long id) {
++                mCapturedLog = null;
++                if (mPreviewLogsButton != null) mPreviewLogsButton.setEnabled(false);
++            }
++            @Override
++            public void onNothingSelected(AdapterView<?> parent) {}
++        });
++        mCategoryTipView = view.findViewById(R.id.report_category_tip);
++
++        mTitleInput = view.findViewById(R.id.report_title);
++        mDetailsInput = view.findViewById(R.id.report_details);
++        mPasteInput = view.findViewById(R.id.report_paste);
++        mAutoLogsBox = view.findViewById(R.id.report_auto_logs);
++        mCaptureLogsButton = view.findViewById(R.id.report_capture_logs);
++        mPreviewLogsButton = view.findViewById(R.id.report_preview_logs);
++        mLogSummaryView = view.findViewById(R.id.report_log_summary);
++        mSubmitButton = view.findViewById(R.id.report_submit);
++        mStatusView = view.findViewById(R.id.report_status);
++
++        if (!TextUtils.isEmpty(preCategory)) {
++            for (int i = 0; i < CATEGORIES.length; i++) {
++                if (CATEGORIES[i].equals(preCategory)) {
++                    mCategorySpinner.setSelection(i);
++                    break;
++                }
++            }
++        }
++        mCategorySpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
++            @Override
++            public void onItemSelected(AdapterView<?> parent, View v, int position, long id) {
++                String cat = CATEGORIES[position];
++                mCategoryTipView.setText(tipForCategory(cat));
++                if (TextUtils.isEmpty(preProfile)) {
++                    mLogProfile = FeatureLogCollector.profileForCategory(cat);
++                    mCapturedLog = null;
++                    mPreviewLogsButton.setEnabled(false);
++                    mLogSummaryView.setText(getString(
++                            R.string.report_issue_log_profile_ready, mLogProfile));
++                }
++            }
++
++            @Override
++            public void onNothingSelected(AdapterView<?> parent) {}
++        });
++
++        if (!TextUtils.isEmpty(mFeatureName)) {
++            mTitleInput.setText(mFeatureName + ": ");
++            mTitleInput.setSelection(mTitleInput.getText().length());
++        }
++        mCategoryTipView.setText(tipForCategory((String) mCategorySpinner.getSelectedItem()));
++        mLogSummaryView.setText(getString(R.string.report_issue_log_profile_ready, mLogProfile));
++
++        String clip = readClipboard(context);
++        if (clip.startsWith(PASTE_PREFIX) && VALID_PASTE.matcher(clip).matches()) {
++            mPasteInput.setText(clip);
++        }
++
++        Button pasteBtn = view.findViewById(R.id.report_paste_clipboard);
++        pasteBtn.setOnClickListener(v -> {
++            String text = readClipboard(context);
++            if (!text.isEmpty()) mPasteInput.setText(text);
++        });
++
++        mCaptureLogsButton.setOnClickListener(v -> captureLogsNow(context));
++        mPreviewLogsButton.setOnClickListener(v -> {
++            if (TextUtils.isEmpty(mCapturedLog)) return;
++            String preview = mCapturedLog.length() > 8000
++                    ? mCapturedLog.substring(0, 8000) + "\n... (truncated in preview)"
++                    : mCapturedLog;
++            new AlertDialog.Builder(context)
++                    .setTitle(R.string.report_issue_preview_logs)
++                    .setMessage(preview)
++                    .setPositiveButton(android.R.string.ok, null)
++                    .show();
++        });
++
++        mSubmitButton.setOnClickListener(v -> submitReport(context));
++    }
++
++    private static Spinner bindSpinner(Context context, Spinner spinner, String[] items) {
++        ArrayAdapter<String> adapter = new ArrayAdapter<>(
++                context, android.R.layout.simple_spinner_item, items);
++        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
++        spinner.setAdapter(adapter);
++        return spinner;
++    }
++
++    private static String tipForCategory(String cat) {
++        if (cat.contains("VoLTE")) {
++            return "Helpful details: carrier, country, 4G/5G mode, whether VoLTE toggle appears, and if APNs were reset.";
++        }
++        if (cat.contains("Voice Calls")) {
++            return "Helpful details: carrier, SIM slot (SIM 1 / SIM 2), signal bars, and whether data/SMS work.";
++        }
++        if (cat.contains("Hotspot")) {
++            return "Helpful details: band (2.4 GHz / 5 GHz), security (WPA2 / WPA2-WPA3 / WPA3), and client device.";
++        }
++        if (cat.contains("Wi-Fi")) {
++            return "Helpful details: router/hotspot security (WPA2/WPA3), band (2.4/5 GHz), and whether you are on 5.4 or 5.10.";
++        }
++        if (cat.contains("Display")) {
++            return "Helpful details: starting & target resolution (WQHD+/FHD+), refresh rate, touch corners, and 5.4 vs 5.10.";
++        }
++        if (cat.contains("Brightness")) {
++            return "Helpful details: lighting change (dim vs daylight), AOD wake behavior, and whether auto-brightness is on.";
++        }
++        if (cat.contains("Fingerprint")) {
++            return "Helpful details: enrollment vs lock screen vs AOD vs post-reboot Direct Boot, and 5.4 vs 5.10.";
++        }
++        if (cat.contains("Camera")) {
++            return "Helpful details: app (Aperture / GCam), lens (0.6x / 1x / 3x / 10x / front), photo vs 60fps video.";
++        }
++        if (cat.contains("Audio") || cat.contains("Bluetooth")) {
++            return "Helpful details: audio route (earpiece / speaker / Bluetooth), Dolby toggle, and call vs media playback.";
++        }
++        if (cat.contains("Battery")) {
++            return "Helpful details: wired vs wireless, lock-screen mA/W readout, and screen-off drain / top apps.";
++        }
++        if (cat.contains("Play Integrity")) {
++            return "Helpful details: verdict (BASIC / DEVICE / STRONG), banking app affected, and any PIF/TrickyStore modules.";
++        }
++        if (cat.contains("Root")) {
++            return "Helpful details: Magisk vs KernelSU Next v3.4.2, meta-overlayfs installed, and which module failed.";
++        }
++        if (cat.contains("Android Auto")) {
++            return "Helpful details: car/head unit model, USB vs wireless, cable tested, and whether display is blank.";
++        }
++        if (cat.contains("USB")) {
++            return "Helpful details: OTG adapter/drive or PC connection, port role, and whether you are on 5.4 or 5.10.";
++        }
++        if (cat.contains("NFC")) {
++            return "Helpful details: tag read vs transit card vs tap-to-pay, and whether NFC toggles cleanly.";
++        }
++        return "Helpful details: exact steps to reproduce, expected vs actual behavior, and whether a reboot helps.";
++    }
++
++    private void captureLogsNow(Context context) {
++        final Display display = getActivity() != null ? getActivity().getDisplay() : null;
++        final String profile = mLogProfile;
++        final String feature = mFeatureName;
++        final int winIdx = Math.max(0, mLogWindowSpinner.getSelectedItemPosition());
++        final int winMins = LOG_WINDOW_MINUTES[winIdx];
++        final String winLabel = LOG_WINDOWS[winIdx];
++        mCaptureLogsButton.setEnabled(false);
++        mLogSummaryView.setText(R.string.report_issue_capturing_logs);
++        new Thread(() -> {
++            String captured = FeatureLogCollector.collect(context, display, profile, feature, winMins, winLabel);
++            if (mCaptureLogsButton != null) {
++                mCaptureLogsButton.post(() -> {
++                    if (mViewDestroyed || !isAdded()) return;
++                    mCapturedLog = captured;
++                    mCaptureLogsButton.setEnabled(true);
++                    mPreviewLogsButton.setEnabled(true);
++                    int lines = captured.split("\n").length;
++                    mLogSummaryView.setText(getString(
++                            R.string.report_issue_logs_captured, profile, lines, captured.length()));
++                });
++            }
++        }).start();
++    }
++
++    private void submitReport(Context context) {
++        final String title = mTitleInput.getText().toString().trim();
++        final String rawDetails = mDetailsInput.getText().toString().trim();
++        final String manualPaste = mPasteInput.getText().toString().trim();
++        final String category = (String) mCategorySpinner.getSelectedItem();
++        final String severity = (String) mSeveritySpinner.getSelectedItem();
++        final String reproducibility = (String) mReproSpinner.getSelectedItem();
++        final String installType = (String) mInstallSpinner.getSelectedItem();
++        final boolean attachAutoLogs = mAutoLogsBox.isChecked();
++        final Display display = getActivity() != null ? getActivity().getDisplay() : null;
++        final String profile = mLogProfile;
++        final String feature = mFeatureName != null ? mFeatureName : "";
++        final String existingCaptured = mCapturedLog;
++        final int winIdx = Math.max(0, mLogWindowSpinner.getSelectedItemPosition());
++        final int winMins = LOG_WINDOW_MINUTES[winIdx];
++        final String winLabel = LOG_WINDOWS[winIdx];
++
++        if (title.length() < 4) {
++            mStatusView.setText(R.string.report_issue_error_summary);
++            mTitleInput.requestFocus();
++            return;
++        }
++        if (rawDetails.length() < 10) {
++            mStatusView.setText(R.string.report_issue_error_details);
++            mDetailsInput.requestFocus();
++            return;
++        }
++        if (!manualPaste.isEmpty() && !VALID_PASTE.matcher(manualPaste).matches()) {
++            mStatusView.setText(R.string.report_issue_error_paste);
++            mPasteInput.requestFocus();
++            return;
++        }
++
++        mSubmitButton.setEnabled(false);
++        mCaptureLogsButton.setEnabled(false);
++        mStatusView.setText(R.string.report_issue_submitting);
++
++        new Thread(() -> {
++            String errorMessage = null;
++            String reportId = null;
++            String pasteUrl = manualPaste;
++            HttpURLConnection conn = null;
++            try {
++                if (attachAutoLogs && TextUtils.isEmpty(pasteUrl)) {
++                    String logText = !TextUtils.isEmpty(existingCaptured)
++                            ? existingCaptured
++                            : FeatureLogCollector.collect(context, display, profile, feature, winMins, winLabel);
++                    pasteUrl = FeatureLogCollector.uploadAdminLog(logText);
++                }
++
++                JSONObject payload = new JSONObject();
++                payload.put("model", mModel);
++                payload.put("variant", mVariant);
++                payload.put("category", category);
++                payload.put("severity", severity);
++                payload.put("reproducibility", reproducibility);
++                payload.put("installType", installType);
++                payload.put("feature", feature);
++                payload.put("build", mBuild);
++                payload.put("kernel", mKernel);
++                payload.put("root", mRoot);
++                payload.put("deviceMeta", mDeviceMeta);
++                payload.put("title", title);
++                payload.put("details", rawDetails);
++                payload.put("paste", pasteUrl);
++                payload.put("source", "rom");
++
++                byte[] bytes = payload.toString().getBytes(StandardCharsets.UTF_8);
++                conn = (HttpURLConnection) new URL(REPORT_API_URL).openConnection();
++                conn.setRequestMethod("POST");
++                conn.setConnectTimeout(10000);
++                conn.setReadTimeout(15000);
++                conn.setDoOutput(true);
++                conn.setFixedLengthStreamingMode(bytes.length);
++                conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
++                try (OutputStream out = conn.getOutputStream()) {
++                    out.write(bytes);
++                }
++                int code = conn.getResponseCode();
++                InputStream stream = code >= 200 && code < 300
++                        ? conn.getInputStream() : conn.getErrorStream();
++                String body = readStream(stream);
++                JSONObject res = TextUtils.isEmpty(body) ? new JSONObject() : new JSONObject(body);
++                if (code == 201 && !TextUtils.isEmpty(res.optString("id"))) {
++                    reportId = res.getString("id");
++                } else {
++                    errorMessage = res.optString("error", "Server returned HTTP " + code);
++                }
++            } catch (Exception e) {
++                errorMessage = "Could not send report: " + e.getMessage();
++            } finally {
++                if (conn != null) conn.disconnect();
++            }
++
++            final String finalId = reportId;
++            final String finalError = errorMessage;
++            final boolean attachedLog = !TextUtils.isEmpty(pasteUrl);
++            if (mSubmitButton != null) {
++                mSubmitButton.post(() -> {
++                    if (mViewDestroyed || !isAdded()) return;
++                    mSubmitButton.setEnabled(true);
++                    mCaptureLogsButton.setEnabled(true);
++                    if (finalId != null) {
++                        mTitleInput.setText("");
++                        mDetailsInput.setText("");
++                        mPasteInput.setText("");
++                        mCapturedLog = null;
++                        mPreviewLogsButton.setEnabled(false);
++                        String msg = getString(R.string.report_issue_submitted_message, finalId);
++                        if (attachedLog) {
++                            msg += "\n" + getString(R.string.report_issue_admin_log_attached);
++                        }
++                        mStatusView.setText(msg);
++                        new AlertDialog.Builder(context)
++                                .setTitle(R.string.report_issue_submitted_title)
++                                .setMessage(msg)
++                                .setPositiveButton(android.R.string.ok, null)
++                                .show();
++                    } else {
++                        mStatusView.setText(finalError);
++                    }
++                });
++            }
++        }).start();
++    }
++
++    private static String readClipboard(Context context) {
++        ClipboardManager cm = context.getSystemService(ClipboardManager.class);
++        if (cm == null || !cm.hasPrimaryClip()) return "";
++        ClipData clip = cm.getPrimaryClip();
++        if (clip == null || clip.getItemCount() == 0) return "";
++        CharSequence text = clip.getItemAt(0).coerceToText(context);
++        return text == null ? "" : text.toString().trim();
++    }
++
++    private static String readStream(@Nullable InputStream in) throws IOException {
++        if (in == null) return "";
++        StringBuilder sb = new StringBuilder();
++        try (BufferedReader reader = new BufferedReader(
++                new InputStreamReader(in, StandardCharsets.UTF_8))) {
++            String line;
++            while ((line = reader.readLine()) != null) sb.append(line);
++        }
++        return sb.toString();
++    }
++
++    @Override
++    public void onDestroyView() {
++        mViewDestroyed = true;
++        super.onDestroyView();
++    }
++
++    @Override
++    public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
++    }
++
++    @Override
++    public int getMetricsCategory() {
++        return MetricsProto.MetricsEvent.EVOLVER;
++    }
++}

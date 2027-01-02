@@ -1,0 +1,15 @@
+Point Evolution X's crash-log uploader (PastyUtils) at this project's own
+crash-paste endpoint instead of upstream paste.evolution-x.org.
+
+diff --git a/core/java/com/android/internal/util/PastyUtils.java b/core/java/com/android/internal/util/PastyUtils.java
+--- a/core/java/com/android/internal/util/PastyUtils.java
++++ b/core/java/com/android/internal/util/PastyUtils.java
+@@ -31,7 +31,7 @@ import javax.net.ssl.HttpsURLConnection;
+  */
+ public final class PastyUtils {
+     private static final String TAG = "PastyUtils";
+-    private static final String BASE_URL = "https://paste.evolution-x.org";
++    private static final String BASE_URL = "https://evolutionx.appaiproxy.com/paste";
+     private static final String API_URL = String.format("%s/documents", BASE_URL);
+     private static Handler handler;
+ 
