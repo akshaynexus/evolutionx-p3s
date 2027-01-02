@@ -18,6 +18,9 @@ from scripts import check_boot, ota
 CATALOG = ROOT / "ota/kernelsu.json"
 SIGNED_CATALOG = ROOT / "ota/kernelsu-signed.json"
 DECEMBER = "20261229"
+# Releases from this day ship the app-removal module beside the root files.
+DEBLOAT_DAY = "20270103"
+DEBLOAT = "debloat-module.zip"
 FIRMWARE = {"p3s": ("G998BXXSJHZC2", "G998BXXSJHZA6"), "p3sks": ("G998NKSSCHZA9", "G998NKOSCHZA5")}
 
 
@@ -40,7 +43,8 @@ def filenames(variant, day=DECEMBER):
     model = ota.MODELS[variant]
     stem = f"{model}-{day}-"
     local = f"{variant}-{day}-"
-    return {
+    module = {DEBLOAT: DEBLOAT} if day >= DEBLOAT_DAY else {}
+    return module | {
         stem + "restore-boot.zip": local + "restore.zip",
         stem + "restore-boot.tar": local + "restore-boot.tar",
         stem + "KernelSU-Next.zip": local + "kernelsu-next.zip",
@@ -79,6 +83,10 @@ Next v3.4.2 Manager. Restore before a system update. Never combine with Magisk.
 For advanced users, Odin AP takes one matching BOOT TAR. The raw
 KernelSU boot image is for BOOT only. Direct writes skip the ZIP checks.
 Never flash a raw kernel Image, change the PIT or replace vbmeta for root.
+
+Modules that change system files need a metamodule such as meta-overlayfs.
+Install it in the Manager and reboot before any other module. {DEBLOAT}
+hides the system apps you list. It is not for recovery: see its README.
 
 Guide and rollback   {ota.BASE}/{variant}#kernelsu
 Kernel source        https://github.com/EvolutionXS21UE/kernel_samsung_universal2100/tree/3203d47eb2ff140d9e1ed2859c48bd86efcbba4e

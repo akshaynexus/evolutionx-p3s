@@ -37,6 +37,16 @@ mounts=(--ro-bind "$w/soong.go" "$soong")
 for file in "${files[@]}"; do
     mounts+=(--ro-bind "$stage/$file" "$updater/$file")
 done
+# The ROM name takes the local date. Set BUILD_DAY to replace an already
+# published day, which the CDN never overwrites.
+if [[ -n ${BUILD_DAY:-} ]]; then
+    [[ $BUILD_DAY =~ ^20[0-9]{6}$ ]] || { echo "BUILD_DAY must be YYYYMMDD" >&2; exit 2; }
+    version="$EVO_ROOT/vendor/lineage/config/version.mk"
+    sed "s/\$(shell date +%Y%m%d)/$BUILD_DAY/g" "$version" >"$w/version.mk.new"
+    [[ $(grep -c -- "-$BUILD_DAY" "$w/version.mk.new") -ge 2 ]] || { echo "Could not set the build day" >&2; exit 1; }
+    cmp -s "$w/version.mk.new" "$w/version.mk" || mv "$w/version.mk.new" "$w/version.mk"
+    mounts+=(--ro-bind "$w/version.mk" "$version")
+fi
 log="$(mktemp "$w/$variant-build.XXXXXX")"
 unit="evox-signed-$variant-${log##*.}"
 args=()

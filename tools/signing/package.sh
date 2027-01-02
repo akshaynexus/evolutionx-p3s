@@ -53,6 +53,6 @@ experiments=("$repo"/out/floppy-510/"$variant"/artifacts/Experimental-*.zip)
 [[ ${#experiments[@]} == 1 && -s ${experiments[0]} ]]
 stage="$(mktemp -d "$work/kernel.XXXXXX")"
 python3 -Bu tools/floppy-510/flashable.py "$variant" --stable "$rom" --experimental "${experiments[0]}" \
-    --keys "$keys" --android "$android" --tools "$tools" --output "$stage/files"
+    --kernel-build "${FLOPPY_OUT:-$repo/out/floppy-510}/build" --keys "$keys" --android "$android" --tools "$tools" --output "$stage/files"
 python3 -Bu tools/signing/publish.py stage "$rom" "$stage/files" --tools "$tools" --keys "$keys"
 echo "Verified signed release for $model"

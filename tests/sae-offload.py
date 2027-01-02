@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Exercise the pinned kernel's SAE attribute gate for both Broadcom drivers."""
+import argparse
 import os
 from pathlib import Path
 import subprocess
 import tempfile
 
-kernel = Path(os.environ["EVO_ROOT"]) / "kernel/samsung/universal2100"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--floppy510", type=Path)
+args = parser.parse_args()
+kernel = args.floppy510 or Path(os.environ["EVO_ROOT"]) / "kernel/samsung/universal2100"
 cfg = (kernel / "include/net/cfg80211.h").read_text()
 nl = (kernel / "net/wireless/nl80211.c").read_text()
 setup = cfg[cfg.index("static inline void wiphy_ext_feature_set("):cfg.index(
@@ -56,8 +60,11 @@ int main(void)
 }
 """
 with tempfile.TemporaryDirectory() as tmp:
-    for variant in ("101_16", "101_18"):
-        root = kernel / "drivers/net/wireless/broadcom" / f"bcmdhd_{variant}"
+    if args.floppy510:
+        source = source.replace("KERNEL_VERSION(5, 4, 255)", "KERNEL_VERSION(5, 10, 255)")
+    drivers = ("bcm4389", "bcmdhd4375") if args.floppy510 else ("bcmdhd_101_16", "bcmdhd_101_18")
+    for variant in drivers:
+        root = kernel / "drivers/net/wireless/broadcom" / variant
         header = (root / "wl_cfg80211.h").read_text()
         define = header[header.index("#ifndef WL_CLIENT_SAE"):]
         define = define[:define.index("#endif /* !WL_CLIENT_SAE */")] + "#endif\n"
@@ -71,4 +78,4 @@ with tempfile.TemporaryDirectory() as tmp:
                             "-x", "c", "-", "-o", exe], text=True, check=True,
                            input=source.replace("DRIVER_SETUP", "\n" + define + feature))
             subprocess.run([exe], check=True)
-        print(f"bcmdhd_{variant} passed the nl80211 SAE and non-offload checks")
+        print(f"{variant} passed the nl80211 SAE and non-offload checks")

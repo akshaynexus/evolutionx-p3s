@@ -175,6 +175,7 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("variant", choices=MODELS)
     cli.add_argument("--experimental", type=Path, required=True, help="Verified 5.10 full ZIP with its .sha256")
+    cli.add_argument("--kernel-build", type=Path, help="Verified 5.10 preflight build directory")
     cli.add_argument("--stable", type=Path, required=True, help="Privately signed full ROM or pinned December 29 ZIP")
     cli.add_argument("--keys", type=Path, help="Private signing directory for a signed-channel release")
     cli.add_argument("--android", type=Path, required=True)
@@ -203,6 +204,12 @@ def main():
     args.output = args.output.resolve()
 
     new, new_files, _ = load(args.experimental)
+    if args.keys and day >= "20270103":
+        require(args.kernel_build, "Signed alphas need the updated 5.10 build")
+    if args.kernel_build:
+        from repack import repack
+        repack(args, new, new_files)
+        require(expand(new_files[DLKM[0]], new_files[DLKM[1]]) == new["vendor_dlkm"], "Bad block map")
     old, old_files, binary = load(args.stable)
     if args.keys:
         with ZipFile(args.stable) as rom:

@@ -1,6 +1,6 @@
 [SIZE=5][B]Update • January 2, 2027 builds[/B][/SIZE]
 
-New builds for SM-G998B/DS and SM-G998N are in the [URL='https://xdaforums.com/t/rom-17-unofficial-p3s-evolution-x-12-5-for-samsung-galaxy-s21-ultra-5g-exynos.4815060/']first post[/URL].
+[B]Download:[/B] [URL='https://evolutionx.appaiproxy.com/p3s']Global • SM-G998B / DS[/URL]  |  [URL='https://evolutionx.appaiproxy.com/p3sks']Korea • SM-G998N • Beta[/URL]
 
 [LIST]
 [*]Signing keys changed from the public test keys to private ones, to help avoid Play Integrity device integrity failures. [B]No guarantee this fully fixes them.[/B]
@@ -11,3 +11,5 @@ New builds for SM-G998B/DS and SM-G998N are in the [URL='https://xdaforums.com/t
 [/LIST]
 
 [COLOR=red][B]Not booted on a phone yet.[/B][/COLOR] Reports on boot, FHD+, fingerprint and USB OTG are very welcome.
+
+Install steps, root files and checksums are in the [URL='https://xdaforums.com/t/rom-17-unofficial-p3s-evolution-x-12-5-for-samsung-galaxy-s21-ultra-5g-exynos.4815060/']first post[/URL].

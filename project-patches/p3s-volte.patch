@@ -1,0 +1,452 @@
+diff --git a/common.mk b/common.mk
+index b15624d..24580fa 100644
+--- a/common.mk
++++ b/common.mk
+@@ -311,6 +311,7 @@ PRODUCT_PACKAGES += \
+ # RIL
+ PRODUCT_PACKAGES += \
+     cbd \
++    libsec-ril \
+     secril_config_svc \
+     sehradiomanager.conf.exynos2100 \
+     sehradiomanager
+@@ -392,14 +393,11 @@ PRODUCT_COPY_FILES += \
+     frameworks/native/data/etc/android.hardware.wifi.aware.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.aware.xml \
+     frameworks/native/data/etc/android.hardware.wifi.rtt.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.rtt.xml
+ 
+-# Open-source IMS (VoLTE + VoWiFi via PhhIms + Iwlan + QualifiedNetworksService)
+-PRODUCT_PACKAGES += \
+-    Iwlan \
+-    QualifiedNetworksService \
+-    PhhIms
++# Open-source IMS (VoLTE + VoWiFi): LineageOS ImsStack, ImsMedia, CarrierSettings
++$(call inherit-product, hardware/lineage/generic-ims/ims.mk)
+ 
+-PRODUCT_COPY_FILES += \
+-    $(LOCAL_PATH)/configs/permissions/privapp-permissions-me.phh.ims.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/privapp-permissions-me.phh.ims.xml
++PRODUCT_PACKAGES += \
++    CarrierSettingsOverlayExynos2100
+ 
+ PRODUCT_PRODUCT_PROPERTIES += \
+     persist.dbg.volte_avail_ovr=1 \
+diff --git a/configs/permissions/privapp-permissions-me.phh.ims.xml b/configs/permissions/privapp-permissions-me.phh.ims.xml
+deleted file mode 100644
+index 62c0b06..0000000
+--- a/configs/permissions/privapp-permissions-me.phh.ims.xml
++++ /dev/null
+@@ -1,6 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<permissions>
+-    <privapp-permissions package="me.phh.ims">
+-        <permission name="android.permission.READ_PRIVILEGED_PHONE_STATE"/>
+-    </privapp-permissions>
+-</permissions>
+diff --git a/extract-files.py b/extract-files.py
+index bde7099..1784a9f 100755
+--- a/extract-files.py
++++ b/extract-files.py
+@@ -46,15 +46,16 @@ blob_fixups: blob_fixups_user_type = {
+         .remove_needed('libeden_gpu_boost_stub_vendor.edensdk.samsung.so')
+         .add_needed('libc++_shared.so')
+         .add_needed('libshim_eden.so'),
+-    'vendor/lib64/libsec-ril.so': blob_fixup()
++    # Loaded through the shims/libsec-ril wrapper, which keeps the libsec-ril.so name.
++    'vendor/lib64/libsec-ril-impl.so': blob_fixup()
+         .replace_needed(
+             'libprotobuf-cpp-full-21.7.so',
+             'libprotobuf-cpp-full-21.12.so'
+         )
+-        .sig_replace(
+-            '80 0E 40 F9 E1 03 16 AA 82 0C 80 52 E3 03 15 AA',
+-            '80 0E 40 F9 E1 03 16 AA 82 0C 80 52 03 00 80 D2'
+-        ),
++        # Change fallback value of ro.build.version.oneui in SimManager (3 matches)
++        .sig_replace('00 E4 03 91 E1 03 1F 2A', '00 24 05 91 81 58 9D 52')
++        .sig_replace('00 E4 03 91 E1 03 1F 2A', '00 24 05 91 81 58 9D 52')
++        .sig_replace('00 E4 03 91 E1 03 1F 2A', '00 24 05 91 81 58 9D 52'),
+     'vendor/lib64/libVendorSemTelephonyProps.so': blob_fixup()
+         .binary_regex_replace(
+             b'persist.ril.supportNrModefromCp',
+diff --git a/overlay/frameworks/base/core/res/res/values/config.xml b/overlay/frameworks/base/core/res/res/values/config.xml
+index cb3d405..8022dd2 100644
+--- a/overlay/frameworks/base/core/res/res/values/config.xml
++++ b/overlay/frameworks/base/core/res/res/values/config.xml
+@@ -324,5 +324,12 @@
+     <string name="config_wlan_data_service_package" translatable="false">com.google.android.iwlan</string>
+     <string name="config_wlan_network_service_package" translatable="false">com.google.android.iwlan</string>
+     <string name="config_qualified_networks_service_package" translatable="false">com.android.telephony.qns</string>
++    <!-- IPsec algorithms the kernel provides, for SIP security and IKE (VoWiFi). -->
++    <string-array name="config_optionalIpSecAlgorithms" translatable="false">
++        <item>rfc3686(ctr(aes))</item>
++        <item>xcbc(aes)</item>
++        <item>cmac(aes)</item>
++        <item>rfc7539esp(chacha20,poly1305)</item>
++    </string-array>
+ </resources>
+ 
+diff --git a/proprietary-files.txt b/proprietary-files.txt
+index f7adf91..d30d91a 100644
+--- a/proprietary-files.txt
++++ b/proprietary-files.txt
+@@ -245,7 +245,7 @@ vendor/lib/libsemnativecarrierfeature.so|3c54cf77c95a605beeff9d87f5ff154b6eb713f
+ vendor/lib64/libVendorSemDataProps.so|68dae919cb8e4a36246fe6c3548fe7faf398bfcb
+ vendor/lib64/libVendorSemTelephonyProps.so|684afb42daeec36fbb37987b06afb236df394a22
+ vendor/lib64/libril_sem.so|489bdbfd9701e3b1979b8cc05133c733cc7f586b
+-vendor/lib64/libsec-ril.so|b80d415c8f91c2b0134cc8ce550fb42cf654707f
++vendor/lib64/libsec-ril.so:vendor/lib64/libsec-ril-impl.so;FIX_SONAME|b80d415c8f91c2b0134cc8ce550fb42cf654707f
+ vendor/lib64/libsecril-client.so|08be69e0a57e034f6b0b653aaff201509d7dfc5b
+ vendor/lib64/libsemnativecarrierfeature.so|3a8102145028c96e7120ca5cb49b56b0f4b91f32
+ vendor/lib64/vendor.samsung.hardware.radio-V1-ndk.so|05642682fee7b774b674bee8d5389e42919e2691
+diff --git a/rro_overlays/CarrierSettingsOverlayExynos2100/Android.bp b/rro_overlays/CarrierSettingsOverlayExynos2100/Android.bp
+new file mode 100644
+index 0000000..3d5986a
+--- /dev/null
++++ b/rro_overlays/CarrierSettingsOverlayExynos2100/Android.bp
+@@ -0,0 +1,4 @@
++runtime_resource_overlay {
++    name: "CarrierSettingsOverlayExynos2100",
++    vendor: true,
++}
+diff --git a/rro_overlays/CarrierSettingsOverlayExynos2100/AndroidManifest.xml b/rro_overlays/CarrierSettingsOverlayExynos2100/AndroidManifest.xml
+new file mode 100644
+index 0000000..ded1ae2
+--- /dev/null
++++ b/rro_overlays/CarrierSettingsOverlayExynos2100/AndroidManifest.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<manifest xmlns:android="http://schemas.android.com/apk/res/android"
++    package="com.android.carriersettings.overlay.exynos2100">
++    <application android:hasCode="false" />
++    <overlay
++        android:targetPackage="com.android.carriersettings"
++        android:targetName="CarrierSettingsConfig"
++        android:isStatic="true"
++        android:priority="0" />
++</manifest>
+diff --git a/rro_overlays/CarrierSettingsOverlayExynos2100/res/xml/carrier_config_override.xml b/rro_overlays/CarrierSettingsOverlayExynos2100/res/xml/carrier_config_override.xml
+new file mode 100644
+index 0000000..bcd9a7b
+--- /dev/null
++++ b/rro_overlays/CarrierSettingsOverlayExynos2100/res/xml/carrier_config_override.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Applied after the per-carrier settings. -->
++<carrier_config>
++    <!-- Offer VoLTE on every carrier, as earlier builds did. -->
++    <boolean name="carrier_volte_available_bool" value="true" />
++    <!-- The Samsung RIL reports no dedicated-bearer QoS. With preconditions on,
++         ImsStack waits for that report and then releases the call. -->
++    <boolean name="imsvoice.voice_qos_precondition_supported_bool" value="false" />
++</carrier_config>
+diff --git a/shims/libsec-ril/Android.bp b/shims/libsec-ril/Android.bp
+new file mode 100644
+index 0000000..68c31f3
+--- /dev/null
++++ b/shims/libsec-ril/Android.bp
+@@ -0,0 +1,31 @@
++//
++// SPDX-FileCopyrightText: The LineageOS Project
++// SPDX-License-Identifier: Apache-2.0
++//
++
++// Wraps the Samsung RIL (renamed to libsec-ril-impl.so) so GET_SMSC_ADDRESS
++// answers with a plain E.164 number, which SMS over IMS needs. rild loads
++// "libsec-ril.so" by name, so the wrapper keeps that name.
++// From android_device_samsung_universal9830-common (libshims/libsec-ril).
++cc_library_shared {
++    name: "libsec-ril",
++    vendor: true,
++    compile_multilib: "64",
++    srcs: ["main.cpp"],
++    cflags: [
++        "-Wall",
++        "-Wextra",
++        "-Werror",
++        "-DANDROID_MULTI_SIM",
++        "-DANDROID_SIM_COUNT_2",
++        "-DRIL_SHLIB",
++        "-DREAL_LIB_NAME=\"libsec-ril-impl.so\"",
++    ],
++    shared_libs: [
++        "libdl",
++        "liblog",
++    ],
++    include_dirs: [
++        "hardware/ril/include",
++    ],
++}
+diff --git a/shims/libsec-ril/main.cpp b/shims/libsec-ril/main.cpp
+new file mode 100644
+index 0000000..8a3fe49
+--- /dev/null
++++ b/shims/libsec-ril/main.cpp
+@@ -0,0 +1,269 @@
++//
++// SPDX-FileCopyrightText: The LineageOS Project
++// SPDX-License-Identifier: Apache-2.0
++//
++
++#include <dlfcn.h>
++
++#include <cstddef>
++#include <mutex>
++#include <string>
++#include <unordered_map>
++
++#include <log/log.h>
++#include <telephony/ril.h>
++
++#ifndef REAL_LIB_NAME
++#error "REAL_LIB_NAME must be defined by Android.bp"
++#endif
++
++#ifndef RIL_REQUEST_GET_SMSC_ADDRESS
++#define RIL_REQUEST_GET_SMSC_ADDRESS 100
++#endif
++
++static constexpr char kRealPath[] = "/vendor/lib64/" REAL_LIB_NAME;
++
++using SamsungRequestFunc = void (*)(int, void*, size_t, RIL_Token, RIL_SOCKET_ID);
++
++// Samsung extends RIL_RadioFunctions after onRequest. Only describe the
++// common prefix so the private callbacks remain in the real table.
++struct SamsungRilFunctionsPrefix {
++    int version;
++    SamsungRequestFunc onRequest;
++};
++
++static_assert(offsetof(SamsungRilFunctionsPrefix, onRequest) == sizeof(void*),
++              "unexpected Samsung RIL function-table prefix");
++
++using RilInit = const RIL_RadioFunctions* (*)(const RIL_Env*, int, char**);
++
++static void* gRealHandle = nullptr;
++static SamsungRequestFunc gRealOnRequest = nullptr;
++static const RIL_Env* gRealEnv = nullptr;
++static RIL_Env gShimEnv;
++
++static std::mutex gTokenMapMutex;
++static std::unordered_map<RIL_Token, int> gTokenRequestMap;
++
++static void* getRealHandle() {
++    if (gRealHandle != nullptr) {
++        return gRealHandle;
++    }
++
++    ALOGI("sec-ril-shim: loading %s", kRealPath);
++    gRealHandle = dlopen(kRealPath, RTLD_NOW);
++    if (gRealHandle == nullptr) {
++        ALOGE("sec-ril-shim: dlopen failed: %s", dlerror());
++    }
++
++    return gRealHandle;
++}
++
++static RilInit getRealInit(const char* name) {
++    void* realHandle = getRealHandle();
++    if (realHandle == nullptr) {
++        return nullptr;
++    }
++
++    dlerror();
++    auto realInit = reinterpret_cast<RilInit>(dlsym(realHandle, name));
++    const char* error = dlerror();
++    if (error != nullptr) {
++        ALOGE("sec-ril-shim: dlsym %s failed: %s", name, error);
++        return nullptr;
++    }
++
++    return realInit;
++}
++
++static int parseHexByte(const std::string& str, size_t start) {
++    if (start + 2 > str.length()) {
++        return -1;
++    }
++    char c1 = str[start];
++    char c2 = str[start + 1];
++    int val1 = (c1 >= '0' && c1 <= '9')   ? (c1 - '0')
++               : (c1 >= 'a' && c1 <= 'f') ? (c1 - 'a' + 10)
++               : (c1 >= 'A' && c1 <= 'F') ? (c1 - 'A' + 10)
++                                          : -1;
++    int val2 = (c2 >= '0' && c2 <= '9')   ? (c2 - '0')
++               : (c2 >= 'a' && c2 <= 'f') ? (c2 - 'a' + 10)
++               : (c2 >= 'A' && c2 <= 'F') ? (c2 - 'A' + 10)
++                                          : -1;
++    if (val1 == -1 || val2 == -1) {
++        return -1;
++    }
++    return (val1 << 4) | val2;
++}
++
++static bool isHexString(const std::string& str) {
++    if (str.length() < 12) {
++        return false;
++    }
++    for (char c : str) {
++        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))) {
++            return false;
++        }
++    }
++    return true;
++}
++
++static bool isDecimalString(const std::string& str) {
++    if (str.length() < 10) {
++        return false;
++    }
++    for (char c : str) {
++        if (!(c >= '0' && c <= '9')) {
++            return false;
++        }
++    }
++    return true;
++}
++
++static std::string decodeBcdSmsc(const std::string& pdu) {
++    if (pdu.length() < 4) {
++        return "";
++    }
++
++    int len = parseHexByte(pdu, 0);
++    if (len < 0) {
++        return "";
++    }
++
++    if (pdu.length() < static_cast<size_t>(2 + len * 2)) {
++        return "";
++    }
++
++    int toa = parseHexByte(pdu, 2);
++    if (toa < 0) {
++        return "";
++    }
++
++    std::string num = "";
++    for (size_t i = 4; i < static_cast<size_t>(2 + len * 2); i += 2) {
++        if (i + 1 >= pdu.length()) {
++            break;
++        }
++        char c1 = pdu[i + 1];
++        char c2 = pdu[i];
++        if (c1 != 'F' && c1 != 'f') {
++            num += c1;
++        }
++        if (c2 != 'F' && c2 != 'f') {
++            num += c2;
++        }
++    }
++
++    if ((toa & 0xF0) == 0x90) {
++        num = "+" + num;
++    }
++    return num;
++}
++
++static std::string fixSmscAddress(const std::string& origSmsc) {
++    std::string smsc = origSmsc;
++
++    if (smsc.find('"') != std::string::npos || smsc.find(',') != std::string::npos) {
++        size_t firstQuote = smsc.find('"');
++        if (firstQuote != std::string::npos) {
++            size_t secondQuote = smsc.find('"', firstQuote + 1);
++            if (secondQuote != std::string::npos) {
++                smsc = smsc.substr(firstQuote + 1, secondQuote - firstQuote - 1);
++            }
++        }
++    }
++
++    if (isHexString(smsc) && smsc.rfind("07", 0) == 0) {
++        std::string decoded = decodeBcdSmsc(smsc);
++        if (!decoded.empty()) {
++            smsc = decoded;
++        }
++    } else {
++        if (isDecimalString(smsc) && smsc.rfind("+", 0) != 0) {
++            smsc = "+" + smsc;
++        }
++    }
++
++    return smsc;
++}
++
++static void shimOnRequest(int request, void* data, size_t datalen, RIL_Token token,
++                          RIL_SOCKET_ID socketId) {
++    {
++        std::lock_guard<std::mutex> lock(gTokenMapMutex);
++        gTokenRequestMap[token] = request;
++    }
++
++    gRealOnRequest(request, data, datalen, token, socketId);
++}
++
++static void shimOnRequestComplete(RIL_Token token, RIL_Errno error, void* response,
++                                  size_t responselen) {
++    int request = -1;
++    {
++        std::lock_guard<std::mutex> lock(gTokenMapMutex);
++        auto it = gTokenRequestMap.find(token);
++        if (it != gTokenRequestMap.end()) {
++            request = it->second;
++            gTokenRequestMap.erase(it);
++        }
++    }
++
++    if (request == RIL_REQUEST_GET_SMSC_ADDRESS && error == RIL_E_SUCCESS && response != nullptr &&
++        responselen > 0) {
++        const char* originalSmsc = static_cast<const char*>(response);
++        std::string fixedSmsc = fixSmscAddress(originalSmsc);
++
++        ALOGI("sec-ril-shim: GET_SMSC_ADDRESS response: %s -> %s", originalSmsc, fixedSmsc.c_str());
++
++        gRealEnv->OnRequestComplete(token, error, const_cast<char*>(fixedSmsc.c_str()),
++                                    fixedSmsc.length() + 1);
++        return;
++    }
++
++    gRealEnv->OnRequestComplete(token, error, response, responselen);
++}
++
++extern "C" const RIL_RadioFunctions* RIL_Init(const RIL_Env* env, int argc, char** argv) {
++    RilInit realRilInit = getRealInit("RIL_Init");
++    if (realRilInit == nullptr) {
++        return nullptr;
++    }
++
++    gRealEnv = env;
++    gShimEnv = *env;
++    gShimEnv.OnRequestComplete = shimOnRequestComplete;
++
++    const RIL_RadioFunctions* real = realRilInit(&gShimEnv, argc, argv);
++    if (real == nullptr) {
++        ALOGE("sec-ril-shim: invalid real RIL function table");
++        return real;
++    }
++
++    auto* realPrefix =
++            reinterpret_cast<SamsungRilFunctionsPrefix*>(const_cast<RIL_RadioFunctions*>(real));
++    if (realPrefix->onRequest == nullptr) {
++        ALOGE("sec-ril-shim: real onRequest is null");
++        return real;
++    }
++
++    if (realPrefix->onRequest != shimOnRequest) {
++        gRealOnRequest = realPrefix->onRequest;
++        realPrefix->onRequest = shimOnRequest;
++    } else if (gRealOnRequest == nullptr) {
++        ALOGE("sec-ril-shim: missing saved real onRequest");
++        return nullptr;
++    }
++
++    ALOGI("sec-ril-shim: installed SMSC format shim");
++    return real;
++}
++
++extern "C" const RIL_RadioFunctions* RIL_SAP_Init(const RIL_Env* env, int argc, char** argv) {
++    RilInit realSapInit = getRealInit("RIL_SAP_Init");
++    if (realSapInit == nullptr) {
++        return nullptr;
++    }
++
++    return realSapInit(env, argc, argv);
++}

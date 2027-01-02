@@ -1,0 +1,6 @@
+id=p3s_debloat
+name=Remove system apps (S21 Ultra)
+version=1.0
+versionCode=1
+author=akshaynexus
+description=Hides the system apps listed in Download/debloat.txt. Disable the module to bring them back.

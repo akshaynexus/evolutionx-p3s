@@ -327,9 +327,13 @@ cc_prebuilt_library_shared {
         for branch in ("cnb", "cnb-q2"):
             tree = self.base / f"evox-{branch}"
             for project in (".repo", "frameworks/base", "frameworks/opt/telephony", "vendor/pixel-style",
-                            "packages/apps/Updater", "vendor/lineage", "hardware/samsung_slsi-linaro/graphics",
+                            "packages/apps/Updater", "packages/services/Telephony", "external/wpa_supplicant_8", "vendor/lineage", "hardware/samsung_slsi-linaro/graphics",
                             "kernel/samsung/universal2100", "device/samsung/universal2100-common"):
                 (tree / project).mkdir(parents=True)
+            # An already renamed RIL blob, so the vendor step has nothing to do.
+            blobs = tree / "vendor/samsung/universal2100-common/proprietary/vendor/lib64"
+            blobs.mkdir(parents=True)
+            (blobs / "libsec-ril-impl.so").write_bytes(b"")
             calls = self.base / "git.calls"
             calls.write_text("")
             result = self.script("apply-patches.sh", EVO_BRANCH=branch,
@@ -342,7 +346,9 @@ cc_prebuilt_library_shared {
                 self.assertEqual(f"keystore-id-error-{profile}.patch" in calls.read_text(),
                                  branch == profile)
             self.assertNotIn("bcmdhd-sae-offload", calls.read_text())
-            for name in ("updater-cnb", "p3s-model-assert", "p3s-fingerprint-nodes"):
+            for name in ("updater-cnb", "p3s-model-assert", "p3s-fingerprint-nodes",
+                         "p3s-hotspot", "p3s-volte",
+                         "telephony-voip-mode", "hostapd-bcmdhd-sae"):
                 self.assertEqual(name in calls.read_text(), branch == "cnb")
 
 

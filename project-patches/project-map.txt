@@ -9,3 +9,7 @@ frameworks/base keystore-id-error-cnb-q2.patch cnb-q2
 device/samsung/universal2100-common p3s-model-assert.patch cnb
 packages/apps/Updater updater-cnb.patch cnb
 device/samsung/universal2100-common p3s-fingerprint-nodes.patch cnb
+device/samsung/universal2100-common p3s-hotspot.patch cnb
+device/samsung/universal2100-common p3s-volte.patch cnb
+packages/services/Telephony telephony-voip-mode.patch cnb
+external/wpa_supplicant_8 hostapd-bcmdhd-sae.patch cnb

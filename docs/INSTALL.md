@@ -2,7 +2,7 @@
 
 ## Switch to the privately signed build
 
-The January 2, 2027 builds replace the public Android test keys. The December Updater rejects the new signer before starting recovery. Changing recovery alone cannot change the keys trusted by that Updater. The December feeds remain separate.
+The January 3, 2027 builds replace the public Android test keys. The December Updater rejects the new signer before starting recovery. Changing recovery alone cannot change the keys trusted by that Updater. The December feeds remain separate.
 
 Changing keys does not itself erase data. Keeping data across this change of platform, app and module keys has yet to be tested on either phone. We recommend a clean install if you choose to switch. **Formatting erases your data.** Boot, display switching, fingerprint and USB OTG still need phone testing.
 

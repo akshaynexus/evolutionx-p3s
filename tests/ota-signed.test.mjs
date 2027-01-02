@@ -4,6 +4,7 @@ import { createWorker } from "../ota/worker.mjs";
 import { MODELS } from "../ota/downloads.mjs";
 import { countFile } from "../ota/statistics.mjs";
 import signed from "../ota/signed.json" with { type: "json" };
+import signedArchive from "../ota/signed-archive.json" with { type: "json" };
 import kernels from "../ota/kernelsu-signed.json" with { type: "json" };
 
 const host = "https://evolutionx.appaiproxy.com/";
@@ -171,3 +172,25 @@ for (const variant of Object.keys(MODELS)) {
     assert.doesNotMatch(other, /href="#kernelsu"|kernelsu-next\//);
   });
 }
+
+test("retained previous signed releases stay pinned without entering OTA feeds", async () => {
+  assert.ok(signedArchive.length >= 4);
+  const current = new Set([
+    ...Object.values(signed).flatMap(({ ota, files }) => {
+      const prefix = new URL(".", ota.download).pathname.slice(1);
+      return Object.keys(files).map(name => prefix + name);
+    }),
+    ...Object.values(kernels).flatMap(({ folder, files }) =>
+      Object.keys(files).map(name => `${folder}/${name}`)),
+  ]);
+  for (const { folder, files } of signedArchive) {
+    assert.match(folder, /^signed\/(?:p3s|p3sks)\/v12\.5-\d{8}-(?:p3s|p3sks)(?:\/kernelsu-next)?$/);
+    for (const [name, digest] of Object.entries(files)) {
+      const key = `${folder}/${name}`;
+      assert.match(digest, /^[0-9a-f]{64}$/, key);
+      assert.ok(!current.has(key), `archive entry overlaps current release: ${key}`);
+      assert.equal((await setup(signed, digest).fetch(key, { method: "HEAD" })).status, 200, key);
+      assert.equal((await setup(signed, "ff".repeat(32)).fetch(key, { method: "HEAD" })).status, 404, key);
+    }
+  }
+});
