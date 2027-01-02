@@ -4,8 +4,6 @@ hardware/samsung_slsi-linaro/graphics exynos2100-fb-resolution.patch
 vendor/pixel-style pixel-camera-targets.patch
 vendor/lineage kernel-out-dir.patch
 vendor/lineage kernel-stale-modules.patch
-frameworks/base keystore-id-error-cnb.patch cnb
-frameworks/base keystore-id-error-cnb-q2.patch cnb-q2
 device/samsung/universal2100-common p3s-model-assert.patch cnb
 packages/apps/Updater updater-cnb.patch cnb
 device/samsung/universal2100-common p3s-fingerprint-nodes.patch cnb
