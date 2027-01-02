@@ -158,7 +158,8 @@ for (const variant of Object.keys(MODELS)) {
     const { ota } = signed[variant];
     const { rom, folder, files } = kernels[variant];
     assert.equal(rom, ota.sha256);
-    assert.equal(folder, new URL("kernelsu-next", ota.download).pathname.slice(1));
+    const releaseBase = new URL(".", ota.download).pathname.slice(1);
+    assert.match(folder, new RegExp(`^${releaseBase.replaceAll(".", "\\.")}kernelsu-next(?:-r\\d+)?$`));
     const day = ota.filename.match(/-(\d{8})-/)[1];
     const page = await (await setup(signed).fetch(variant)).text();
     for (const name of [`${model}-${day}-KernelSU-Next.zip`, `${model}-${day}-restore-boot.zip`, "SHA256SUMS"]) {

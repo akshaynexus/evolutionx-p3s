@@ -186,7 +186,7 @@ function rootGuide(variant, release) {
     <p>Leave recovery, vendor_boot and vbmeta alone. After a successful flash hold Volume Down + Power until the display goes black, then release both buttons to boot.</p>
   </div>`;
   const bootSet = MODELS[variant].model + "-" + day;
-  const options = { files: release.files + "kernelsu-next/" };
+  const options = { files: `https://evolutionx.appaiproxy.com/${record.folder}/` };
   const ksuFiles = `<p class="notice">${icon("info", 18)}<span><strong>Untested · ${MODELS[variant].label} only</strong><br>Optional BOOT update for the ${release.date} ROM. Skip it for normal installs. Start with a working unmodified ROM${signed ? " (restore 5.4 first if you tried the 5.10 alpha)" : ""} and save the restore ZIP first.</span></p>
     ${file(options, bootSet + "-KernelSU-Next.zip", "Install · Recovery ZIP")}
     ${file(options, bootSet + "-restore-boot.zip", "Restore · Recovery ZIP")}
@@ -208,7 +208,7 @@ function rootGuide(variant, release) {
     <p>Download both <a href="#kernelsu">recovery ZIPs and the separate checksum list</a>. In that folder compare SHA-256 using <code>Get-FileHash *.zip -Algorithm SHA256 | Format-List</code> in PowerShell or <code>sha256sum -c --ignore-missing SHA256SUMS</code> on Linux. Check both filenames and stop on any mismatch.</p>
     <p>In matching Evolution X Recovery choose Apply update → Apply from ADB. Connect only this phone. To install the new kernel run</p>
     ${command("kernel-sideload", "adb sideload " + bootSet + "-KernelSU-Next.zip")}
-    <p>The ZIP checks the model, bootloader and original BOOT, vendor_boot${signed ? ", dtbo and recovery" : " and dtbo"} partitions, then writes only BOOT. Stop on any error or signature warning. Reboot after recovery reports success.</p>
+    <p>The ZIP checks the model, bootloader and original BOOT, vendor_boot and dtbo partitions, then writes only BOOT. Stop on any error or signature warning. Reboot after recovery reports success.</p>
     <p>To undo this exact update, repeat the recovery procedure with the <a href="#rollback">restore ZIP</a>.</p>
     ${command("kernel-restore", "adb sideload " + bootSet + "-restore-boot.zip")}`;
   const direct = `<p class="notice">${icon("info", 18)}<span><strong>Advanced · ${MODELS[variant].label}</strong><br>Direct BOOT writes skip the recovery checks. Only use these after independently verifying all the same prerequisites. Never override a rejected ZIP.</span></p>
@@ -377,7 +377,7 @@ function downloads(variant, release) {
   const fox = release.signed && ultrafox[variant];
   const foxFiles = fox && { files: `https://evolutionx.appaiproxy.com/${fox.folder}/` };
   const orangefox = fox ? disclosure("ultrafox", "folder", "Optional · OrangeFox / UltraFox", `
-    <p class="notice">${icon("info", 18)}<span><strong>Experimental · ${MODELS[variant].label} only</strong><br>Untested on a phone. Keep Evolution X Recovery for OTA updates, 5.10 alpha ZIPs and KernelSU Next recovery ZIPs (those check the shipped recovery partition). Encrypted data PIN unlock may fail in UltraFox due to the v2 recovery header.</span></p>
+    <p class="notice">${icon("info", 18)}<span><strong>Experimental · ${MODELS[variant].label} only</strong><br>Untested on a phone. Keep Evolution X Recovery for OTA updates and 5.10 alpha ZIPs (5.10 alpha checks the shipped recovery partition; KernelSU Next ZIPs work from any recovery). Encrypted data PIN unlock may fail in UltraFox due to the v2 recovery header.</span></p>
     ${file(foxFiles, fox.name + ".tar", "Windows · Odin AP TAR")}
     ${file(foxFiles, fox.name + ".img", "Linux · Raw recovery.img")}
     ${file(foxFiles, "SHA256SUMS", "UltraFox checksums")}

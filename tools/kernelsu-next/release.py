@@ -32,10 +32,10 @@ def signed_day(variant):
     return json.loads((ROOT / "ota/signed.json").read_text())[variant]["ota"]["filename"].split("-")[2]
 
 
-def layout(variant, day=DECEMBER):
+def layout(variant, day=DECEMBER, subdir="kernelsu-next"):
     tag = f"v12.5-{day}-{variant}"
     prefix = "" if day == DECEMBER else "signed/"
-    return tag, f"{prefix}{variant}/{tag}/kernelsu-next"
+    return tag, f"{prefix}{variant}/{tag}/{subdir}"
 
 
 def filenames(variant, day=DECEMBER):
@@ -138,8 +138,8 @@ def rom_hash(variant, day=DECEMBER):
     return rom_sha
 
 
-def describe(variant, source, day=DECEMBER):
-    _, folder = layout(variant, day)
+def describe(variant, source, day=DECEMBER, subdir="kernelsu-next"):
+    _, folder = layout(variant, day, subdir)
     rom_sha = rom_hash(variant, day)
     original = source / "original-boot.img"
     pins = check_boot.PINS if day == DECEMBER else check_boot.SIGNED_PINS
@@ -156,10 +156,10 @@ def describe(variant, source, day=DECEMBER):
     return {"rom": rom_sha, "folder": folder, "files": files}, sums
 
 
-def staged_files(root, variant, day=DECEMBER):
+def staged_files(root, variant, day=DECEMBER, subdir="kernelsu-next"):
     """Read back exactly the approved public files, never an entire build directory."""
     record = json.loads(catalog(day).read_bytes())[variant]
-    _, folder = layout(variant, day)
+    _, folder = layout(variant, day, subdir)
     stage = root / folder
     names = {"README.txt", "SHA256SUMS", *filenames(variant, day)}
     if (record["rom"] != rom_hash(variant, day) or record["folder"] != folder or set(record["files"]) != names
@@ -174,8 +174,8 @@ def staged_files(root, variant, day=DECEMBER):
     return files
 
 
-def stage(root, variant, source, day=DECEMBER):
-    record, sums = describe(variant, source, day)
+def stage(root, variant, source, day=DECEMBER, subdir="kernelsu-next"):
+    record, sums = describe(variant, source, day, subdir)
     if record != json.loads(catalog(day).read_bytes())[variant]:
         raise ValueError("Review the local files and update the catalog before staging")
     dest = root / record["folder"]
@@ -204,20 +204,21 @@ def main():
     cli.add_argument("root", type=Path, help="Staging root, separate from ROM output")
     cli.add_argument("--source", type=Path, help="Output of package.py for review or stage only")
     cli.add_argument("--signed", action="store_true", help="The privately signed release in ota/signed.json")
+    cli.add_argument("--subdir", default="kernelsu-next", help="Subdirectory under the release folder")
     args = cli.parse_args()
     v = args.variant
     day = signed_day(v) if args.signed else DECEMBER
-    _, folder = layout(v, day)
+    _, folder = layout(v, day, args.subdir)
     if bool(args.source) != (args.action in ("review", "stage")):
         cli.error("Supply --source only for review and stage")
     if args.signed and args.action == "sourceforge":
         cli.error("The signed channel is served from the CDN only")
     if args.action == "review":
-        print(json.dumps(describe(v, args.source, day)[0], indent=2))
+        print(json.dumps(describe(v, args.source, day, args.subdir)[0], indent=2))
         return
     if args.action == "stage":
-        stage(args.root, v, args.source, day)
-    files = staged_files(args.root, v, day)
+        stage(args.root, v, args.source, day, args.subdir)
+    files = staged_files(args.root, v, day, args.subdir)
     if args.action == "cdn":
         ota.upload_bundle(ota.r2(), folder + "/", files)
     elif args.action == "sourceforge":

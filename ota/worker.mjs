@@ -24,7 +24,7 @@ const saved = new Map(Object.values(experimental)
 // Only explicitly named release files can be read from the private bucket.
 const ZIP = /^(p3s|p3sks)\/v12\.5-(\d{8})-\1\/EvolutionX-17\.0-\2-\1-12\.5-Unofficial\.zip$/;
 const RELEASE_FILE = /^(p3s|p3sks)\/v12\.5-\d{8}-\1\/(?:SHA256SUMS|\1\.json|recovery-vbmeta-odin\.tar|(?:boot|dtbo|recovery|vbmeta|vendor_boot)\.img)$/;
-const SIGNED_FILE = /^signed\/(p3s|p3sks)\/v12\.5-(\d{8})-\1\/(?:EvolutionX-17\.0-\2-\1-12\.5-Unofficial\.zip|SHA256SUMS|\1\.json|recovery-vbmeta-odin\.tar|(?:boot|dtbo|recovery|vbmeta|vendor_boot)\.img|(?:Alpha-FloppyKernel-5\.10-for-|Alpha-FloppyKernel-5\.10-|Restore-Kernel-5\.4-)(SM-G998[BN])-(?:for-)?\2\.zip|kernelsu-next\/(?:README\.txt|SHA256SUMS|debloat-module\.zip|(SM-G998[BN])-\2-(?:KernelSU-Next(?:-boot\.(?:tar|img)|\.zip)|restore-boot\.(?:tar|zip))))$/;
+const SIGNED_FILE = /^signed\/(p3s|p3sks)\/v12\.5-(\d{8})-\1\/(?:EvolutionX-17\.0-\2-\1-12\.5-Unofficial\.zip|SHA256SUMS|\1\.json|recovery-vbmeta-odin\.tar|(?:boot|dtbo|recovery|vbmeta|vendor_boot)\.img|(?:Alpha-FloppyKernel-5\.10-for-|Alpha-FloppyKernel-5\.10-|Restore-Kernel-5\.4-)(SM-G998[BN])-(?:for-)?\2\.zip|kernelsu-next(?:-r\d+)?\/(?:README\.txt|SHA256SUMS|debloat-module\.zip|(SM-G998[BN])-\2-(?:KernelSU-Next(?:-boot\.(?:tar|img)|\.zip)|restore-boot\.(?:tar|zip))))$/;
 const LEGACY = "v12.5-20261226-p3s/EvolutionX-17.0-20261226-p3s-12.5-Unofficial.zip";
 const ORIGIN = "https://evolutionx.appaiproxy.com/";
 const BLOCK = 8 * 1024 * 1024; // ParallelDownloadClient.BLOCK

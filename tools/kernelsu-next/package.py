@@ -210,10 +210,10 @@ def package(args):
     with ZipFile(path) as ota:
         boot = ota.read("boot.img")
         require(check_boot.check(v, boot) == day, "BOOT belongs to another release")
-        # A signed package also names its recovery, which alone can tell the
-        # private-key release from a test-key ROM with the same partitions.
-        names = ("vendor_boot", "dtbo", "recovery") if args.keys else ("vendor_boot", "dtbo")
-        companions = {name: ota.read(name + ".img") for name in names}
+        # boot, vendor_boot and dtbo already identify the exact release-key 5.4
+        # kernel, ramdisk, modules and DTBO; checking recovery breaks sideloading
+        # after an OTA (when Update recovery is off) or from UltraFox/TWRP.
+        companions = {name: ota.read(name + ".img") for name in ("vendor_boot", "dtbo")}
         binary = ota.read(UPDATER + "update-binary")
         require(ssl.PEM_cert_to_DER_cert(ota.read(CERT).decode()) == ssl.PEM_cert_to_DER_cert(cert.read_text()),
                 "Release does not use the expected certificate")
