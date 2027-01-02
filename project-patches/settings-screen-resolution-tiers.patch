@@ -1,0 +1,165 @@
+diff --git a/src/com/android/settings/display/ScreenResolutionController.java b/src/com/android/settings/display/ScreenResolutionController.java
+index f1cf242..656a98b 100644
+--- a/src/com/android/settings/display/ScreenResolutionController.java
++++ b/src/com/android/settings/display/ScreenResolutionController.java
+@@ -92,6 +92,14 @@ public class ScreenResolutionController extends BasePreferenceController {
+ 
+     @Override
+     public CharSequence getSummary() {
++        if (mSupportedResolutions != null && mSupportedResolutions.size() > 2
++                && mDisplay != null) {
++            Display.Mode mode = mDisplay.getMode();
++            if (mode != null) {
++                return ScreenResolutionExtensionsKt.resolutionTierLabel(
++                        mode.getPhysicalWidth(), mode.getPhysicalHeight());
++            }
++        }
+         String summary = null;
+         int width = getDisplayWidth();
+         if (width == mHighWidth) {
+diff --git a/src/com/android/settings/display/ScreenResolutionExtensions.kt b/src/com/android/settings/display/ScreenResolutionExtensions.kt
+index 91ce976..41d3d92 100644
+--- a/src/com/android/settings/display/ScreenResolutionExtensions.kt
++++ b/src/com/android/settings/display/ScreenResolutionExtensions.kt
+@@ -35,12 +35,29 @@ private fun Context.getDefaultDisplay(): Display? {
+     return displayManager?.getDisplay(Display.DEFAULT_DISPLAY)
+ }
+ 
+-private fun Context.getSortedResolutionList(): List<Point>? {
+-    val display = getDefaultDisplay() ?: return null
++/** Return all unique physical resolutions supported by the default display, ascending. */
++fun Context.getAllSortedResolutionList(): List<Point> {
++    val display = getDefaultDisplay() ?: return emptyList()
+     val resolutions =
+         display.supportedModes.mapTo(mutableSetOf()) { Point(it.physicalWidth, it.physicalHeight) }
+ 
+-    return resolutions.toList().sortedBy { it.x * it.y }.takeLast(2).takeIf { it.size == 2 }
++    return resolutions.toList().sortedBy { it.x * it.y }
++}
++
++/** Human-readable tier label for multi-resolution displays (e.g. HD+, FHD+, WQHD+). */
++fun resolutionTierLabel(width: Int, height: Int): String {
++    val shortSide = minOf(width, height)
++    return when {
++        shortSide <= 720 -> "HD+"
++        shortSide <= 1080 -> "FHD+"
++        shortSide <= 1440 -> "WQHD+"
++        else -> "${width} x ${height}"
++    }
++}
++
++private fun Context.getSortedResolutionList(): List<Point>? {
++    val resolutions = getAllSortedResolutionList()
++    return resolutions.takeLast(2).takeIf { it.size == 2 }
+ }
+ 
+ /** Return true if the device contains exactly two resolutions. */
+diff --git a/src/com/android/settings/display/ScreenResolutionFragment.java b/src/com/android/settings/display/ScreenResolutionFragment.java
+index 9909214..33c3711 100644
+--- a/src/com/android/settings/display/ScreenResolutionFragment.java
++++ b/src/com/android/settings/display/ScreenResolutionFragment.java
+@@ -64,6 +64,7 @@ public class ScreenResolutionFragment extends RadioButtonPickerFragment {
+     private IllustrationPreference mImagePreference;
+     private DisplayObserver mDisplayObserver;
+ 
++    private List<Point> mSortedResolutions = new ArrayList<>();
+     private int mHighWidth;
+     private int mFullWidth;
+ 
+@@ -74,23 +75,36 @@ public class ScreenResolutionFragment extends RadioButtonPickerFragment {
+         mDefaultDisplay =
+                 context.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
+         mResources = context.getResources();
+-        mScreenResolutionOptions =
+-                mResources.getStringArray(R.array.config_screen_resolution_options_strings);
+         mImagePreference = new IllustrationPreference(context);
+         mDisplayObserver = new DisplayObserver(context);
+         ScreenResolutionController controller =
+                 new ScreenResolutionController(context, SCREEN_RESOLUTION_KEY);
+         mResolutions = controller.getAllSupportedResolutions();
++        mSortedResolutions = ScreenResolutionExtensionsKt.getAllSortedResolutionList(context);
+         mHighWidth = ScreenResolutionExtensionsKt.getHighResolutionDisplayWidth(context);
+         mFullWidth = ScreenResolutionExtensionsKt.getFullResolutionDisplayWidth(context);
+-        Log.i(TAG, "mHighWidth:" + mHighWidth + "mFullWidth:" + mFullWidth);
+-        mScreenResolutionSummaries =
+-                new SpannableString[] {
+-                    getResolutionSpannable(mHighWidth,
+-                        ScreenResolutionExtensionsKt.getHighResolutionDisplayHeight(context)),
+-                    getResolutionSpannable(mFullWidth,
+-                        ScreenResolutionExtensionsKt.getFullResolutionDisplayHeight(context))
+-                };
++        Log.i(TAG, "mHighWidth:" + mHighWidth + " mFullWidth:" + mFullWidth
++                + " tiers:" + mSortedResolutions.size());
++        if (mSortedResolutions.size() > 2) {
++            mScreenResolutionOptions = new String[mSortedResolutions.size()];
++            mScreenResolutionSummaries = new SpannableString[mSortedResolutions.size()];
++            for (int i = 0; i < mSortedResolutions.size(); i++) {
++                Point res = mSortedResolutions.get(i);
++                mScreenResolutionOptions[i] =
++                        ScreenResolutionExtensionsKt.resolutionTierLabel(res.x, res.y);
++                mScreenResolutionSummaries[i] = getResolutionSpannable(res.x, res.y);
++            }
++        } else {
++            mScreenResolutionOptions =
++                    mResources.getStringArray(R.array.config_screen_resolution_options_strings);
++            mScreenResolutionSummaries =
++                    new SpannableString[] {
++                        getResolutionSpannable(mHighWidth,
++                            ScreenResolutionExtensionsKt.getHighResolutionDisplayHeight(context)),
++                        getResolutionSpannable(mFullWidth,
++                            ScreenResolutionExtensionsKt.getFullResolutionDisplayHeight(context))
++                    };
++        }
+     }
+ 
+ 
+@@ -163,6 +177,14 @@ public class ScreenResolutionFragment extends RadioButtonPickerFragment {
+     /** Get the key corresponding to the resolution. */
+     @VisibleForTesting
+     String getKeyForResolution(int width) {
++        if (mSortedResolutions.size() > 2) {
++            for (int i = 0; i < mSortedResolutions.size(); i++) {
++                if (mSortedResolutions.get(i).x == width) {
++                    return mScreenResolutionOptions[i];
++                }
++            }
++            return null;
++        }
+         return width == mHighWidth
+                 ? mScreenResolutionOptions[ScreenResolutionController.HIGHRESOLUTION_IDX]
+                 : width == mFullWidth
+@@ -172,6 +194,14 @@ public class ScreenResolutionFragment extends RadioButtonPickerFragment {
+ 
+     /** Get the width corresponding to the resolution key. */
+     int getWidthForResoluitonKey(String key) {
++        if (mSortedResolutions.size() > 2) {
++            for (int i = 0; i < mSortedResolutions.size(); i++) {
++                if (mScreenResolutionOptions[i].equals(key)) {
++                    return mSortedResolutions.get(i).x;
++                }
++            }
++            return -1;
++        }
+         return mScreenResolutionOptions[ScreenResolutionController.HIGHRESOLUTION_IDX].equals(key)
+                 ? mHighWidth
+                 : mScreenResolutionOptions[ScreenResolutionController.FULLRESOLUTION_IDX].equals(
+@@ -213,14 +243,13 @@ public class ScreenResolutionFragment extends RadioButtonPickerFragment {
+     /** Update the resolution image according display mode. */
+     private void updateIllustrationImage(IllustrationPreference preference) {
+         String key = getDefaultKey();
+-        if (TextUtils.equals(
+-                mScreenResolutionOptions[ScreenResolutionController.HIGHRESOLUTION_IDX], key)) {
+-            preference.setLottieAnimationResId(R.raw.lottie_screen_resolution_high);
+-            preference.applyDynamicColor();
+-        } else if (TextUtils.equals(
+-                mScreenResolutionOptions[ScreenResolutionController.FULLRESOLUTION_IDX], key)) {
++        int width = getWidthForResoluitonKey(key);
++        if (width == mFullWidth) {
+             preference.setLottieAnimationResId(R.raw.lottie_screen_resolution_full);
+             preference.applyDynamicColor();
++        } else if (width > 0) {
++            preference.setLottieAnimationResId(R.raw.lottie_screen_resolution_high);
++            preference.applyDynamicColor();
+         }
+     }
+ 
