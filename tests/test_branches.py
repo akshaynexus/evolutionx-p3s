@@ -343,8 +343,7 @@ cc_prebuilt_library_shared {
                          "exynos2100-fb-resolution", "pixel-camera-targets", "kernel-out-dir", "kernel-stale-modules"):
                 self.assertIn(f"{name}.patch", calls.read_text())
             for profile in ("cnb", "cnb-q2"):
-                self.assertEqual(f"keystore-id-error-{profile}.patch" in calls.read_text(),
-                                 branch == profile)
+                self.assertNotIn(f"keystore-id-error-{profile}.patch", calls.read_text())
             self.assertNotIn("bcmdhd-sae-offload", calls.read_text())
             for name in ("updater-cnb", "p3s-model-assert", "p3s-fingerprint-nodes",
                          "p3s-hotspot", "p3s-volte",

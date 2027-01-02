@@ -169,7 +169,7 @@ int main() {
                     self.assertEqual(values[0], model)
                     for feature in ("pif", "trickystore"):
                         prop = f"ro.evolution.spoof.{feature}="
-                        self.assertEqual([v for v in values if v.startswith(prop)], [prop + "false"])
+                        self.assertEqual([v for v in values if v.startswith(prop)], [])
                     for name in ("p3s_common.mk", f"lineage_{product}.mk"):
                         self.assertNotIn("_FOR_ATTESTATION", (DEVICE / name).read_text())
 
