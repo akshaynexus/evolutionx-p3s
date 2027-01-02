@@ -65,7 +65,7 @@ async function login(request, env, hash) {
 export async function statistics(request, env) {
   const url = new URL(request.url);
   const { method, headers } = request;
-  if (!["GET", "POST", "DELETE"].includes(method)) return reply(405, null, { Allow: "GET, POST, DELETE" });
+  if (!["GET", "POST", "PATCH", "DELETE"].includes(method)) return reply(405, null, { Allow: "GET, POST, PATCH, DELETE" });
   if (url.origin !== ORIGIN || headers.get("X-OTA-Statistics") !== "1"
       || ((method !== "GET" || headers.has("Origin")) && headers.get("Origin") !== ORIGIN)
       || (headers.has("Sec-Fetch-Site") && headers.get("Sec-Fetch-Site") !== "same-origin")) return reply(403);
@@ -94,6 +94,18 @@ export async function statistics(request, env) {
       extra["Set-Cookie"] = cookie(token);
     }
     if (!token) return reply(401);
+    if (method === "PATCH") {
+      if (!/^application\/json(?:;\s*charset=utf-8)?$/i.test(headers.get("Content-Type") ?? "")) return reply(400);
+      const raw = await request.text();
+      if (!raw || raw.length > 512) return reply(400);
+      let payload;
+      try { payload = JSON.parse(raw); } catch { return reply(400); }
+      const id = typeof payload?.id === "string" ? payload.id : "";
+      const next = typeof payload?.status === "string" ? payload.status : "";
+      if (!/^RPT-[0-9A-F]{8}$/.test(id) || !["open", "resolved"].includes(next)) return reply(400);
+      const updated = await store.setReportStatus(session(token), id, next);
+      if (updated === null) return reply(401);
+    }
     const report = await store.report(session(token), days);
     if (!report) return reply(401);
     extra["X-Session-Seconds"] = String(Math.ceil((report.expires - report.now) / 1000));

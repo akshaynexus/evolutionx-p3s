@@ -1,0 +1,304 @@
+{
+  "p3s": {
+    "model": "SM-G998B / DS",
+    "build_date": "2027-01-04",
+    "summary": "International Exynos S21 Ultra (p3s). Private-key builds boot under Enforcing SELinux on Linux 5.4; optional 5.10 alpha and UltraFox recovery are available separately.",
+    "features": [
+      {
+        "id": "volte",
+        "name": "VoLTE & Wi-Fi Calling (ImsStack)",
+        "state": "testing",
+        "category": "VoLTE / Wi-Fi Calling (IMS)",
+        "logProfile": "volte",
+        "summary": "Moved from PhhIms to LineageOS ImsStack + ImsMedia with Samsung RIL SMS-centre wrapper and SIM setup fixes.",
+        "retest": "Test outgoing/incoming VoLTE & VoWiFi calls, check IMS toggle & default APNs, and include carrier + country."
+      },
+      {
+        "id": "cellular_data",
+        "name": "4G / 5G Mobile Data, Voice Calls & SMS",
+        "state": "working",
+        "category": "Voice Calls / SMS / Mobile Data",
+        "logProfile": "volte",
+        "summary": "LTE, LTE+, 5G, Dual SIM, PhoneSwitcher no-SIM retry fix and regular voice calls work.",
+        "retest": "Confirm ordinary calls, SMS and mobile data switching after the Samsung RIL wrapper changes."
+      },
+      {
+        "id": "wifi_client",
+        "name": "Wi-Fi Client (2.4 / 5 GHz, WPA2 / WPA3)",
+        "state": "working",
+        "category": "Wi-Fi (Client / WPA3)",
+        "logProfile": "wifi",
+        "summary": "2.4 / 5 GHz Wi-Fi and joining phone hotspots (WPA2, WPA2/WPA3, WPA3) work on 5.4. Optional 5.10 alpha now ports Broadcom SAE_OFFLOAD.",
+        "retest": "Verify WPA3-Personal client connections on both bundled 5.4 and optional 5.10 alpha."
+      },
+      {
+        "id": "hotspot",
+        "name": "Wi-Fi Hotspot Broadcasting (5 GHz / WPA3)",
+        "state": "testing",
+        "category": "Hotspot (5 GHz / WPA3)",
+        "logProfile": "wifi",
+        "summary": "2.4 GHz WPA2-Personal works. Added WPA3 hotspot support and pinned 5 GHz SoftAP to channel 149.",
+        "retest": "Test clients joining 5 GHz WPA2, WPA2/WPA3 and WPA3-Personal hotspots."
+      },
+      {
+        "id": "display_fhd",
+        "name": "Display, WQHD+ / FHD+ Switching & 120 Hz",
+        "state": "testing",
+        "category": "Display / FHD+ / Refresh Rate",
+        "logProfile": "display",
+        "summary": "WQHD+ 120 Hz works on 5.4. Composer fix added for FHD+ corner-shrinking bug. One Jan 2 tester noted brief flashes/stutter on 5.10 alpha.",
+        "retest": "Test WQHD+ <-> FHD+ switching, touch in all 4 corners, rotation, AOD and compare 5.10 vs 5.4."
+      },
+      {
+        "id": "brightness_aod",
+        "name": "Adaptive Brightness & Always On Display",
+        "state": "working",
+        "category": "Adaptive Brightness / AOD",
+        "logProfile": "display",
+        "summary": "Calibrated Exynos light sensor / displayconfig fast ramp and AOD wake brightness confirmed working.",
+        "retest": "Check auto-brightness transitions from dim room to sunlight and wake from AOD."
+      },
+      {
+        "id": "fingerprint",
+        "name": "Ultrasonic Fingerprint (QBT2608)",
+        "state": "working",
+        "category": "Fingerprint (Lock Screen / AOD / Direct Boot)",
+        "logProfile": "fingerprint",
+        "summary": "Enrollment, lock screen unlock, AOD unlock and Direct Boot work on 5.4 under Enforcing SELinux. Late-node permissions added for 5.10.",
+        "retest": "Confirm lock screen, AOD and post-reboot unlock on 5.4 and (if tested) 5.10 alpha."
+      },
+      {
+        "id": "camera",
+        "name": "Camera (All 6 Lenses, 60fps & 108 MP)",
+        "state": "limited",
+        "category": "Camera (Lenses / 60fps / 108 MP)",
+        "logProfile": "camera",
+        "summary": "Front, ultrawide, main, 3x and 10x telephoto work in Aperture; incompatible Pixel Camera 11.3 excluded. Full-resolution 108 MP mode is unavailable.",
+        "retest": "Report lens switching glitches, 1080p60 video issues or lock-screen camera shortcut problems."
+      },
+      {
+        "id": "audio_dolby",
+        "name": "Audio, Earpiece, Dolby Atmos & SoundBooster",
+        "state": "working",
+        "category": "Audio / Earpiece / Dolby / SoundBooster",
+        "logProfile": "audio",
+        "summary": "Restored 8 call-volume steps, boosted earpiece gain, fixed ringtone/notification crackle, Dolby Atmos and SoundBoosterPlus work.",
+        "retest": "Verify outgoing VoLTE call audio routing (not one-way) and switching between earpiece, speaker and Bluetooth."
+      },
+      {
+        "id": "bluetooth",
+        "name": "Bluetooth (Pairing, Media & Calls)",
+        "state": "working",
+        "category": "Bluetooth (Pairing / Call Audio / Media)",
+        "logProfile": "audio",
+        "summary": "Bluetooth pairing and media playback work.",
+        "retest": "Test Bluetooth HFP/SCO call audio and codec stability."
+      },
+      {
+        "id": "battery_charging",
+        "name": "Battery Life & Lock-Screen Charging Readout",
+        "state": "working",
+        "category": "Battery / Charging Readout / Drain",
+        "logProfile": "battery",
+        "summary": "Fixed microamp battery current units for lock-screen mA/W readout and removed persistent foreground CPU boosts.",
+        "retest": "Compare wired/wireless lock-screen mA & W readings and check idle drain (Google app / Pixel Launcher)."
+      },
+      {
+        "id": "play_integrity",
+        "name": "Play Integrity & Hardware Attestation",
+        "state": "testing",
+        "category": "Play Integrity / Attestation / Banking",
+        "logProfile": "integrity",
+        "summary": "Private release keys plus upstream Evolution X PIF/TrickyStore spoofing defaults restored on Jan 4 (dropped local keystore ID-error patches). No verdict is guaranteed on an unlocked bootloader.",
+        "retest": "Report your Play Integrity verdict (BASIC / DEVICE / STRONG) on clean vs dirty flash and any modules used."
+      },
+      {
+        "id": "root_ksu",
+        "name": "Optional Root (KernelSU Next / Magisk / Debloat)",
+        "state": "testing",
+        "category": "Root (Magisk / KernelSU Next / Debloat)",
+        "logProfile": "integrity",
+        "summary": "Optional KernelSU Next v3.4.2 BOOT ZIPs + debloat-module.zip (needs meta-overlayfs v1.3.1 first) and Magisk guide. Unrooted by default.",
+        "retest": "Report KernelSU Next Manager status, module mounting with meta-overlayfs, or BOOT rollback issues."
+      },
+      {
+        "id": "usb_otg",
+        "name": "USB, MTP, ADB & OTG Host Mode",
+        "state": "testing",
+        "category": "USB / OTG / ADB / MTP",
+        "logProfile": "usb",
+        "summary": "USB charging, MTP and ADB work on 5.4; 5.10 alpha includes Android USB lock-state fix for OTG.",
+        "retest": "Test USB flash drives or hubs over OTG and state whether you are on 5.4 or 5.10."
+      },
+      {
+        "id": "android_auto",
+        "name": "Android Auto (USB & Wireless)",
+        "state": "testing",
+        "category": "Android Auto (USB / Wireless)",
+        "logProfile": "usb",
+        "summary": "Fixed USB FunctionFS accessory monitor switching for blank car screen reports; phone + head unit test pending.",
+        "retest": "Include car/head-unit model, USB vs wireless connection, and whether display & touch work after reconnecting."
+      },
+      {
+        "id": "nfc_ese",
+        "name": "NFC & Secure Element",
+        "state": "testing",
+        "category": "NFC / Secure Element / Payments",
+        "logProfile": "nfc",
+        "summary": "NXP NFC AIDL HAL running with eSE wake-drain fix; tap/tag and HCE need phone testing.",
+        "retest": "Test NFC tag reads, HCE tap and idle battery drain."
+      },
+      {
+        "id": "spen_sensors",
+        "name": "S Pen, Haptics, Sensors & GPS",
+        "state": "working",
+        "category": "S Pen / Touchscreen / Haptics / Sensors / GPS",
+        "logProfile": "general",
+        "summary": "Touchscreen, S Pen, CS40L25A haptics and SSP SensorHub work; 5.10 alpha includes Exynos SSP fput fix. Outdoor GPS lock still needs testing.",
+        "retest": "Check S Pen hover/pressure, proximity/compass and outdoor GPS fix time."
+      },
+      {
+        "id": "updater_recovery",
+        "name": "Updater, Recovery & Optional UltraFox",
+        "state": "testing",
+        "category": "Updater / Recovery / UltraFox / Crash",
+        "logProfile": "crash",
+        "summary": "Parallel resumable OTA Updater on private-key feed; stock EvoX Recovery and optional experimental UltraFox (OrangeFox) available.",
+        "retest": "Report OTA download/verify issues, recovery errors or UltraFox decryption behavior."
+      }
+    ]
+  },
+  "p3sks": {
+    "model": "SM-G998N",
+    "build_date": "2027-01-04",
+    "summary": "Korean Exynos S21 Ultra (p3sks). Uses SM-G998N DTBO, single-SIM RIL and regional SN100U NFC firmware.",
+    "features": [
+      {
+        "id": "volte",
+        "name": "VoLTE & Wi-Fi Calling (ImsStack)",
+        "state": "testing",
+        "category": "VoLTE / Wi-Fi Calling (IMS)",
+        "logProfile": "volte",
+        "summary": "Moved to LineageOS ImsStack + Samsung RIL SMS-centre wrapper and SIM setup fixes.",
+        "retest": "Test VoLTE & VoWiFi calls on SKT / KT / LG U+ and include your carrier."
+      },
+      {
+        "id": "cellular_data",
+        "name": "4G / 5G Mobile Data, Voice Calls & SMS",
+        "state": "working",
+        "category": "Voice Calls / SMS / Mobile Data",
+        "logProfile": "volte",
+        "summary": "Mobile data worked on Dec 29; ordinary calls, SMS and data need re-testing after RIL wrapper changes.",
+        "retest": "Confirm calls, SMS and mobile data on your Korean carrier."
+      },
+      {
+        "id": "wifi_client",
+        "name": "Wi-Fi Client (2.4 / 5 GHz, WPA2 / WPA3)",
+        "state": "working",
+        "category": "Wi-Fi (Client / WPA3)",
+        "logProfile": "wifi",
+        "summary": "Wi-Fi worked on Dec 29. Optional 5.10 alpha includes Broadcom SAE_OFFLOAD fix.",
+        "retest": "Test WPA3 client connections on 5.4 and optional 5.10 alpha."
+      },
+      {
+        "id": "hotspot",
+        "name": "Wi-Fi Hotspot Broadcasting (5 GHz / WPA3)",
+        "state": "testing",
+        "category": "Hotspot (5 GHz / WPA3)",
+        "logProfile": "wifi",
+        "summary": "Hotspot worked on Dec 29; added WPA3 hotspot support and 5 GHz channel 149 fix.",
+        "retest": "Test 5 GHz and WPA3-Personal hotspot sharing."
+      },
+      {
+        "id": "display_fhd",
+        "name": "Display & FHD+ Resolution Switching",
+        "state": "testing",
+        "category": "Display / FHD+ / Refresh Rate",
+        "logProfile": "display",
+        "summary": "WQHD+ worked on Dec 29. Bundled 5.4 now includes the display composer fix for the FHD+ corner-shrinking bug.",
+        "retest": "Switch WQHD+ -> FHD+ -> WQHD+ and check all 4 touch corners, rotation and reboot in FHD+."
+      },
+      {
+        "id": "fingerprint",
+        "name": "Ultrasonic Fingerprint (QBT2608)",
+        "state": "working",
+        "category": "Fingerprint (Lock Screen / AOD / Direct Boot)",
+        "logProfile": "fingerprint",
+        "summary": "Fingerprint setup worked on 5.4; late-node QBT permissions added for optional 5.10 alpha.",
+        "retest": "Verify lock screen, AOD and post-reboot unlock on 5.4 and 5.10 alpha."
+      },
+      {
+        "id": "camera",
+        "name": "Camera (Lenses, 10x Zoom & 108 MP)",
+        "state": "limited",
+        "category": "Camera (Lenses / 60fps / 108 MP)",
+        "logProfile": "camera",
+        "summary": "Camera worked without crashes on Dec 29. Full-resolution 108 MP capture is unavailable.",
+        "retest": "Test 3x / 10x zoom and video recording in Aperture."
+      },
+      {
+        "id": "audio_bt",
+        "name": "Audio, Haptics & Bluetooth",
+        "state": "working",
+        "category": "Audio / Earpiece / Dolby / SoundBooster",
+        "logProfile": "audio",
+        "summary": "Sound, haptics and Bluetooth worked on Dec 29.",
+        "retest": "Check earpiece volume steps, VoLTE call audio and Bluetooth call routing."
+      },
+      {
+        "id": "battery_charging",
+        "name": "Battery Life & Lock-Screen Charging Readout",
+        "state": "testing",
+        "category": "Battery / Charging Readout / Drain",
+        "logProfile": "battery",
+        "summary": "Microamp charging readout fix and CPU boost cleanup included.",
+        "retest": "Verify lock-screen mA / W readings on wired and wireless charging."
+      },
+      {
+        "id": "play_integrity",
+        "name": "Play Integrity & Hardware Attestation",
+        "state": "testing",
+        "category": "Play Integrity / Attestation / Banking",
+        "logProfile": "integrity",
+        "summary": "Private release keys and upstream Evolution X PIF/TrickyStore spoofing defaults restored on Jan 4. No verdict guaranteed on unlocked bootloaders.",
+        "retest": "Report Play Integrity verdict and banking app results."
+      },
+      {
+        "id": "root_ksu",
+        "name": "Optional Root (KernelSU Next / Magisk / Debloat)",
+        "state": "testing",
+        "category": "Root (Magisk / KernelSU Next / Debloat)",
+        "logProfile": "integrity",
+        "summary": "Optional SM-G998N KernelSU Next v3.4.2 BOOT ZIPs + debloat-module.zip (needs meta-overlayfs v1.3.1 first).",
+        "retest": "Report KernelSU Next Manager status or BOOT rollback results."
+      },
+      {
+        "id": "usb_otg",
+        "name": "USB, ADB & OTG Host Mode",
+        "state": "testing",
+        "category": "USB / OTG / ADB / MTP",
+        "logProfile": "usb",
+        "summary": "OTG host mode needs testing on both bundled 5.4 and optional 5.10 alpha (which adds the USB lock-state fix).",
+        "retest": "Test USB drives/adapters over OTG and state kernel version."
+      },
+      {
+        "id": "nfc_ese",
+        "name": "Korean NFC (SN100U) & Android Auto",
+        "state": "testing",
+        "category": "NFC / Secure Element / Payments",
+        "logProfile": "nfc",
+        "summary": "Uses Korean regional SN100U NFC firmware; NFC and Android Auto need phone testing.",
+        "retest": "Test NFC tags/transit cards and Android Auto projection."
+      },
+      {
+        "id": "updater_recovery",
+        "name": "Updater, Recovery & Optional UltraFox",
+        "state": "testing",
+        "category": "Updater / Recovery / UltraFox / Crash",
+        "logProfile": "crash",
+        "summary": "Stock EvoX Recovery and optional experimental SM-G998N UltraFox (OrangeFox) available.",
+        "retest": "Report recovery flashing, OTA updates or UltraFox issues."
+      }
+    ]
+  }
+}

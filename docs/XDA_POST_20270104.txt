@@ -1,0 +1,157 @@
+[CENTER][SIZE=6][B]Evolution X 12.5 | Android 17[/B][/SIZE]
+[SIZE=5]Samsung Galaxy S21 Ultra 5G (Exynos 2100)[/SIZE]
+[B]Unofficial • 4 January 2027 • Privately signed • GApps included[/B]
+
+[URL='https://evolutionx.appaiproxy.com/p3s']Global • SM-G998B / DS[/URL]  |  [URL='https://evolutionx.appaiproxy.com/p3sks']Korea • SM-G998N • Beta[/URL][/CENTER]
+
+[COLOR=red][B]This January 4 build hasn't been booted on a phone yet.[/B][/COLOR] It passed build-side checks only. January 3 booted cleanly on physical SM-G998B under Enforcing SELinux.
+
+[LIST]
+[*]SM-G998B and G998B/DS use [B]p3s[/B]. SM-G998N uses [B]p3sks[/B]. Both can report p3s in Android, so check Download Mode and [B]never mix files[/B]. No Snapdragon, S21, S21+ or S21 FE.
+[*][B]Coming from December:[/B] no OTA. The December Updater rejects the new signing key, so switch manually. A clean install is recommended; keeping data is untested.
+[*]Unlocking and formatting wipe the phone. Knox trips permanently. Don't relock. Keep stock firmware for your model.
+[/LIST]
+
+[SIZE=5][B]Downloads[/B][/SIZE]
+[B]Global • SM-G998B / DS[/B] (p3s) • BL [B]G998BXXSJHZC2[/B] • Modem [B]G998BXXSJHZA6[/B]
+[LIST]
+[*][URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270104-p3s/EvolutionX-17.0-20270104-p3s-12.5-Unofficial.zip'][B]ROM ZIP[/B][/URL] (2.87 GiB) • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270104-p3s/SHA256SUMS']SHA256SUMS[/URL] • [URL='https://evolutionx.appaiproxy.com/p3s']Download page[/URL]
+[*][URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270104-p3s/recovery-vbmeta-odin.tar']Odin TAR[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270104-p3s/recovery.img']recovery.img[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270104-p3s/vbmeta.img']vbmeta.img[/URL]
+[*][URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270104-p3s/boot.img']boot.img[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270104-p3s/vendor_boot.img']vendor_boot.img[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270104-p3s/dtbo.img']dtbo.img[/URL]
+[*]Optional UltraFox (OrangeFox, experimental): [URL='https://evolutionx.appaiproxy.com/p3s/ultrafox/UltraFox-EvoX-SM-G998B-experimental-7cd960ab9d40/UltraFox-EvoX-SM-G998B-experimental-7cd960ab9d40.tar']Odin TAR[/URL] • [URL='https://evolutionx.appaiproxy.com/p3s/ultrafox/UltraFox-EvoX-SM-G998B-experimental-7cd960ab9d40/UltraFox-EvoX-SM-G998B-experimental-7cd960ab9d40.img']recovery.img[/URL] • [URL='https://evolutionx.appaiproxy.com/p3s/ultrafox/UltraFox-EvoX-SM-G998B-experimental-7cd960ab9d40/SHA256SUMS']SHA256SUMS[/URL]
+[/LIST]
+[B]Korea • SM-G998N • Beta[/B] (p3sks) • BL [B]G998NKSSCHZA9[/B] • Modem [B]G998NKOSCHZA5[/B]
+[LIST]
+[*][URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270104-p3sks/EvolutionX-17.0-20270104-p3sks-12.5-Unofficial.zip'][B]ROM ZIP[/B][/URL] (2.87 GiB) • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270104-p3sks/SHA256SUMS']SHA256SUMS[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks']Download page[/URL]
+[*][URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270104-p3sks/recovery-vbmeta-odin.tar']Odin TAR[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270104-p3sks/recovery.img']recovery.img[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270104-p3sks/vbmeta.img']vbmeta.img[/URL]
+[*][URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270104-p3sks/boot.img']boot.img[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270104-p3sks/vendor_boot.img']vendor_boot.img[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270104-p3sks/dtbo.img']dtbo.img[/URL]
+[*]Optional UltraFox (OrangeFox, experimental): [URL='https://evolutionx.appaiproxy.com/p3sks/ultrafox/UltraFox-EvoX-SM-G998N-experimental-588400ef59a7/UltraFox-EvoX-SM-G998N-experimental-588400ef59a7.tar']Odin TAR[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks/ultrafox/UltraFox-EvoX-SM-G998N-experimental-588400ef59a7/UltraFox-EvoX-SM-G998N-experimental-588400ef59a7.img']recovery.img[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks/ultrafox/UltraFox-EvoX-SM-G998N-experimental-588400ef59a7/SHA256SUMS']SHA256SUMS[/URL]
+[/LIST]
+
+[CODE]bff6bec6cd92098ccb46a9d85e9988c78f2cfceb34056dcb9ed2e10a2c7ba389  EvolutionX-17.0-20270104-p3s-12.5-Unofficial.zip
+b0f9089be01f23237b9a238582e90e088a32bf50a588ac811f6e852b6b52b5b4  EvolutionX-17.0-20270104-p3sks-12.5-Unofficial.zip[/CODE]
+
+[SIZE=5][B]Install[/B][/SIZE]
+The ROM doesn't update the bootloader or modem, so match the versions above first.
+[LIST=1]
+[*]Download Mode: phone off, hold both volume buttons and connect USB.
+[*]Flash recovery + vbmeta from the same release. Odin: TAR in AP, Auto Reboot and Re-Partition off. Heimdall:
+[CODE]heimdall flash --RECOVERY recovery.img --VBMETA vbmeta.img --no-reboot[/CODE]
+[*]Boot straight to recovery: Volume Down + Power until black, then Volume Up + Power.
+[*]Factory reset → Format data/factory reset.
+[*]Apply update → Apply from ADB, then [ICODE]adb sideload <ROM ZIP>[/ICODE]. Stop on any model or firmware error.
+[/LIST]
+Recovery is stock Evolution X Recovery and doesn't check ZIP signatures, so compare SHA-256 before sideloading. Later releases on this channel arrive through System updates, where the Updater verifies them.
+If recovery prints [ICODE]Logical partition metadata has invalid geometry magic signature[/ICODE], it can try a backup copy of the partition header. Wait for the final install result. If recovery reports success and Android boots, there's no need to wipe again for that line alone. If installation fails, save the full recovery log before rebooting.
+[URL='https://github.com/akshaynexus/evolutionx-p3s/blob/main/docs/INSTALL.md']Full install and restore guide[/URL]
+
+[SIZE=5][B]Experimental Linux 5.10 alpha[/B][/SIZE]
+The ROM ships with FloppyKernel 5.4.305. This optional 5.10.276 port adds Android 17 USB, fingerprint, WPA3 Wi-Fi ([ICODE]SAE_OFFLOAD[/ICODE]) and SSP fixes ported from 5.4. [B]This updated 5.10 build hasn't been tested on a phone yet.[/B] An earlier test of FloppyKernel 2.0 (5.10) on the G998N fixed FHD+ but broke fingerprint and USB OTG, and the January 2 5.10 alpha lacked the WPA3 Wi-Fi driver fix.
+[LIST]
+[*]SM-G998B — [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270104-p3s/Alpha-FloppyKernel-5.10-SM-G998B-for-20270104.zip']5.10 kernel ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270104-p3s/Restore-Kernel-5.4-SM-G998B-20270104.zip']5.4 restore ZIP[/URL]
+[*]SM-G998N — [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270104-p3sks/Alpha-FloppyKernel-5.10-SM-G998N-for-20270104.zip']5.10 kernel ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270104-p3sks/Restore-Kernel-5.4-SM-G998N-20270104.zip']5.4 restore ZIP[/URL]
+[/LIST]
+Boot the January ROM on 5.4 first, then sideload the kernel ZIP from its recovery. Flash the restore ZIP before any update. It changes BOOT, vendor_boot, DTBO and vendor_dlkm, so restoring boot.img alone isn't enough. KernelSU is not included, so restore 5.4 before installing it. [URL='https://github.com/akshaynexus/evolutionx-p3s/blob/experimental/floppy-5.10/tools/floppy-510/README.md']Port details and source[/URL]
+
+[SIZE=5][B]Root[/B][/SIZE]
+Both builds ship unrooted. No root method has been tested on a phone. Use only one, and restore the original BOOT before any update.
+[B]KernelSU Next v3.4.2[/B] (built into the 5.4 kernel, replaces BOOT only). Sideload the install ZIP from the January recovery, then add the [URL='https://github.com/KernelSU-Next/KernelSU-Next/releases/tag/v3.4.2']v3.4.2 Manager[/URL].
+[LIST]
+[*]SM-G998B: [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270104-p3s/kernelsu-next/SM-G998B-20270104-KernelSU-Next.zip']install ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270104-p3s/kernelsu-next/SM-G998B-20270104-restore-boot.zip']restore ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270104-p3s/kernelsu-next/SHA256SUMS']SHA256SUMS[/URL] • [URL='https://evolutionx.appaiproxy.com/p3s#ksu-direct']Odin / raw images[/URL]
+[*]SM-G998N: [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270104-p3sks/kernelsu-next/SM-G998N-20270104-KernelSU-Next.zip']install ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270104-p3sks/kernelsu-next/SM-G998N-20270104-restore-boot.zip']restore ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270104-p3sks/kernelsu-next/SHA256SUMS']SHA256SUMS[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks#ksu-direct']Odin / raw images[/URL]
+[/LIST]
+[B]Removing system apps (KernelSU):[/B] install the [URL='https://github.com/KernelSU-Next/KernelSU-Next/blob/dev/website/docs/guide/metamodule.md']metamodule[/URL] [URL='https://github.com/KernelSU-Modules-Repo/meta-overlayfs/releases/tag/v1.3.1']meta-overlayfs v1.3.1[/URL] in the Manager and reboot first, then install [URL='https://evolutionx.appaiproxy.com/signed/p3s/v12.5-20270104-p3s/kernelsu-next/debloat-module.zip']debloat-module.zip (SM-G998B)[/URL] / [URL='https://evolutionx.appaiproxy.com/signed/p3sks/v12.5-20270104-p3sks/kernelsu-next/debloat-module.zip']debloat-module.zip (SM-G998N)[/URL]. [URL='https://github.com/akshaynexus/evolutionx-p3s/blob/main/docs/KERNELSU.md#modules-and-removing-system-apps']Steps[/URL] • Without root: [ICODE]adb shell pm uninstall -k --user 0 <package>[/ICODE].
+[B]Magisk:[/B] patch the boot.img from your release with [URL='https://github.com/topjohnwu/Magisk/releases']Magisk[/URL] on your own phone. Flash it to BOOT with Heimdall, or tar it as boot.img for Odin AP.
+[URL='https://github.com/akshaynexus/evolutionx-p3s/blob/main/docs/KERNELSU.md']KernelSU guide[/URL] • [URL='https://github.com/akshaynexus/evolutionx-p3s/blob/main/docs/INSTALL.md#optional-root']Magisk guide[/URL]. Match the exact build date: December files for December 29, earlier dated folders stay online directly under [ICODE]signed/<device>/v12.5-YYYYMMDD-<device>/[/ICODE], and January 4 files match January 4.
+
+[SIZE=5][B]December 29 archive (public test keys)[/B][/SIZE]
+[SPOILER="ROM, KernelSU Next and 5.10 downloads"]
+[B]Global • SM-G998B / DS[/B]
+[LIST]
+[*]ROM: [URL='https://evolutionx.appaiproxy.com/archive/p3s']archive page[/URL] • [URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/EvolutionX-17.0-20261229-p3s-12.5-Unofficial.zip']ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/SHA256SUMS']SHA256SUMS[/URL] • [URL='https://sourceforge.net/projects/evolutionx-p3s/files/p3s/v12.5-20261229-p3s/']SourceForge[/URL]
+[*]KernelSU Next: [URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/kernelsu-next/SM-G998B-20261229-KernelSU-Next.zip']install ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/kernelsu-next/SM-G998B-20261229-restore-boot.zip']restore ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261229-p3s/kernelsu-next/SHA256SUMS']SHA256SUMS[/URL] • [URL='https://evolutionx.appaiproxy.com/archive/p3s#ksu-direct']Odin / raw images[/URL]
+[*]5.10 kernel only: [URL='https://evolutionx.appaiproxy.com/p3s/experimental/20261231/Experimental-FloppyKernel-5.10-SM-G998B-for-20261229.zip']kernel ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/p3s/experimental/20261231/Restore-Kernel-5.4-SM-G998B-20261229.zip']restore ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/p3s/experimental/20261231/SHA256SUMS']SHA256SUMS[/URL]
+[*]5.10 full ROM: [URL='https://evolutionx.appaiproxy.com/p3s/v12.5-20261231-p3s/EvolutionX-17.0-20261231-p3s-12.5-Unofficial.zip']20261231 ZIP[/URL]
+[/LIST]
+[B]Korea • SM-G998N • Beta[/B]
+[LIST]
+[*]ROM: [URL='https://evolutionx.appaiproxy.com/archive/p3sks']archive page[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/EvolutionX-17.0-20261229-p3sks-12.5-Unofficial.zip']ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/SHA256SUMS']SHA256SUMS[/URL] • [URL='https://sourceforge.net/projects/evolutionx-p3s/files/p3sks/v12.5-20261229-p3sks/']SourceForge[/URL]
+[*]KernelSU Next: [URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SM-G998N-20261229-KernelSU-Next.zip']install ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SM-G998N-20261229-restore-boot.zip']restore ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261229-p3sks/kernelsu-next/SHA256SUMS']SHA256SUMS[/URL] • [URL='https://evolutionx.appaiproxy.com/archive/p3sks#ksu-direct']Odin / raw images[/URL]
+[*]5.10 kernel only: [URL='https://evolutionx.appaiproxy.com/p3sks/experimental/20261230/Experimental-FloppyKernel-5.10-SM-G998N-for-20261229.zip']kernel ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks/experimental/20261230/Restore-Kernel-5.4-SM-G998N-20261229.zip']restore ZIP[/URL] • [URL='https://evolutionx.appaiproxy.com/p3sks/experimental/20261230/SHA256SUMS']SHA256SUMS[/URL]
+[*]5.10 full ROM: [URL='https://evolutionx.appaiproxy.com/p3sks/v12.5-20261230-p3sks/EvolutionX-17.0-20261230-p3sks-12.5-Unofficial.zip']20261230 ZIP[/URL]
+[/LIST]
+
+KernelSU and 5.10 need the unmodified December 29 ROM. Don't combine them. The 5.10 files are experimental and untested; the kernel-only ZIP lacks one fingerprint permission rule that the full ROM has.
+Global users on December 24 or 26: sideload the December 29 ZIP once without formatting. December 28 can use System updates.
+[/SPOILER]
+
+[SIZE=5][B]Changes[/B][/SIZE]
+[B]January 4[/B]
+[LIST]
+[*]Restored upstream Evolution X Play Integrity spoofing defaults (dropped local keystore ID-error patches and [ICODE]ro.evolution.spoof.{pif,trickystore}=false[/ICODE] device opt-outs) so upstream PIF and TrickyStore fallback work as intended (no permanent verdict guarantee on an unlocked bootloader)
+[*]Matching KernelSU Next v3.4.2 + [ICODE]debloat-module.zip[/ICODE] and optional 5.10 alpha / 5.4 restore ZIPs rebuilt for January 4
+[/LIST]
+[B]January 3[/B]
+[LIST]
+[*]VoLTE and Wi-Fi calling moved to LineageOS's ImsStack, with two fixes to Samsung's radio library (needs testing)
+[*]WPA3 hotspot support; 5 GHz hotspot on channel 149 (needs testing)
+[*]Optional Linux 5.10 alpha: ported Broadcom WPA3 ([ICODE]SAE_OFFLOAD[/ICODE]) and Exynos SSP fixes from 5.4 (needs testing)
+[*]Optional KernelSU module to remove system apps
+[/LIST]
+[B]January 2[/B]
+[LIST]
+[*]Private release keys, to help avoid Play Integrity device integrity failures (no guarantee this fully fixes them)
+[*]KernelSU Next ZIPs for the privately signed builds
+[*]Fix for the broken screen when switching to FHD+ (needs testing)
+[*]Fingerprint permissions applied even if the 5.10 driver starts late
+[/LIST]
+[SPOILER="December 29"]
+Light sensor calibration, eight earpiece volume steps, charging readout units, WPA3 hotspot authentication, data modem switch loop with no SIM, CPU boosts, camera shortcuts, Android Auto USB switching, Samsung identity defaults, recovery model checks, resumable Updater downloads and the first Korean build.
+[/SPOILER]
+
+[SIZE=5][B]What works and what doesn't[/B][/SIZE]
+[B]Working (confirmed on earlier builds):[/B]
+[LIST]
+[*][B]Global (SM-G998B / DS):[/B] 4G/5G, Wi-Fi, joining another phone's hotspot (WPA2, WPA2/WPA3, WPA3 on 5 GHz), hotspot sharing (2.4 GHz WPA2), auto-brightness, earpiece call audio, Bluetooth, AOD, ultrasonic fingerprint (lock screen and AOD), S Pen, haptics, speakers, Dolby Atmos and all camera lenses. January 3 booted cleanly on physical SM-G998B under Enforcing SELinux; January 2 also booted on G998B with the 5.10 alpha.
+[*][B]Korea (SM-G998N, Dec 29):[/B] clean boot via TWRP, fingerprint setup, camera without crashes, mobile data, Wi-Fi, Bluetooth, hotspot, sound and haptics at WQHD+. Thanks [URL='https://xdaforums.com/posts/90884843/']Isaac 1[/URL].
+[/LIST]
+[B]Changed on January 4 (needs testing):[/B]
+[LIST]
+[*][B]Play Integrity:[/B] restored upstream Evolution X spoofing / TrickyStore fallback defaults (no guarantee on an unlocked bootloader).
+[/LIST]
+[B]Changed on January 3 (needs testing):[/B]
+[LIST]
+[*][B]VoLTE & Wi-Fi calling:[/B] switched to LineageOS ImsStack + Samsung radio fixes (was failing to connect on Dec 29 / Jan 2). Also retest ordinary calls, SMS and mobile data.
+[*][B]Hotspot broadcasting:[/B] added WPA3 and 5 GHz channel 149 (previously only 2.4 GHz WPA2-Personal worked).
+[*][B]Optional 5.10 alpha:[/B] ported Broadcom WPA3 ([ICODE]SAE_OFFLOAD[/ICODE]) and Exynos SSP fixes from 5.4; FHD+ resolution switching also changed on Jan 2.
+[*][B]Root:[/B] KernelSU Next v3.4.2 ZIPs + [ICODE]debloat-module.zip[/ICODE] (requires [ICODE]meta-overlayfs[/ICODE] first).
+[/LIST]
+[B]Known limits, open reports & untested:[/B]
+[LIST]
+[*][B]Not working / expected limits:[/B] 108 MP full-resolution camera mode is unavailable; Play Integrity passes [B]BASIC only[/B] on an unlocked bootloader (no guarantee for banking apps).
+[*][B]Open report (Jan 2 5.10 alpha, G998B):[/B] brief screen flashes and stutter reported on 5.10; comparison against 5.4 is pending.
+[*][B]Retest / untested:[/B] Wi-Fi calling, NFC, Android Auto car display, Google app / launcher battery drain, charging readout.
+[/LIST]
+
+[SIZE=5][B]Bug reports[/B][/SIZE]
+Include model, firmware, build date, kernel (5.4 or 5.10), root/modules, install method and steps to reproduce. For calls add carrier and audio route. Remove personal details from logs.
+
+[SIZE=5][B]Build details and sources[/B][/SIZE]
+Maintainer [URL='https://github.com/akshaynexus']akshaynexus[/URL] • Security patch 1 December 2026 • SELinux enforcing configuration
+[LIST]
+[*][URL='https://github.com/Evolution-X/manifest/tree/cnb']Evolution X (cnb)[/URL]
+[*][URL='https://github.com/EvolutionXS21UE/kernel_samsung_universal2100/tree/3203d47eb2ff140d9e1ed2859c48bd86efcbba4e']5.4 kernel[/URL] • [URL='https://github.com/EvolutionXS21UE/device_samsung_p3s/tree/463884cbc7b5ca6be252b7bb0b85060ad62142ce']p3s tree[/URL] • [URL='https://github.com/EvolutionXS21UE/device_samsung_universal2100-common/tree/3316a59c442e4ecc91b4935b0718df6bff399b5f']common tree[/URL]
+[*][URL='https://github.com/EvolutionXS21UE/hardware_samsung/tree/abd9d2ad51489f17ac8c8dbce6dd70cbd00df938']Samsung hardware[/URL] • [URL='https://github.com/EvolutionXS21UE/hardware_samsung_slsi-linaro_exynos/tree/ea2a09285df7c9a13f718abaaa32c6abb37e1a60']Exynos hardware[/URL] • [URL='https://github.com/EvolutionXS21UE/device_samsung_slsi_sepolicy/tree/4c196749f0dd32110ed2fd001a8c6e604f4178d9']SLSI sepolicy[/URL]
+[*][URL='https://github.com/akshaynexus/evolutionx-p3s']Build scripts, patches and docs[/URL]
+[/LIST]
+
+[SIZE=5][B]Credits[/B][/SIZE]
+Special thanks to [B][USER=12869735]@jonte1809[/USER][/B] for [URL='https://github.com/jonte1809/lineage24-p3s']LineageOS 24.0 for the S21 Ultra[/URL], which made the Android 17 port much easier.
+[LIST]
+[*][URL='https://github.com/Evolution-X']Evolution X[/URL] and [URL='https://github.com/LineageOS']LineageOS[/URL] teams
+[*][URL='https://github.com/sino-Git379/android_device_samsung_p3s']sino-Git379[/URL] (p3s tree) and [URL='https://github.com/exy2100']exy2100[/URL] (common and vendor trees)
+[*][URL='https://github.com/salvogiangri/UN1CA/commit/653461ec0129b2c60e3933e119d9e6542efe4a80']UN1CA contributors[/URL] (Korean support)
+[*][URL='https://github.com/FlopKernel-Series/flop_exynos2100_kernel']FlopKernel-Series[/URL] (FloppyKernel) and [URL='https://github.com/krazey/ims']krazey[/URL] (IMS)
+[*][URL='https://github.com/Macktherealonereally/galaxy-s21-exynos-lineageos-fixes']Macktherealonereally[/URL]: S21 VoLTE, radio wrapper and WPA3 hotspot work
+[*][URL='https://github.com/exy2100/android_hardware_samsung_slsi-linaro_exynos/commit/92e2a5380c42e68f0bd9dfba613ef7c504b8afd1']mst8981[/URL] and [URL='https://github.com/exy2100/android_device_samsung_slsi_sepolicy/commit/776eaec37c8306245d3543704159ab8f2776f6ef']Atakan[/URL] (Exynos and fingerprint fixes)
+[/LIST]

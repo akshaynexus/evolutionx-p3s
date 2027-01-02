@@ -2,19 +2,18 @@ import { downloadPage, MODELS, releaseDate, SOURCEFORGE } from "./downloads.mjs"
 import experimental from "./experimental.json" with { type: "json" };
 import kernels from "./kernelsu.json" with { type: "json" };
 import signed from "./signed.json" with { type: "json" };
-import signedArchive from "./signed-archive.json" with { type: "json" };
 import signedKernels from "./kernelsu-signed.json" with { type: "json" };
 import ultrafox from "./ultrafox.json" with { type: "json" };
+import deviceStatus from "./status.json" with { type: "json" };
 import { count, countFile, statistics } from "./statistics.mjs";
+import { handleAdminLogGet, handleAdminReports, handlePasteGet, handlePastePost, handleReportPost } from "./reports.mjs";
 
-// Optional BOOT/recovery files and retained previous signed releases are
-// explicitly pinned. They never enter either OTA API.
+// Optional BOOT/recovery files are explicitly pinned. They never enter either OTA API.
 const optional = new Map([
   ...Object.values(kernels),
   ...Object.values(signedKernels),
   ...Object.values(experimental),
   ...Object.values(ultrafox),
-  ...signedArchive,
 ].flatMap(({ folder, files }) => Object.entries(files).map(([name, sha]) => [folder + "/" + name, sha])));
 
 // Experimental ROM ZIPs must keep the name the installed Updater accepts.
@@ -25,6 +24,7 @@ const saved = new Map(Object.values(experimental)
 // Only explicitly named release files can be read from the private bucket.
 const ZIP = /^(p3s|p3sks)\/v12\.5-(\d{8})-\1\/EvolutionX-17\.0-\2-\1-12\.5-Unofficial\.zip$/;
 const RELEASE_FILE = /^(p3s|p3sks)\/v12\.5-\d{8}-\1\/(?:SHA256SUMS|\1\.json|recovery-vbmeta-odin\.tar|(?:boot|dtbo|recovery|vbmeta|vendor_boot)\.img)$/;
+const SIGNED_FILE = /^signed\/(p3s|p3sks)\/v12\.5-(\d{8})-\1\/(?:EvolutionX-17\.0-\2-\1-12\.5-Unofficial\.zip|SHA256SUMS|\1\.json|recovery-vbmeta-odin\.tar|(?:boot|dtbo|recovery|vbmeta|vendor_boot)\.img|(?:Alpha-FloppyKernel-5\.10-for-|Alpha-FloppyKernel-5\.10-|Restore-Kernel-5\.4-)(SM-G998[BN])-(?:for-)?\2\.zip|kernelsu-next\/(?:README\.txt|SHA256SUMS|debloat-module\.zip|(SM-G998[BN])-\2-(?:KernelSU-Next(?:-boot\.(?:tar|img)|\.zip)|restore-boot\.(?:tar|zip))))$/;
 const LEGACY = "v12.5-20261226-p3s/EvolutionX-17.0-20261226-p3s-12.5-Unofficial.zip";
 const ORIGIN = "https://evolutionx.appaiproxy.com/";
 const BLOCK = 8 * 1024 * 1024; // ParallelDownloadClient.BLOCK
@@ -151,19 +151,50 @@ async function download(request, bucket, ctx, key, digest) {
 export function createWorker(catalog) {
   const signedChannel = signedReleases(catalog);
   const pins = new Map(optional);
-  for (const { objects } of signedChannel.values()) {
+  const activePrefixes = new Set();
+  for (const [variant, { ota, objects }] of signedChannel) {
+    activePrefixes.add(`signed/${variant}/v12.5-${ota.filename.split("-")[2]}-${variant}/`);
     for (const [key, digest] of objects) pins.set(key, digest);
   }
+  function isDirectSignedFile(key) {
+    const match = SIGNED_FILE.exec(key);
+    if (!match) return false;
+    const [, variant, day, modelA, modelB] = match;
+    if (!signedChannel.has(variant)) return false;
+    const model = modelA || modelB;
+    if (model && model !== MODELS[variant].model) return false;
+    // Active release files must match their pinned SHA-256 in pins; earlier dated
+    // folders under signed/{device}/v12.5-YYYYMMDD-{device}/ serve directly from R2.
+    return !activePrefixes.has(`signed/${variant}/v12.5-${day}-${variant}/`);
+  }
   async function fetch(request, env, ctx) {
-    const key = new URL(request.url).pathname.slice(1);
+    const url = new URL(request.url);
+    const key = url.pathname.slice(1);
     if (key === "api/statistics") return statistics(request, env);
+    if (key === "api/reports") return handleReportPost(request, env);
+    if (key === "api/admin/reports") return handleAdminReports(request, env);
+    if (key.startsWith("api/admin/logs/")) return handleAdminLogGet(request, env, key.slice("api/admin/logs/".length));
+    if (key === "paste/documents") return handlePastePost(request, env);
+    if (key.startsWith("paste/")) return handlePasteGet(request, env, key.slice("paste/".length));
     if (!["GET", "HEAD"].includes(request.method)) {
       return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     }
-    if (key === LEGACY || ZIP.test(key) || RELEASE_FILE.test(key) || pins.has(key)) {
+    if (key === LEGACY || ZIP.test(key) || RELEASE_FILE.test(key) || pins.has(key) || isDirectSignedFile(key)) {
       const response = await download(request, env.ROM, ctx, key, pins.get(key));
       if (request.method === "GET") countFile(env, ctx, key, response);
       return response;
+    }
+    const statusVariant = Object.keys(MODELS).find(v => key === "signed/status/" + v + ".json");
+    if (statusVariant) {
+      const payload = deviceStatus[statusVariant];
+      if (!payload) return new Response(null, { status: 404 });
+      return new Response(request.method === "HEAD" ? null : JSON.stringify(payload), {
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
     }
     // Opt-in feed for 5.10 testers. It ships with the Worker and never reads or
     // writes builds/, so installed phones keep seeing only the stable channel.

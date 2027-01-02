@@ -6,7 +6,7 @@ Reproducible manifests, forward-ported Android 17 / Evolution X patches, curated
 
 > **Repository boundary:** This repository contains **only** manifests, patches, open-source configs/HAL shims, scripts, and documentation. **No proprietary Samsung blobs, stock FUS firmware, ROM ZIPs, images, `out/` trees, or signing keys are ever committed.**
 
-## Latest downloads · January 3, 2027
+## Latest downloads · January 4, 2027
 
 | Download Mode model | Signed ROM, recovery, vbmeta and install guide |
 | --- | --- |
@@ -15,7 +15,7 @@ Reproducible manifests, forward-ported Android 17 / Evolution X patches, curated
 
 The December builds used publicly available Android test keys. Their Updater cannot verify the new signing key and stays on its existing channel. A migration that preserves data has yet to be tested. We recommend a clean install of the privately signed release. **A clean install erases phone data.** Back up files and authenticator codes off the phone before starting.
 
-Follow the [key migration guide](docs/INSTALL.md#switch-to-the-privately-signed-build). The signed Updater checks a separate feed for future releases. The ROM ships on Linux 5.4.305 and includes LineageOS `ImsStack` VoLTE with Samsung radio library fixes, WPA3 / 5 GHz channel 149 hotspot support, the FHD+ display change, and late fingerprint device permissions. Optional [KernelSU Next](docs/KERNELSU.md#private-key-builds) (with `debloat-module.zip` for removing system apps) and the Linux 5.10 alpha (updated with Broadcom WPA3 `SAE_OFFLOAD` and Exynos SSP fixes ported from 5.4), each with a restore ZIP, are on each model’s page. Previous January 2 restore links stay reachable. Evolution X Recovery installs ZIPs without a signature check, as upstream does. The Updater still verifies over-the-air updates. **Both January 3 models still need phone testing.**
+Follow the [key migration guide](docs/INSTALL.md#switch-to-the-privately-signed-build). The signed Updater checks a separate feed for future releases. The January 4 build restores upstream Evolution X Play Integrity spoofing defaults (dropping the local keystore ID-error patches and `ro.evolution.spoof.{pif,trickystore}=false` device opt-outs) on top of the January 3 Linux 5.4.305 base (LineageOS `ImsStack` VoLTE with Samsung radio library fixes, WPA3 / 5 GHz channel 149 hotspot support, FHD+ display fix, and late fingerprint device permissions). Optional [KernelSU Next](docs/KERNELSU.md#private-key-builds) (with `debloat-module.zip` for removing system apps), optional [UltraFox (OrangeFox) recovery](docs/ULTRAFOX.md), and the Linux 5.10 alpha (with Broadcom WPA3 `SAE_OFFLOAD` and Exynos SSP fixes ported from 5.4), each with a restore ZIP, are on each model’s page. Earlier dated signed folders stay directly reachable under `signed/<device>/v12.5-YYYYMMDD-<device>/`. Evolution X Recovery installs ZIPs without a signature check, as upstream does; the Updater still verifies over-the-air updates. **January 3 booted cleanly on physical SM-G998B under Enforcing SELinux; January 4 phone testing is pending on both models.**
 
 ## Select the Android 17 release
 

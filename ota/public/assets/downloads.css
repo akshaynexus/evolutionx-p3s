@@ -847,3 +847,38 @@ footer a { text-decoration: none }
   .primary, .options a, .switch input:checked + span { border: 2px solid ButtonText }
   .options [aria-current], .switch input:checked + span { outline: 3px solid Highlight; outline-offset: -4px }
 }
+
+/* Maintainer issue report list in #statistics. */
+.stats-reports { margin-top: 16px }
+.stats-reports .heading span { font-size: .86rem; color: var(--muted) }
+.stats-reports > p { color: var(--muted); margin-top: 12px }
+.report-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px }
+.report-item { background: var(--soft); border-radius: 18px; padding: 0 16px }
+.report-item summary { min-height: 54px; padding: 10px 0; font-size: .94rem }
+.report-item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; flex: 1; min-width: 0 }
+.report-item-head small { width: 100%; font-size: .8rem; font-weight: 450; color: var(--muted) }
+.report-badge { font-size: .74rem; font-weight: 680; text-transform: uppercase; letter-spacing: .06em; padding: 2px 9px; border-radius: 99px }
+.report-badge.open { background: var(--alert); color: var(--on-alert) }
+.report-badge.resolved { background: var(--positive); color: var(--on-positive) }
+.report-body { padding-bottom: 16px }
+.report-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; font-size: .85rem }
+.report-meta dt { color: var(--muted); font-size: .76rem; text-transform: uppercase; letter-spacing: .06em }
+.report-meta dd { margin-top: 2px; overflow-wrap: anywhere; font-weight: 560 }
+.report-details {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+  font-size: .9rem;
+  line-height: 1.48;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 0 0 12px;
+}
+.report-item-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+.report-toggle { background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; font-size: .86rem; font-weight: 600 }
+.report-toggle:hover { background: var(--tint); color: var(--link) }
+@media (max-width: 650px) {
+  .report-meta { grid-template-columns: 100% }
+}

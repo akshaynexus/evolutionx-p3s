@@ -13,16 +13,43 @@ w="${SIGNED_WORK:-$HOME/evox-signed}"
 mkdir -p "$w/tmp"
 export EVO_VARIANT="$variant" EVO_BRANCH=cnb EVO_ROOT="${EVO_ROOT:-$HOME/builds/evox-cnb}"
 export EVOX_IN_MEM_SCOPE=1 JOBS="${JOBS:-2}" TMPDIR="$w/tmp" AKCODE_PROGRESS_DEBUG=1
-export GOMEMLIMIT=17GiB GOGC=35 GOMAXPROCS="$JOBS"
+export GOMEMLIMIT="${SOONG_GOMEMLIMIT:-17GiB}" GOGC="${SOONG_GOGC:-35}" GOMAXPROCS="$JOBS"
 # Blueprint sets its own concurrency from NumCPU, independent of Ninja's -j.
-cpus="$(python3 -B -c 'import os; print(",".join(map(str,sorted(os.sched_getaffinity(0))[:8])))')"
+# Spread selected CPUs round-robin across NUMA nodes so Soong does not exhaust
+# one node's memory while another node still has gigabytes free.
+soong_cpus="${SOONG_CPUS:-8}"
+cpus="$(python3 -B -c '
+import glob, os, sys
+allowed = sorted(os.sched_getaffinity(0))
+limit = int(sys.argv[1])
+nodes = []
+for path in sorted(glob.glob("/sys/devices/system/node/node*/cpulist")):
+    group = []
+    for part in open(path).read().strip().split(","):
+        if not part: continue
+        lo, _, hi = part.partition("-")
+        group.extend(c for c in range(int(lo), int(hi or lo) + 1) if c in allowed)
+    if group: nodes.append(group)
+picked = []
+while len(picked) < limit and any(nodes):
+    for g in nodes:
+        if g and len(picked) < limit:
+            picked.append(g.pop(0))
+print(",".join(map(str, picked or allowed[:limit])))
+' "$soong_cpus")"
+numa=()
+if command -v numactl >/dev/null && [[ $(ls -d /sys/devices/system/node/node[0-9]* 2>/dev/null | wc -l) -gt 1 ]]; then
+    numa=(numactl --interleave=all)
+fi
 # Soong analysis alone can exceed the memory cap. Its bootstrap drops the
 # environment, so hand the Go heap limits to it through a private soong.go.
 soong="$EVO_ROOT/build/soong/ui/build/soong.go"
 grep -Fq 'invocationEnv := make(map[string]string)' "$soong"
-sed '/invocationEnv := make(map\[string\]string)/a\
-\tinvocationEnv["GOMEMLIMIT"] = "18GiB"\
-\tinvocationEnv["GOGC"] = "25"' "$soong" >"$w/soong.go.new"
+soong_mem="${SOONG_GOMEMLIMIT:-18GiB}"
+soong_gc="${SOONG_GOGC:-25}"
+sed "/invocationEnv := make(map\[string\]string)/a\\
+\\tinvocationEnv[\"GOMEMLIMIT\"] = \"$soong_mem\"\\
+\\tinvocationEnv[\"GOGC\"] = \"$soong_gc\"" "$soong" >"$w/soong.go.new"
 grep -Fq 'invocationEnv["GOMEMLIMIT"]' "$w/soong.go.new"
 # Keep the mtime stable so a retry does not rebuild the graph for it.
 cmp -s "$w/soong.go.new" "$w/soong.go" || mv "$w/soong.go.new" "$w/soong.go"
@@ -60,7 +87,7 @@ systemd-run --user --collect --quiet --unit="$unit" --working-directory="$repo" 
     --property="MemorySwapMax=${SIGNING_SWAP_MAX:-2G}" \
     --property=OOMScoreAdjust=1000 --property="StandardOutput=append:$log" \
     --property=StandardError=inherit "${args[@]}" \
-    /usr/bin/taskset -c "$cpus" /usr/bin/bash -c '
+    /usr/bin/taskset -c "$cpus" "${numa[@]}" /usr/bin/bash -c '
         rc=0
         bwrap --die-with-parent --bind / / --dev-bind /dev /dev "${@:3}" -- bash "$1" target-files || rc=$?
         echo "$rc" >"$2"

@@ -4,7 +4,6 @@ import { createWorker } from "../ota/worker.mjs";
 import { MODELS } from "../ota/downloads.mjs";
 import { countFile } from "../ota/statistics.mjs";
 import signed from "../ota/signed.json" with { type: "json" };
-import signedArchive from "../ota/signed-archive.json" with { type: "json" };
 import kernels from "../ota/kernelsu-signed.json" with { type: "json" };
 import ultrafox from "../ota/ultrafox.json" with { type: "json" };
 
@@ -176,26 +175,21 @@ for (const variant of Object.keys(MODELS)) {
   });
 }
 
-test("retained previous signed releases stay pinned without entering OTA feeds", async () => {
-  assert.ok(signedArchive.length >= 4);
-  const current = new Set([
-    ...Object.values(signed).flatMap(({ ota, files }) => {
-      const prefix = new URL(".", ota.download).pathname.slice(1);
-      return Object.keys(files).map(name => prefix + name);
-    }),
-    ...Object.values(kernels).flatMap(({ folder, files }) =>
-      Object.keys(files).map(name => `${folder}/${name}`)),
-  ]);
-  for (const { folder, files } of signedArchive) {
-    assert.match(folder, /^signed\/(?:p3s|p3sks)\/v12\.5-\d{8}-(?:p3s|p3sks)(?:\/kernelsu-next)?$/);
-    for (const [name, digest] of Object.entries(files)) {
-      const key = `${folder}/${name}`;
-      assert.match(digest, /^[0-9a-f]{64}$/, key);
-      assert.ok(!current.has(key), `archive entry overlaps current release: ${key}`);
-      assert.equal((await setup(signed, digest).fetch(key, { method: "HEAD" })).status, 200, key);
-      assert.equal((await setup(signed, "ff".repeat(32)).fetch(key, { method: "HEAD" })).status, 404, key);
-    }
+test("earlier dated signed folders stay directly reachable by device path without entering OTA feeds", async () => {
+  const { fetch } = setup(signed);
+  for (const path of [
+    "signed/p3s/v12.5-20270102-p3s/EvolutionX-17.0-20270102-p3s-12.5-Unofficial.zip",
+    "signed/p3s/v12.5-20270103-p3s/Restore-Kernel-5.4-SM-G998B-20270103.zip",
+    "signed/p3s/v12.5-20270103-p3s/kernelsu-next/SM-G998B-20270103-restore-boot.zip",
+    "signed/p3sks/v12.5-20270103-p3sks/EvolutionX-17.0-20270103-p3sks-12.5-Unofficial.zip",
+    "signed/p3sks/v12.5-20270103-p3sks/Alpha-FloppyKernel-5.10-SM-G998N-for-20270103.zip",
+    "signed/p3sks/v12.5-20270103-p3sks/kernelsu-next/debloat-module.zip",
+  ]) {
+    assert.equal((await fetch(path, { method: "HEAD" })).status, 200, path);
   }
+  // Cross-model filenames and unknown files are still rejected.
+  assert.equal((await fetch("signed/p3s/v12.5-20270103-p3s/Restore-Kernel-5.4-SM-G998N-20270103.zip", { method: "HEAD" })).status, 404);
+  assert.equal((await fetch("signed/p3s/v12.5-20270103-p3s/random.zip", { method: "HEAD" })).status, 404);
 });
 
 test("optional UltraFox recovery files are model-specific and pinned without entering OTA feeds", async () => {
