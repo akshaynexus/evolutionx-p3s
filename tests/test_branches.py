@@ -353,7 +353,8 @@ cc_prebuilt_library_shared {
                          "telephony-voip-mode", "hostapd-bcmdhd-sae",
                          "pasty-url-cnb", "evolver-about-p3s",
                          "settings-maintainer-p3s", "updater-report-issue-cnb",
-                         "hardware-samsung-fod-native-rect", "p3s-display-density-mapping"):
+                         "hardware-samsung-fod-native-rect", "p3s-display-density-mapping",
+                         "settings-screen-resolution-tiers"):
                 self.assertEqual(name in calls.read_text(), branch == "cnb")
 
 

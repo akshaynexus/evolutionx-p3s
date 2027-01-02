@@ -42,6 +42,13 @@ class ExynosFixesTest(unittest.TestCase):
         for (w, _), dpi in rows.items():
             self.assertEqual(round(w * 160 / dpi), 411)
 
+    def test_settings_screen_resolution_patch_exposes_all_three_tiers(self):
+        patch = (ROOT / "project-patches/settings-screen-resolution-tiers.patch").read_text()
+        self.assertIn("fun Context.getAllSortedResolutionList()", patch)
+        for label in ('"HD+"', '"FHD+"', '"WQHD+"'):
+            self.assertIn(label, patch)
+        self.assertIn("mSortedResolutions.size() > 2", patch)
+
     def test_510_seamless_modeset_excludes_vscan_from_mres_and_keeps_pelt_16ms(self):
         patch_path = ROOT / "tools/floppy-510/kernel.patch"
         if not patch_path.exists():
