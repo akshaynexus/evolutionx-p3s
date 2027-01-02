@@ -18,7 +18,8 @@ source "$root/scripts/ak-progress.sh"
 evox_ak_build "KernelSU Next · SM-G998B + SM-G998N · cnb host test" bash "$here/check.sh" "$@"
 tree="$(realpath -e "${EVO_ROOT:?Set EVO_ROOT to the synced cnb source}")"
 src="$tree/kernel/samsung/universal2100"
-pin=3203d47eb2ff140d9e1ed2859c48bd86efcbba4e
+pin=c68cbe9c3fa4063340a2292309f7abaeeeadbeaa
+vermagic="${KSU_VERMAGIC:-3203d47eb2ff}"
 tools="$tree/prebuilts/kernel-build-tools/linux-x86"
 sysroot="$tree/prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8/sysroot"
 clang="$tree/prebuilts/clang/host/linux-x86/clang-r596125/bin"
@@ -41,10 +42,12 @@ export KBUILD_BUILD_TIMESTAMP="$(git -C "$src" log -1 --format=%cD "$pin")"
 unset LOCALVERSION BRANCH KMI_GENERATION
 # The vendored Kbuild can edit its source tree. Isolate it as well as O=.
 git -C "$src" archive "$pin" | tar -xf - -C "$work/src"
-# Upgrade vendored drivers/kernelsu to official KernelSU Next v3.5.0-legacy (UAPI 7).
-patch -d "$work/src" -p1 -s < "$here/ksu-next-v3.5.0-legacy.patch"
+# Already merged into c68cbe9c3; apply only when targeting an older kernel pin.
+if ! grep -q 'KSU_VERSION_TAG_FALLBACK := v3.5.0-legacy' "$work/src/drivers/kernelsu/kernel/Kbuild"; then
+    patch -d "$work/src" -p1 -s < "$here/ksu-next-v3.5.0-legacy.patch"
+fi
 # git archive omits the SCM metadata used in the release's module vermagic.
-printf '%s\n' "-g${pin:0:12}" > "$work/src/.scmversion"
+printf '%s\n' "-g${vermagic:0:12}" > "$work/src/.scmversion"
 source_digest() (
     cd "$work/src"
     find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum
@@ -85,7 +88,7 @@ if [[ $mode != driver ]]; then
     test -s arch/arm64/boot/Image
     echo "=== Verifying private kernel ==="
     grep -Eq 'kernelsu_init|ksu_handle_execve|ksu_is_manager' System.map
-    grep -Fxq "5.4.305-Floppy-V--g${pin:0:12}" include/config/kernel.release
+    grep -Fxq "5.4.305-Floppy-V--g${vermagic:0:12}" include/config/kernel.release
     test "$(find . -name '*.ko' -type f | wc -l)" -eq 284
     echo "e005857f12e5fb325aeb8806a59715d611434d5701c299b93eb065093f1129cc  Module.symvers" | sha256sum -c -
 fi

@@ -1,0 +1,28 @@
+diff --git a/configs/display/displayconfig.xml b/configs/display/displayconfig.xml
+index 02a32a8..39eb499 100644
+--- a/configs/display/displayconfig.xml
++++ b/configs/display/displayconfig.xml
+@@ -1,6 +1,23 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <displayConfiguration>
+     <name>s6e3had</name>
++    <densityMapping>
++        <density>
++            <height>1600</height>
++            <width>720</width>
++            <density>280</density>
++        </density>
++        <density>
++            <height>2400</height>
++            <width>1080</width>
++            <density>420</density>
++        </density>
++        <density>
++            <height>3200</height>
++            <width>1440</width>
++            <density>560</density>
++        </density>
++    </densityMapping>
+     <!-- Sampled from the kernel's unbound3_a3_s0_lum_tbl. The Exynos
+          composer scales [0, 1] to panel steps [0, 561]. Step 255 is
+          the last normal step and step 256 starts sunlight mode. Keep
