@@ -1,0 +1,26 @@
+{
+  "p3s": {
+    "name": "UltraFox-EvoX-SM-G998B-experimental-7cd960ab9d40",
+    "folder": "p3s/ultrafox/UltraFox-EvoX-SM-G998B-experimental-7cd960ab9d40",
+    "files": {
+      "UltraFox-EvoX-SM-G998B-experimental-7cd960ab9d40.tar": "3c9de9f4bf985e3bcbc65b902e157619d2855233cde9d2911a3e7a6df5e1186b",
+      "UltraFox-EvoX-SM-G998B-experimental-7cd960ab9d40.img": "7cd960ab9d409c89c2a8e29afb05f709830a1b82abe059c2276969fb3c693d91",
+      "NOTICE.md": "280bb3d6c96b27db66ee081bc562987f642a81b1cd67f0452031ea61a67dca05",
+      "R13-NOTICE.md": "3b4ac863359f99e3a6519daa1da713d17e36cf35a706eacc0c19e3a9a67c698d",
+      "sources.txt": "6c32c0f5fee60d0195da310eaad64acd0b9aa5b55123b3ff4f3f5ac19cfdc1a3",
+      "SHA256SUMS": "316cf41b577869d461c2e69e7e8b87eb2ca15acfdd4ae986eb938819a42d356f"
+    }
+  },
+  "p3sks": {
+    "name": "UltraFox-EvoX-SM-G998N-experimental-588400ef59a7",
+    "folder": "p3sks/ultrafox/UltraFox-EvoX-SM-G998N-experimental-588400ef59a7",
+    "files": {
+      "UltraFox-EvoX-SM-G998N-experimental-588400ef59a7.tar": "193539f0bad149c457a41d83a3f8d716f96df33b56f40698ddf17fdb06d4cb66",
+      "UltraFox-EvoX-SM-G998N-experimental-588400ef59a7.img": "588400ef59a71d3aa788c05c142e6585d55063b37f0327c70e8fd2837094fe77",
+      "NOTICE.md": "daee4de024373e2c7ae2fa1bc713ae32c7aa118a0314f937c344b9c0bc35491d",
+      "R13-NOTICE.md": "3b4ac863359f99e3a6519daa1da713d17e36cf35a706eacc0c19e3a9a67c698d",
+      "sources.txt": "01fc8d26b80f3a163364b99221a6d4dc3fc0624fc8d1aef95a9d924f7ca9cfb7",
+      "SHA256SUMS": "bb2b2c339888738ade523ae34693f62be18696528adb7a47e5a0c8f734ec5c16"
+    }
+  }
+}

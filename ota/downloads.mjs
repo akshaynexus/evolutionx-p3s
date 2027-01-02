@@ -2,6 +2,7 @@ import { icon } from "./icons.mjs";
 import experimental from "./experimental.json" with { type: "json" };
 import kernels from "./kernelsu.json" with { type: "json" };
 import signedKernels from "./kernelsu-signed.json" with { type: "json" };
+import ultrafox from "./ultrafox.json" with { type: "json" };
 
 const XDA = "https://xdaforums.com/t/rom-17-unofficial-p3s-evolution-x-12-5-for-samsung-galaxy-s21-ultra-5g-exynos.4815060/";
 const PROJECT = "https://github.com/akshaynexus/evolutionx-p3s";
@@ -373,6 +374,15 @@ function downloads(variant, release) {
     ${file(release, "recovery-vbmeta-odin.tar", "Windows · Odin")}
     ${file(release, "recovery.img", "Linux · Recovery")}
     ${file(release, "vbmeta.img", "Linux · Vbmeta")}`;
+  const fox = release.signed && ultrafox[variant];
+  const foxFiles = fox && { files: `https://evolutionx.appaiproxy.com/${fox.folder}/` };
+  const orangefox = fox ? disclosure("ultrafox", "folder", "Optional · OrangeFox / UltraFox", `
+    <p class="notice">${icon("info", 18)}<span><strong>Experimental · ${MODELS[variant].label} only</strong><br>Untested on a phone. Keep Evolution X Recovery for OTA updates, 5.10 alpha ZIPs and KernelSU Next recovery ZIPs (those check the shipped recovery partition). Encrypted data PIN unlock may fail in UltraFox due to the v2 recovery header.</span></p>
+    ${file(foxFiles, fox.name + ".tar", "Windows · Odin AP TAR")}
+    ${file(foxFiles, fox.name + ".img", "Linux · Raw recovery.img")}
+    ${file(foxFiles, "SHA256SUMS", "UltraFox checksums")}
+    <p>The Odin TAR contains <code>recovery.img</code> only. On a first install from stock One UI, flash this release’s <code>vbmeta.img</code> too (or flash <code>recovery-vbmeta-odin.tar</code> once, then this TAR in AP). On Linux: <code>heimdall flash --RECOVERY ${fox.name}.img --VBMETA vbmeta.img --no-reboot</code>.</p>
+    <p><a href="${foxFiles.files}NOTICE.md">Notice</a> · <a href="${foxFiles.files}R13-NOTICE.md">R13 notice</a> · <a href="${foxFiles.files}sources.txt">Sources</a> · <a href="${PROJECT}/blob/main/docs/ULTRAFOX.md">Guide</a></p>`) : "";
   const images = release.bundled ? disclosure("images", "folder", "Boot & partition images", `
     <p class="advanced-label"><strong>Advanced use · ${MODELS[variant].label} · ${display}</strong></p>
     <p>Use Odin or Heimdall in Download Mode. This phone has no standard fastboot interface.</p>
@@ -421,6 +431,7 @@ function downloads(variant, release) {
     <div class="heading"><h2 id="files-title">Device files</h2><span>${MODELS[variant].label}</span></div>
     <p class="intro">${release.signed ? "Use these recovery files for a first install or to switch from the December builds. Future updates arrive through the signed Updater." : "Use the verified ROM ZIP alone for a normal update."}</p>
     ${disclosure("recovery", "folder", "Recovery files", extras, true)}
+    ${orangefox}
     ${images}
     ${release.root ? `<a class="optional-link" href="#kernelsu">${icon("shield", 21)}KernelSU Next<span>Optional root</span>${icon("arrow", 18)}</a>` : ""}
     <a class="action-link" href="#guide" data-method="install">First install guide ${icon("arrow", 19)}</a>

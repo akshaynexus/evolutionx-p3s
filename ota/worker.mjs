@@ -4,14 +4,16 @@ import kernels from "./kernelsu.json" with { type: "json" };
 import signed from "./signed.json" with { type: "json" };
 import signedArchive from "./signed-archive.json" with { type: "json" };
 import signedKernels from "./kernelsu-signed.json" with { type: "json" };
+import ultrafox from "./ultrafox.json" with { type: "json" };
 import { count, countFile, statistics } from "./statistics.mjs";
 
-// Optional BOOT files and retained previous signed releases are explicitly
-// pinned. They never enter either OTA API.
+// Optional BOOT/recovery files and retained previous signed releases are
+// explicitly pinned. They never enter either OTA API.
 const optional = new Map([
   ...Object.values(kernels),
   ...Object.values(signedKernels),
   ...Object.values(experimental),
+  ...Object.values(ultrafox),
   ...signedArchive,
 ].flatMap(({ folder, files }) => Object.entries(files).map(([name, sha]) => [folder + "/" + name, sha])));
 
@@ -102,7 +104,7 @@ async function download(request, bucket, ctx, key, digest) {
     "Content-Type": key.endsWith(".zip") ? "application/zip"
       : key.endsWith(".tar") ? "application/x-tar"
       : key.endsWith(".json") ? "application/json"
-      : key.endsWith("/SHA256SUMS") || key.endsWith("/README.txt")
+      : key.endsWith("/SHA256SUMS") || key.endsWith(".txt") || key.endsWith(".md")
         ? "text/plain; charset=utf-8" : "application/octet-stream",
     "X-Content-Type-Options": "nosniff",
     "Content-Disposition": `attachment; filename="${saved.get(key) ?? key.split("/").at(-1)}"`,
