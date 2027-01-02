@@ -1,0 +1,123 @@
+Wire the in-Settings device status screen, issue reporter and unofficial maintainer card:
+- Register DeviceStatusActivity and ReportIssueActivity inside com.android.settings (no new app).
+- Route Settings -> About phone -> Send feedback about this device directly
+  to ReportIssueActivity.
+- Allow unofficial overlay maintainers (build_maintainer_github) to load their
+  GitHub avatar and link the maintainer card to GitHub while keeping the
+  official verified badge hidden.
+
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index d0efc5b..8535c4d 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -6421,6 +6421,32 @@
+             </intent-filter>
+         </activity>
+ 
++        <activity android:name="org.evolution.settings.fragments.about.DeviceStatusActivity"
++                android:label="@string/device_status_title"
++                android:theme="@style/Theme.SubSettingsBase"
++                android:enabled="true"
++                android:exported="true"
++                android:taskAffinity="com.android.settings"
++                android:parentActivityName="Settings">
++            <intent-filter android:priority="70">
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.DEFAULT" />
++            </intent-filter>
++        </activity>
++
++        <activity android:name="org.evolution.settings.fragments.about.ReportIssueActivity"
++                android:label="@string/report_issue_title"
++                android:theme="@style/Theme.SubSettingsBase"
++                android:enabled="true"
++                android:exported="true"
++                android:taskAffinity="com.android.settings"
++                android:parentActivityName="Settings">
++            <intent-filter android:priority="70">
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.DEFAULT" />
++            </intent-filter>
++        </activity>
++
+         <!-- Face enroll -->
+         <activity android:theme="@style/SudThemeGlif.Light"
+                   android:name="com.google.android.settings.biometrics.face.FaceEnrollActivityDirector"
+diff --git a/res/values/evolution_strings.xml b/res/values/evolution_strings.xml
+index 2fb7ad0..86e82bf 100644
+--- a/res/values/evolution_strings.xml
++++ b/res/values/evolution_strings.xml
+@@ -11,6 +11,7 @@
+     <string name="build_maintainer_label">Maintained by</string>
+     <string name="build_maintainer">Build maintainer</string>
+     <string name="build_maintainer_summary" translatable="false">Unknown</string>
++    <string name="build_maintainer_github" translatable="false"></string>
+     <string name="build_maintainer_donate_url" translatable="false">https://linktr.ee/joeyhuab</string>
+     <string name="maintainer_link_github">GitHub profile</string>
+     <string name="maintainer_link_donate">Donate</string>
+diff --git a/src/com/android/settings/deviceinfo/FeedbackPreferenceController.java b/src/com/android/settings/deviceinfo/FeedbackPreferenceController.java
+index 8686317..838cb05 100644
+--- a/src/com/android/settings/deviceinfo/FeedbackPreferenceController.java
++++ b/src/com/android/settings/deviceinfo/FeedbackPreferenceController.java
+@@ -24,7 +24,6 @@ import androidx.preference.Preference;
+ 
+ import com.android.settings.R;
+ import com.android.settings.core.PreferenceControllerMixin;
+-import com.android.settingslib.DeviceInfoUtils;
+ import com.android.settingslib.core.AbstractPreferenceController;
+ 
+ public class FeedbackPreferenceController extends AbstractPreferenceController implements
+@@ -37,28 +36,21 @@ public class FeedbackPreferenceController extends AbstractPreferenceController i
+     public FeedbackPreferenceController(Fragment host, Context context) {
+         super(context);
+         this.mHost = host;
+-        intent = new Intent("android.intent.action.BUG_REPORT");
++        intent = new Intent().setClassName(
++                "com.android.settings",
++                "org.evolution.settings.fragments.about.ReportIssueActivity");
+     }
+ 
+     @Override
+     public boolean isAvailable() {
+-        return !TextUtils.isEmpty(DeviceInfoUtils.getFeedbackReporterPackage(mContext));
++        return true;
+     }
+ 
+     @Override
+     public void updateState(Preference preference) {
+         super.updateState(preference);
+-        intent.setPackage(DeviceInfoUtils.getFeedbackReporterPackage(mContext));
+         preference.setIntent(intent);
+-
+-        // In some cases, cannot retrieve the report package from package manager,
+-        // For example, launched from lock screen.
+-        // Update this preference visibility after updateState.
+-        if (isAvailable() && !preference.isVisible()) {
+-            preference.setVisible(true);
+-        } else if (!isAvailable() && preference.isVisible()){
+-            preference.setVisible(false);
+-        }
++        preference.setVisible(true);
+     }
+ 
+     public String getPreferenceKey() {
+diff --git a/src/com/android/settings/deviceinfo/hardwareinfo/ModelPageController.java b/src/com/android/settings/deviceinfo/hardwareinfo/ModelPageController.java
+index 6e7e214..16b0114 100644
+--- a/src/com/android/settings/deviceinfo/hardwareinfo/ModelPageController.java
++++ b/src/com/android/settings/deviceinfo/hardwareinfo/ModelPageController.java
+@@ -1246,8 +1246,14 @@ public class ModelPageController extends BasePreferenceController {
+             }
+         } else {
+             if (badgeView != null) badgeView.setVisibility(View.GONE);
++            final String github = UrlUtils.trimToEmpty(
++                    mContext.getString(R.string.build_maintainer_github));
++            final String githubUrl = github.isEmpty() ? null : "https://github.com/" + github;
+             final String donateUrl = UrlUtils.sanitizeUrl(overlayDonateUrl);
+-            setupMaintainerActions(card, support, null, donateUrl);
++            setupMaintainerActions(card, support, githubUrl, donateUrl);
++            if (avatarView != null && !github.isEmpty()) {
++                loadGithubAvatar(layoutPref, github);
++            }
+         }
+ 
+         card.setVisibility(View.VISIBLE);

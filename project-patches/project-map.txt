@@ -11,3 +11,7 @@ device/samsung/universal2100-common p3s-hotspot.patch cnb
 device/samsung/universal2100-common p3s-volte.patch cnb
 packages/services/Telephony telephony-voip-mode.patch cnb
 external/wpa_supplicant_8 hostapd-bcmdhd-sae.patch cnb
+frameworks/base pasty-url-cnb.patch cnb
+packages/apps/Evolver evolver-about-p3s.patch cnb
+packages/apps/Settings settings-maintainer-p3s.patch cnb
+packages/apps/Updater updater-report-issue-cnb.patch cnb
